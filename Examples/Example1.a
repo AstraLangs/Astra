@@ -1,0 +1,61 @@
+import Math;
+import IO;
+
+module Game;
+
+
+// TYPES
+
+type Player {
+    int x;
+    int y;
+
+    fn move(Player* this, int dx, int dy) {
+        (*this).x += dx;
+        (*this).y += dy;
+    }
+};
+
+type Vec2 {
+    int x;
+    int y;
+};
+
+
+// FUNCTIONS
+
+fn add(int a, int b) -> int {
+    return a + b;
+}
+
+
+fn main() {
+
+    int x = 5;
+    int y = 10;
+
+    int counter = 0;
+    counter++;
+
+    Vec2 v;
+    v.x = 1;
+    v.y = 2;
+
+    Player* p = alloc(Player);
+
+    (*p).x = x;
+    (*p).y = y;
+
+    // method call (no duplication)
+    (*p).move(1, 2);
+
+    if ((*p).x > 0) {
+        (*p).x -= 1;
+    }
+
+    while (counter < 10) {
+        counter++;
+    }
+
+    free(p);
+}
