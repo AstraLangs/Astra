@@ -1,3 +1,12 @@
-﻿// See https://aka.ms/new-console-template for more information
+﻿using Astra;
 
-Console.WriteLine("Hello, World!");
+class Program
+{
+    private static void Main(string[] args)
+    {
+        char[] code = File.ReadAllText(args[0]).ToCharArray();
+    
+        Console.WriteLine(code);
+        Lexer lexer = new Lexer(code);
+    }   
+}
