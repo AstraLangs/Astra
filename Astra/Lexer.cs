@@ -5,145 +5,181 @@ namespace Astra;
 
 public class Lexer
 {
-    public Lexer(char[] source) => Tokenize(source);
+    public Lexer(string input) => Tokenize(input);
 
     private List<Token> Tokens = [];
-
-    private void Tokenize(char[] code)
+    
+    HashSet<string> keywords =
+    [
+        "fn",
+        "int",
+        "str",
+        "bool",
+        "float",
+        "char"
+    ];
+    
+    private string source;
+    private int currentIndex = 0;
+    private int currentLine = 1;
+    
+    private void Tokenize(string src)
     {
-        int i = 0;
-        string buffer = string.Empty;
-        State state = State.Default;
-        bool isSemicolon = false;
-
-        while (i < code.Length)
+        source = src;
+        while (currentIndex < src.Length)
         {
-            if (state == State.Default)
-                switch (GetCharType(code[i]))
-                {
-                    case State.Identifier:
-                        state = State.Identifier;
-                        break;
-                    case State.Number:
-                        state = State.Number;
-                        break;
-                    case State.Symbol:
-                        switch (code[i])
-                        {
-                            case '/':
-                                state = code[i + 1] == '/' ? State.Comment : State.Operator;
-                                break;
-                            case '\'':
-                                state = State.Char;
-                                break;
-                            case '"':
-                                state = State.String;
-                                break;
-                            case '-':
-                            case '+':
-                            case '*':
-                            case '=':
-                            case '>':
-                            case '<':
-                                state = State.Operator;
-                                break;
-                            case '(':
-                            case ')':
-                            case '[':
-                            case ']':
-                            case '{':
-                            case '}':
-                                EmitToken(new Token(TokenType.Delimiter, code[i].ToString()));
-                                state = State.Default;
-                                buffer = string.Empty;
-                                break;
-                            case '.':
-                                EmitToken(new Token(TokenType.Dot));
-                                state = State.Default;
-                                buffer = string.Empty;
-                                break;
-                            case ',':
-                                EmitToken(new Token(TokenType.Comma));
-                                state = State.Default;
-                                buffer = string.Empty;
-                                break;
-                        }
-                        break;
-                }
+            char ch = source[currentIndex];
 
-            if (code[i] == ';')
-                isSemicolon = true;
-            
-            if (GetCharType(code[i]) == State.Whitespace && state != State.Default)
+            if (char.IsLetter(ch) || ch == '_')
+                ReadIdentifier();
+            else if (char.IsDigit(ch))
+                ReadNumber();
+            else if (char.IsWhiteSpace(ch))
             {
-                EmitToken(state, buffer);
-                state = State.Default;
-                buffer = string.Empty;
+                if (ch == '\n')
+                    currentLine++;
+                currentIndex++;
             }
-            else if (isSemicolon && state != State.Default)
+            else switch (ch)
             {
-                EmitToken(state, buffer);
-                EmitToken(new Token(TokenType.Semicolon));
-                state = State.Default;
-                buffer = string.Empty;
-            }
-
-            switch (state)
-            {
-                case State.Comment:
-                case State.Identifier:
-                case State.Number:
-                case State.Char:
-                case State.String:
-                case State.Operator:
-                    buffer += code[i];
+                case '\'':
+                    ReadChar();
                     break;
-            }
-            i++;
+                case '"':
+                    ReadString();
+                    break;
+                case '/':
+                    if (source[currentIndex + 1] == '/')
+                        ReadComment();
+                    else 
+                        ReadOperator();
+                    break;
+                case '(' or ')' or '[' or ']' or '{' or '}' or ';':
+                    EmitToken(new Token(TokenType.Punctuation, ch.ToString(), currentLine));
+                    currentIndex++;
+                    break;
+                default:
+                    ReadOperator();
+                    break;
+            } 
         }
         
-        EmitToken(new Token(TokenType.EOF));
-        
         var json = JsonConvert.SerializeObject(Tokens,
-            Formatting.Indented, 
+            Formatting.Indented,
             new JsonSerializerSettings
             {
                 TypeNameHandling = TypeNameHandling.Auto
             });
 
-        Console.WriteLine(json);       
+        Console.WriteLine(json);
     }
 
-
-    private void EmitToken(State state, string? value)
-    {
-        TokenType type = TokenType.None;
-        switch (state)
+    private void ReadIdentifier()
+    { 
+        int startIndex = currentIndex;
+        while (currentIndex < source.Length)
         {
-            case State.Identifier:
-                type = value switch
-                {
-                    "fn" or "int" or "str" or "bool" or "float" or "char" => TokenType.Keyword,
-                    _ => TokenType.Identifier,
-                };
+            char ch = source[currentIndex];
+            if (!char.IsLetterOrDigit(ch) && ch != '_')
                 break;
-            case State.Number:
-                type = TokenType.Number;
-                break;
-            case State.Char:
-                type = TokenType.Char;
-                break;
-            case State.String:
-                type = TokenType.String;
-                break;
-            case State.Operator:
-                type = TokenType.Operator;
-                break;
-            case State.Comment:
-                return;
+            currentIndex++;
         }
-        Console.WriteLine($"Token {type}: {value}");
-        Tokens.Add(new Token(type, value));
+
+        string buffer = source[startIndex..currentIndex];
+        
+        EmitToken(keywords.Contains(buffer)
+            ? new Token(TokenType.Keyword, buffer, currentLine)
+            : new Token(TokenType.Identifier, buffer, currentLine));
+    }
+
+    private void ReadNumber()
+    {
+        int startIndex = currentIndex;
+        bool hasDot = false;
+        
+        while (currentIndex < source.Length)
+        {
+            char ch = source[currentIndex];
+            if (!char.IsDigit(ch) && ch != '.')
+                break;
+
+            if (ch == '.')
+            {
+                if (hasDot) ThrowError($"Cannot have more than one dot (line: {currentLine})");
+                hasDot = true;
+            }
+            
+            currentIndex++;
+        }
+        
+        string buffer = source[startIndex..currentIndex];
+
+        EmitToken(new Token(TokenType.Number, buffer, currentLine));
+    }
+
+    private void ReadString()
+    {
+        int startIndex = ++currentIndex;
+        
+        while (currentIndex < source.Length)
+        {
+            char ch = source[currentIndex];
+            currentIndex++;
+            if (ch == '"')
+                break;
+        }
+        
+        string buffer = source[startIndex..(currentIndex - 1)];
+
+        EmitToken(new Token(TokenType.String, buffer, currentLine));
+    }
+
+    private void ReadChar()
+    {
+        int startIndex = ++currentIndex;
+        
+        while (currentIndex < source.Length)
+        {
+            char ch = source[currentIndex++];
+            if (ch == '\'')
+                break;
+        }
+        
+        string buffer = source[startIndex..(currentIndex - 1)];
+
+        EmitToken(new Token(TokenType.Char, buffer, currentLine));
+    }
+
+    private void ReadComment()
+    {
+        int startIndex = currentIndex;
+        
+        while (currentIndex < source.Length)
+        {
+            char ch = source[currentIndex++];
+            if (ch == '\n')
+            {
+                currentLine++;
+                break;
+            }
+        }
+    }
+
+    private void ReadOperator()
+    {
+        int startIndex = currentIndex;
+        
+        while (currentIndex < source.Length)
+        {
+            char ch = source[currentIndex];
+            if (!char.IsSymbol(ch) && !char.IsPunctuation(ch))
+                break;
+            currentIndex++;
+        }
+        
+        string buffer = source[startIndex..currentIndex];
+
+        EmitToken(new Token(TokenType.Operator, buffer, currentLine)); 
     }
 
     private void EmitToken(Token token)
@@ -152,26 +188,5 @@ public class Lexer
         Console.WriteLine($"Token {token.type}");
     }
 
-    private enum State
-    {
-        Default,
-        Identifier,
-        Number,
-        String,
-        Char,
-        Operator,
-        Comment,
-        Symbol,
-        Whitespace,
-    }
-    
-    State GetCharType(char c) => c switch
-    {
-        _ when char.IsDigit(c) => State.Number,
-        _ when char.IsLetter(c) => State.Identifier,
-        _ when char.IsPunctuation(c) => State.Symbol,
-        _ when char.IsSymbol(c) => State.Symbol,
-        _ when char.IsWhiteSpace(c) => State.Whitespace,
-        _ => throw new ArgumentOutOfRangeException()
-    };
+    private void ThrowError(string message) => throw new Exception(message);
 }
