@@ -4,9 +4,8 @@ class Program
 {
     private static void Main(string[] args)
     {
-        char[] code = File.ReadAllText(args[0]).ToCharArray();
+        string code = File.ReadAllText(args[0]);
     
-        Console.WriteLine(code);
         Lexer lexer = new Lexer(code);
     }   
 }

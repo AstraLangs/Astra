@@ -4,32 +4,30 @@ public class Token()
 {
     public TokenType type;
     public string? value;
+    public int line;
     
-    public Token(TokenType type, string? value) : this()
+    public Token(TokenType type, string? value, int line) : this()
     {
         this.type = type;
         this.value = value;
+        this.line = line;
     }
     
-    public Token(TokenType type) : this()
+    public Token(TokenType type, int line) : this()
     {
         this.type = type;
+        this.line = line;
     }
 }
 
 public enum TokenType
 {
-    None,
     Keyword,
     Identifier,
     Number,
     Operator,
-    Symbol,
     String,
     Char,
-    EOF,
-    Delimiter,
-    Semicolon,
-    Comma,
-    Dot,
+    Punctuation,
+    EOF
 }
