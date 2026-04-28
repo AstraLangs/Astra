@@ -5,11 +5,15 @@ namespace Astra;
 
 public class Lexer
 {
-    public Lexer(string input) => Tokenize(input);
+    public Lexer(string input)
+    {
+        _source = input;
+        Tokenize(input);
+    }
 
-    private List<Token> Tokens = [];
-    
-    HashSet<string> keywords =
+    private readonly List<Token> _tokens = [];
+
+    private readonly HashSet<string> _keywords =
     [
         "fn",
         "int",
@@ -19,16 +23,16 @@ public class Lexer
         "char"
     ];
     
-    private string source;
-    private int currentIndex = 0;
-    private int currentLine = 1;
+    private readonly string _source;
+    private int _currentIndex;
+    private int _currentLine = 1;
+    private int _currentColumn = 1;
     
     private void Tokenize(string src)
     {
-        source = src;
-        while (currentIndex < src.Length)
+        while (_currentIndex < src.Length)
         {
-            char ch = source[currentIndex];
+            char ch = _source[_currentIndex];
 
             if (char.IsLetter(ch) || ch == '_')
                 ReadIdentifier();
@@ -37,8 +41,11 @@ public class Lexer
             else if (char.IsWhiteSpace(ch))
             {
                 if (ch == '\n')
-                    currentLine++;
-                currentIndex++;
+                {
+                    _currentLine++;
+                    _currentColumn = 1;
+                }
+                _currentIndex++;
             }
             else switch (ch)
             {
@@ -49,14 +56,15 @@ public class Lexer
                     ReadString();
                     break;
                 case '/':
-                    if (source[currentIndex + 1] == '/')
+                    if (_source[_currentIndex + 1] == '/')
                         ReadComment();
                     else 
                         ReadOperator();
                     break;
                 case '(' or ')' or '[' or ']' or '{' or '}' or ';':
-                    EmitToken(new Token(TokenType.Punctuation, ch.ToString(), currentLine));
-                    currentIndex++;
+                    EmitToken(new Token(TokenType.Punctuation, ch.ToString(), _currentLine));
+                    _currentIndex++;
+                    _currentLine++;
                     break;
                 default:
                     ReadOperator();
@@ -64,7 +72,7 @@ public class Lexer
             } 
         }
         
-        var json = JsonConvert.SerializeObject(Tokens,
+        var json = JsonConvert.SerializeObject(_tokens,
             Formatting.Indented,
             new JsonSerializerSettings
             {
@@ -76,90 +84,96 @@ public class Lexer
 
     private void ReadIdentifier()
     { 
-        int startIndex = currentIndex;
-        while (currentIndex < source.Length)
+        int startIndex = _currentIndex;
+        while (_currentIndex < _source.Length)
         {
-            char ch = source[currentIndex];
+            char ch = _source[_currentIndex];
             if (!char.IsLetterOrDigit(ch) && ch != '_')
                 break;
-            currentIndex++;
+            _currentIndex++;
+            _currentColumn++;
         }
 
-        string buffer = source[startIndex..currentIndex];
+        string buffer = _source[startIndex.._currentIndex];
         
-        EmitToken(keywords.Contains(buffer)
-            ? new Token(TokenType.Keyword, buffer, currentLine)
-            : new Token(TokenType.Identifier, buffer, currentLine));
+        EmitToken(_keywords.Contains(buffer)
+            ? new Token(TokenType.Keyword, buffer, _currentLine)
+            : new Token(TokenType.Identifier, buffer, _currentLine));
     }
 
     private void ReadNumber()
     {
-        int startIndex = currentIndex;
+        int startIndex = _currentIndex;
         bool hasDot = false;
+        bool throwError = false;
         
-        while (currentIndex < source.Length)
+        while (_currentIndex < _source.Length)
         {
-            char ch = source[currentIndex];
+            char ch = _source[_currentIndex];
             if (!char.IsDigit(ch) && ch != '.')
                 break;
 
             if (ch == '.')
             {
-                if (hasDot) ThrowError($"Cannot have more than one dot (line: {currentLine})");
+                if (hasDot) throwError = true;
                 hasDot = true;
             }
             
-            currentIndex++;
+            _currentIndex++;
+            _currentColumn++;
         }
         
-        string buffer = source[startIndex..currentIndex];
-
-        EmitToken(new Token(TokenType.Number, buffer, currentLine));
+        string buffer = _source[startIndex.._currentIndex];
+        
+        if (throwError) ThrowError(buffer,$"Cannot have more than one dot");
+        
+        EmitToken(new Token(TokenType.Number, buffer, _currentLine));
     }
 
     private void ReadString()
     {
-        int startIndex = ++currentIndex;
+        int startIndex = ++_currentIndex;
         
-        while (currentIndex < source.Length)
+        while (_currentIndex < _source.Length)
         {
-            char ch = source[currentIndex];
-            currentIndex++;
+            char ch = _source[_currentIndex];
+            _currentIndex++;
+            _currentColumn++;
+            if (_source[_currentIndex - 1] == '\\') _currentIndex++;
             if (ch == '"')
                 break;
         }
         
-        string buffer = source[startIndex..(currentIndex - 1)];
+        string buffer = _source[startIndex..(_currentIndex - 1)];
 
-        EmitToken(new Token(TokenType.String, buffer, currentLine));
+        EmitToken(new Token(TokenType.String, buffer, _currentLine));
     }
 
     private void ReadChar()
     {
-        int startIndex = ++currentIndex;
+        int startIndex = ++_currentIndex;
         
-        while (currentIndex < source.Length)
+        while (_currentIndex < _source.Length)
         {
-            char ch = source[currentIndex++];
+            char ch = _source[_currentIndex++];
             if (ch == '\'')
                 break;
         }
         
-        string buffer = source[startIndex..(currentIndex - 1)];
+        string buffer = _source[startIndex..(_currentIndex - 1)];
 
-        EmitToken(new Token(TokenType.Char, buffer, currentLine));
+        EmitToken(new Token(TokenType.Char, buffer, _currentLine));
     }
 
     private void ReadComment()
     {
-        int startIndex = currentIndex;
-        
-        while (currentIndex < source.Length)
+        while (_currentIndex < _source.Length)
         {
-            char ch = source[currentIndex++];
+            char ch = _source[_currentIndex++];
             if (ch == '\n')
             {
-                currentLine++;
+                _currentLine++;
+                _currentColumn = 1;
                 break;
             }
         }
@@ -167,26 +181,27 @@ public class Lexer
 
     private void ReadOperator()
     {
-        int startIndex = currentIndex;
+        int startIndex = _currentIndex;
         
-        while (currentIndex < source.Length)
+        while (_currentIndex < _source.Length)
         {
-            char ch = source[currentIndex];
+            char ch = _source[_currentIndex];
             if (!char.IsSymbol(ch) && !char.IsPunctuation(ch))
                 break;
-            currentIndex++;
+            _currentIndex++;
+            _currentColumn++;
         }
         
-        string buffer = source[startIndex..currentIndex];
+        string buffer = _source[startIndex.._currentIndex];
 
-        EmitToken(new Token(TokenType.Operator, buffer, currentLine)); 
+        EmitToken(new Token(TokenType.Operator, buffer, _currentLine)); 
     }
 
-    private void EmitToken(Token token)
+    private void EmitToken(Token token) => _tokens.Add(token);
+
+    private void ThrowError(string buffer, string message)
     {
-        Tokens.Add(token);
-        Console.WriteLine($"Token {token.type}");
+        Console.Error.WriteLine($"Lexing error at line {_currentLine}, column {_currentColumn} (invalid token: \"{buffer}\", message: {message})");
+        Environment.Exit(1);
     }
-
-    private void ThrowError(string message) => throw new Exception(message);
 }
