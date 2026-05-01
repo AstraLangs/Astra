@@ -2,21 +2,19 @@ namespace Astra.Objects;
 
 public class Token()
 {
-    public TokenType type;
-    public string? value;
-    public int line;
+    public TokenType Type;
+    public object? Value;
+    public Suffix Suffix;
+    public int Line;
+    public int Column;
     
-    public Token(TokenType type, string? value, int line) : this()
+    public Token(TokenType type, int line, int column, object? value = null, Suffix suffix = Suffix.None) : this()
     {
-        this.type = type;
-        this.value = value;
-        this.line = line;
-    }
-    
-    public Token(TokenType type, int line) : this()
-    {
-        this.type = type;
-        this.line = line;
+        this.Type = type;
+        this.Value = value;
+        this.Suffix = suffix;
+        this.Line = line;
+        this.Column = column;
     }
 }
 
@@ -29,5 +27,14 @@ public enum TokenType
     String,
     Char,
     Punctuation,
-    EOF
+    Eof
+}
+
+public enum Suffix
+{
+    None,
+    Float,
+    Double,
+    Long,
+    Uint,
 }
