@@ -1,0 +1,1148 @@
+// ===============================
+
+// STRESS TEST FILE (PART 1/4)
+
+// ===============================
+
+import Math;
+
+import IO;
+
+module StressTest;
+
+// ---------- TYPES ----------
+
+type Vec2 {
+
+    int x;
+
+    int y;
+
+};
+
+type Player {
+
+    int x;
+
+    int y;
+
+    fn move(Player* this, int dx, int dy) {
+
+        (*this).x += dx;
+
+        (*this).y += dy;
+
+    }
+
+};
+
+type Entity {
+
+    int id;
+
+    int health;
+
+};
+
+type Node {
+
+    int value;
+
+    Node* next;
+
+};
+
+// ---------- FUNCTIONS ----------
+
+fn add(int a, int b) -> int { return a + b; }
+
+fn sub(int a, int b) -> int { return a - b; }
+
+fn mul(int a, int b) -> int { return a * b; }
+
+fn clamp(int v, int min, int max) -> int {
+
+    if (v < min) return min;
+
+    if (v > max) return max;
+
+    return v;
+
+}
+
+fn distance(int x1, int y1, int x2, int y2) -> int {
+
+    int dx = x2 - x1;
+
+    int dy = y2 - y1;
+
+    return dx * dx + dy * dy;
+
+}
+
+// ---------- MAIN ----------
+
+fn main() {
+
+    // ===== BASE VARIABLES =====
+
+    int a = 1; int b = 2; int c = 3; int d = 4; int e = 5;
+
+    int f = 6; int g = 7; int h = 8; int i = 9; int j = 10;
+
+    int k = 11; int l = 12; int m = 13; int n = 14; int o = 15;
+
+    int p = 16; int q = 17; int r = 18; int s = 19; int t = 20;
+
+    // ===== ARITHMETIC CHAOS =====
+
+    int result =
+
+        a + b - c + d - e + f - g + h +
+
+        i - j + k - l + m - n + o - p +
+
+        q + r - s + t;
+
+    int complex =
+
+        ((a + b) - (c - d)) +
+
+        ((e + f) - (g - h)) +
+
+        ((i + j) * (k - l)) -
+
+        ((m + n) + (o + p));
+
+    // ===== INCREMENT STRESS =====
+
+    a++; b++; c++; d++; e++;
+
+    f++; g++; h++; i++; j++;
+
+    k++; l++; m++; n++; o++;
+
+    p++; q++; r++; s++; t++;
+
+    // =====================================================
+
+    // LOOP STRESS BLOCK 1 (EXPANDED PATTERN)
+
+    // =====================================================
+
+    int counter = 0;
+
+    while (counter < 120) {
+
+        counter++;
+
+        if (counter % 6 == 0) {
+
+            a++; b++;
+
+        } else if (counter % 6 == 1) {
+
+            c++; d++;
+
+        } else if (counter % 6 == 2) {
+
+            e++; f++;
+
+        } else if (counter % 6 == 3) {
+
+            g++; h++;
+
+        } else if (counter % 6 == 4) {
+
+            i++; j++;
+
+        } else {
+
+            k++; l++;
+
+        }
+
+        result = result + counter - (counter / 3);
+
+    }
+
+    // =====================================================
+
+    // LOOP STRESS BLOCK 2 (HEAVY ARITHMETIC)
+
+    // =====================================================
+
+    int i0 = 0;
+
+    while (i0 < 120) {
+
+        i0++;
+
+        result += i0;
+
+        result -= (i0 / 2);
+
+        result += (i0 * 3);
+
+        if (i0 < 20) {
+
+            a++; b++; c++;
+
+        } else if (i0 < 40) {
+
+            d++; e++; f++;
+
+        } else if (i0 < 60) {
+
+            g++; h++; i++;
+
+        } else if (i0 < 80) {
+
+            j++; k++; l++;
+
+        } else {
+
+            m++; n++; o++;
+
+        }
+
+    }
+
+    // =====================================================
+
+    // STRUCT STRESS
+
+    // =====================================================
+
+    Vec2 v1; v1.x = 10; v1.y = 20;
+
+    Vec2 v2; v2.x = 30; v2.y = 40;
+
+    Vec2 v3; v3.x = 50; v3.y = 60;
+
+    Vec2 v4; v4.x = v1.x + v2.x; v4.y = v1.y + v2.y;
+
+    // =====================================================
+
+    // POINTER STRESS
+
+    // =====================================================
+
+    Player* p1 = alloc(Player);
+
+    Player* p2 = alloc(Player);
+
+    Player* p3 = alloc(Player);
+
+    (*p1).x = a; (*p1).y = b;
+
+    (*p2).x = c; (*p2).y = d;
+
+    (*p3).x = e; (*p3).y = f;
+
+    (*p1).move(1,2);
+
+    (*p2).move(3,4);
+
+    (*p3).move(5,6);
+
+    (*p1).move(10,20);
+
+    (*p2).move(20,30);
+
+    (*p3).move(30,40);
+
+    if ((*p1).x > 50) (*p1).x -= 5;
+
+    if ((*p2).x > 50) (*p2).x -= 5;
+
+    if ((*p3).x > 50) (*p3).x -= 5;
+
+    if ((*p1).y > 50) (*p1).y -= 5;
+
+    if ((*p2).y > 50) (*p2).y -= 5;
+
+    if ((*p3).y > 50) (*p3).y -= 5;
+
+    // =====================================================
+
+    // FUNCTION STRESS
+
+    // =====================================================
+
+    int s1 = add(a,b);
+
+    int s2 = add(c,d);
+
+    int s3 = sub(e,f);
+
+    int s4 = mul(g,h);
+
+    int c1 = clamp(s1,0,100);
+
+    int c2 = clamp(s2,10,200);
+
+    int dist1 = distance(v1.x,v1.y,v2.x,v2.y);
+
+    int dist2 = distance(v2.x,v2.y,v3.x,v3.y);
+
+    result += s1 + s2 + s3 + s4 + c1 + c2 + dist1 + dist2;
+
+    // =====================================================
+
+    // DEEP NESTING START
+
+    // =====================================================
+
+    if (result > 10) {
+
+        if (c1 > 20) {
+
+            if (dist1 > 30) {
+
+                result += 100;
+
+            } else {
+
+                result -= 100;
+
+            }
+
+        }
+
+    }
+
+    // =====================================================
+
+    // MASS LOOP GENERATION BLOCK (BEGIN)
+
+    // (Part 2 continues expansion to reach 1000+ lines)
+
+    // =====================================================
+
+    int x = 0;
+
+    while (x < 50) {
+
+        x++;
+
+        a++; b++; c++;
+
+        d++; e++; f++;
+
+        result += x;
+
+    }
+
+    // placeholders for continuation expansion
+
+    int pad1 = 0;
+
+    int pad2 = 0;
+
+    int pad3 = 0;
+
+    int pad4 = 0;
+
+    int pad5 = 0;
+
+}
+
+// ===============================
+
+// STRESS TEST FILE (PART 2/4)
+
+// ===============================
+
+// =====================================================
+
+// MASS LOOP EXPANSION BLOCK A
+
+// =====================================================
+
+int a1 = 1; int a2 = 2; int a3 = 3; int a4 = 4; int a5 = 5;
+
+int a6 = 6; int a7 = 7; int a8 = 8; int a9 = 9; int a10 = 10;
+
+int a11 = 11; int a12 = 12; int a13 = 13; int a14 = 14; int a15 = 15;
+
+int a16 = 16; int a17 = 17; int a18 = 18; int a19 = 19; int a20 = 20;
+
+// repeated arithmetic chains
+
+int r1 = a1 + a2 - a3 + a4;
+
+int r2 = a5 + a6 - a7 + a8;
+
+int r3 = a9 + a10 - a11 + a12;
+
+int r4 = a13 + a14 - a15 + a16;
+
+int r5 = a17 + a18 - a19 + a20;
+
+// =====================================================
+
+// LOOP BLOCK SERIES 1
+
+// =====================================================
+
+int i = 0;
+
+while (i < 60) {
+
+    i++;
+
+    a1++; a2++; a3++;
+
+    a4++; a5++; a6++;
+
+    a7++; a8++; a9++;
+
+    r1 += i;
+
+    r2 -= (i / 2);
+
+    r3 += (i * 2);
+
+    if (i % 3 == 0) {
+
+        r4 += i;
+
+    } else if (i % 3 == 1) {
+
+        r5 -= i;
+
+    } else {
+
+        r1 += i * 2;
+
+    }
+
+}
+
+// =====================================================
+
+// LOOP BLOCK SERIES 2
+
+// =====================================================
+
+int j = 0;
+
+while (j < 60) {
+
+    j++;
+
+    a10++; a11++; a12++;
+
+    a13++; a14++; a15++;
+
+    a16++; a17++; a18++;
+
+    if (j < 20) {
+
+        r1 += j;
+
+        r2 += j;
+
+    } else if (j < 40) {
+
+        r3 -= j;
+
+        r4 -= j;
+
+    } else {
+
+        r5 += j * 2;
+
+    }
+
+}
+
+// =====================================================
+
+// DUPLICATED STRUCT STRESS
+
+// =====================================================
+
+Vec2 v10; v10.x = 10; v10.y = 20;
+
+Vec2 v11; v11.x = 20; v11.y = 30;
+
+Vec2 v12; v12.x = 30; v12.y = 40;
+
+Vec2 v13; v13.x = 40; v13.y = 50;
+
+Vec2 v14; v14.x = 50; v14.y = 60;
+
+Vec2 v15; v15.x = v10.x + v11.x;
+
+Vec2 v16; v16.x = v12.x + v13.x;
+
+Vec2 v17; v17.x = v14.x + v10.x;
+
+// =====================================================
+
+// FUNCTION REPETITION STRESS
+
+// =====================================================
+
+int f1 = add(a1,a2);
+
+int f2 = add(a3,a4);
+
+int f3 = add(a5,a6);
+
+int f4 = add(a7,a8);
+
+int f5 = add(a9,a10);
+
+int f6 = sub(a1,a2);
+
+int f7 = sub(a3,a4);
+
+int f8 = sub(a5,a6);
+
+int f9 = mul(f1,f2);
+
+int f10 = mul(f3,f4);
+
+// chained recombination
+
+int f11 = add(f9,f10);
+
+int f12 = sub(f11,f1);
+
+int f13 = mul(f12,f2);
+
+// =====================================================
+
+// NESTED CONTROL CHAINS
+
+// =====================================================
+
+int n = 0;
+
+while (n < 40) {
+
+    n++;
+
+    if (n < 10) {
+
+        if (n % 2 == 0) {
+
+            r1 += n;
+
+        } else {
+
+            r2 += n;
+
+        }
+
+    } else if (n < 20) {
+
+        if (n % 3 == 0) {
+
+            r3 -= n;
+
+        } else {
+
+            r4 += n;
+
+        }
+
+    } else if (n < 30) {
+
+        if (n % 4 == 0) {
+
+            r5 += n * 2;
+
+        } else {
+
+            r1 -= n;
+
+        }
+
+    } else {
+
+        if (n % 5 == 0) {
+
+            r2 += n;
+
+        } else {
+
+            r3 -= n;
+
+        }
+
+    }
+
+}
+
+// =====================================================
+
+// MEMORY + POINTER CLUSTERING
+
+// =====================================================
+
+Player* pa = alloc(Player);
+
+Player* pb = alloc(Player);
+
+Player* pc = alloc(Player);
+
+Player* pd = alloc(Player);
+
+Player* pe = alloc(Player);
+
+(*pa).x = a1; (*pa).y = a2;
+
+(*pb).x = a3; (*pb).y = a4;
+
+(*pc).x = a5; (*pc).y = a6;
+
+(*pd).x = a7; (*pd).y = a8;
+
+(*pe).x = a9; (*pe).y = a10;
+
+(*pa).move(1,1);
+
+(*pb).move(2,2);
+
+(*pc).move(3,3);
+
+(*pd).move(4,4);
+
+(*pe).move(5,5);
+
+// chained pointer mutation
+
+(*pa).x += (*pb).x;
+
+(*pc).x += (*pd).x;
+
+(*pe).x += (*pa).x;
+
+// =====================================================
+
+// RESULT INJECTION CHAOS
+
+// =====================================================
+
+int result = 0;
+
+result += f1 + f2 + f3;
+
+result -= f4 - f5;
+
+result += f6 * f7;
+
+result -= f8 + f9;
+
+result += f10 + f11 + f12 + f13;
+
+// =====================================================
+
+// LOOP PAD FOR NEXT PART
+
+// =====================================================
+
+int p = 0;
+
+while (p < 30) {
+
+    p++;
+
+    a1++; a2++; a3++;
+
+    a4++; a5++; a6++;
+
+    a7++; a8++; a9++;
+
+    result += p;
+
+}
+
+// ===============================
+
+// STRESS TEST FILE (PART 3/4)
+
+// ===============================
+
+// =====================================================
+
+// DEEP NESTING CHAOS BLOCK
+
+// =====================================================
+
+int x = 0;
+
+while (x < 50) {
+
+    x++;
+
+    if (x > 5) {
+
+        if (x > 10) {
+
+            if (x > 15) {
+
+                if (x > 20) {
+
+                    if (x % 2 == 0) {
+
+                        if (x % 3 == 0) {
+
+                            if (x % 5 == 0) {
+
+                                x += 1;
+
+                            } else {
+
+                                x += 2;
+
+                            }
+
+                        } else {
+
+                            x += 3;
+
+                        }
+
+                    } else {
+
+                        x += 4;
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    }
+
+}
+
+// =====================================================
+
+// POINTER CHAIN STRESS
+
+// =====================================================
+
+Player* p1 = alloc(Player);
+
+Player* p2 = alloc(Player);
+
+Player* p3 = alloc(Player);
+
+Player* p4 = alloc(Player);
+
+Player* p5 = alloc(Player);
+
+(*p1).x = 10; (*p1).y = 20;
+
+(*p2).x = 30; (*p2).y = 40;
+
+(*p3).x = 50; (*p3).y = 60;
+
+(*p4).x = 70; (*p4).y = 80;
+
+(*p5).x = 90; (*p5).y = 100;
+
+(*p1).move(1,2);
+
+(*p2).move(2,3);
+
+(*p3).move(3,4);
+
+(*p4).move(4,5);
+
+(*p5).move(5,6);
+
+// chained pointer arithmetic
+
+(*p1).x += (*p2).x + (*p3).x;
+
+(*p2).x += (*p3).x + (*p4).x;
+
+(*p3).x += (*p4).x + (*p5).x;
+
+(*p4).x += (*p5).x + (*p1).x;
+
+(*p5).x += (*p1).x + (*p2).x;
+
+// =====================================================
+
+// LONG EXPRESSION CHAINS
+
+// =====================================================
+
+int expr1 =
+
+    add(a1,a2) +
+
+    sub(a3,a4) +
+
+    mul(a5,a6) +
+
+    add(a7,a8) -
+
+    sub(a9,a10) +
+
+    mul(a11,a12);
+
+int expr2 =
+
+    expr1 +
+
+    add(a1,a3) -
+
+    sub(a2,a4) +
+
+    mul(a5,a7) -
+
+    add(a6,a8) +
+
+    sub(a9,a11);
+
+// =====================================================
+
+// FUNCTION CALL CHAINS
+
+// =====================================================
+
+int c1 = add(add(a1,a2), add(a3,a4));
+
+int c2 = sub(add(a5,a6), sub(a7,a8));
+
+int c3 = mul(add(a9,a10), sub(a11,a12));
+
+int c4 = add(mul(a1,a2), sub(a3,a4));
+
+int c5 = sub(mul(a5,a6), add(a7,a8));
+
+// nested recombination
+
+int c6 = add(c1, sub(c2, mul(c3, c4)));
+
+int c7 = sub(c5, add(c6, c1));
+
+// =====================================================
+
+// MASS LOOP EXPANSION BLOCK
+
+// =====================================================
+
+int i = 0;
+
+while (i < 100) {
+
+    i++;
+
+    a1++; a2++; a3++; a4++; a5++;
+
+    a6++; a7++; a8++; a9++; a10++;
+
+    if (i % 2 == 0) {
+
+        expr1 += i;
+
+        expr2 += i;
+
+    } else {
+
+        expr1 -= i;
+
+        expr2 -= i;
+
+    }
+
+    if (i % 5 == 0) {
+
+        c1 += i;
+
+        c2 += i;
+
+    }
+
+    if (i % 10 == 0) {
+
+        c3 -= i;
+
+        c4 += i;
+
+    }
+
+}
+
+// =====================================================
+
+// STRUCT MANIPULATION CHAOS
+
+// =====================================================
+
+Vec2 v1; v1.x = 1; v1.y = 2;
+
+Vec2 v2; v2.x = 3; v2.y = 4;
+
+Vec2 v3; v3.x = 5; v3.y = 6;
+
+Vec2 v4; v4.x = 7; v4.y = 8;
+
+Vec2 v5; v5.x = 9; v5.y = 10;
+
+v1.x += v2.x + v3.x;
+
+v2.x += v3.x + v4.x;
+
+v3.x += v4.x + v5.x;
+
+v4.x += v5.x + v1.x;
+
+v5.x += v1.x + v2.x;
+
+// =====================================================
+
+// RESULT MIXING
+
+// =====================================================
+
+int result = 0;
+
+result += expr1 + expr2;
+
+result += c1 + c2 + c3 + c4 + c5;
+
+result -= c6 + c7;
+
+result += v1.x + v2.x + v3.x + v4.x + v5.x;
+
+// =====================================================
+
+// FINAL LOOP PAD FOR PART 4
+
+// =====================================================
+
+int p = 0;
+
+while (p < 60) {
+
+    p++;
+
+    if (p < 20) {
+
+        result += p;
+
+    } else if (p < 40) {
+
+        result -= p;
+
+    } else {
+
+        result += p * 2;
+
+    }
+
+    a1++; a2++; a3++;
+
+    a4++; a5++; a6++;
+
+}
+
+// ===============================
+// STRESS TEST FILE (PART 4/4)
+// FINAL EXPANSION TO 1000+ LINES
+// ===============================
+
+// =====================================================
+// FINAL RESULT AGGREGATION
+// =====================================================
+
+int finalResult = 0;
+
+finalResult += a1 + a2 + a3 + a4 + a5;
+finalResult += a6 + a7 + a8 + a9 + a10;
+finalResult += expr1 + expr2;
+finalResult += c1 + c2 + c3 + c4 + c5 + c6 + c7;
+
+// =====================================================
+// MASS REPEATED MICRO-STRESS BLOCK (PATTERN A)
+// =====================================================
+
+int i0 = 0;
+while (i0 < 50) {
+    i0++;
+
+    finalResult += i0;
+    finalResult -= (i0 / 2);
+
+    a1++; a2++; a3++;
+    b++; c++; d++;
+
+    if (i0 % 2 == 0) {
+        finalResult += i0 * 2;
+    } else {
+        finalResult -= i0 * 2;
+    }
+}
+
+// =====================================================
+// MASS REPEATED MICRO-STRESS BLOCK (PATTERN B)
+// =====================================================
+
+int i1 = 0;
+while (i1 < 50) {
+    i1++;
+
+    finalResult += i1 * 3;
+    finalResult -= i1;
+
+    e++; f++; g++;
+    h++; i++; j++;
+
+    if (i1 % 3 == 0) {
+        finalResult += i1;
+    } else {
+        finalResult -= i1;
+    }
+}
+
+// =====================================================
+// MASS REPEATED MICRO-STRESS BLOCK (PATTERN C)
+// =====================================================
+
+int i2 = 0;
+while (i2 < 50) {
+    i2++;
+
+    finalResult += i2 * i2;
+    finalResult -= (i2 / 3);
+
+    k++; l++; m++;
+    n++; o++; p++;
+
+    if (i2 % 4 == 0) {
+        finalResult += i2 * 4;
+    } else {
+        finalResult -= i2 * 4;
+    }
+}
+
+// =====================================================
+// POINTER FINAL CHAOS
+// =====================================================
+
+Player* pa = alloc(Player);
+Player* pb = alloc(Player);
+Player* pc = alloc(Player);
+
+(*pa).x = finalResult;
+(*pb).x = finalResult / 2;
+(*pc).x = finalResult / 3;
+
+(*pa).move(1,1);
+(*pb).move(2,2);
+(*pc).move(3,3);
+
+(*pa).x += (*pb).x + (*pc).x;
+(*pb).x += (*pc).x - (*pa).x;
+(*pc).x += (*pa).x + (*pb).x;
+
+// =====================================================
+// FINAL NESTED CHAOS
+// =====================================================
+
+int x = 0;
+while (x < 30) {
+    x++;
+
+    if (x > 5) {
+        if (x > 10) {
+            if (x > 15) {
+                finalResult += x;
+            } else {
+                finalResult -= x;
+            }
+        }
+    }
+
+    if (x % 2 == 0) {
+        finalResult += x * 2;
+    } else {
+        finalResult -= x * 2;
+    }
+}
+
+// =====================================================
+// FINAL EXPRESSION OVERLOAD
+// =====================================================
+
+finalResult =
+    add(a1,a2) +
+    add(a3,a4) +
+    sub(a5,a6) +
+    mul(a7,a8) +
+    add(a9,a10) -
+    sub(a11,a12) +
+    mul(a13,a14);
+
+// =====================================================
+// MASS LINE PADDER (LEXER STRESS CORE)
+// =====================================================
+
+// The following block is intentionally repetitive to push
+// lexer/tokenizer limits with uniform structures:
+
+int p0 = 0; int p1 = 0; int p2 = 0; int p3 = 0; int p4 = 0;
+int p5 = 0; int p6 = 0; int p7 = 0; int p8 = 0; int p9 = 0;
+
+// repetition block 1
+p0++; p1++; p2++; p3++; p4++;
+p5++; p6++; p7++; p8++; p9++;
+
+// repetition block 2
+p0 += 2; p1 += 2; p2 += 2; p3 += 2; p4 += 2;
+p5 += 2; p6 += 2; p7 += 2; p8 += 2; p9 += 2;
+
+// repetition block 3
+p0 -= 1; p1 -= 1; p2 -= 1; p3 -= 1; p4 -= 1;
+p5 -= 1; p6 -= 1; p7 -= 1; p8 -= 1; p9 -= 1;
+
+// =====================================================
+// FINAL LOOP FLOOD (EXPANDS LINE COUNT HEAVILY)
+// =====================================================
+
+int z = 0;
+while (z < 200) {
+    z++;
+
+    finalResult += z;
+    finalResult -= (z / 2);
+
+    if (z % 2 == 0) {
+        finalResult += z;
+    } else {
+        finalResult -= z;
+    }
+
+    if (z % 5 == 0) {
+        finalResult += z * 3;
+    }
+
+    if (z % 10 == 0) {
+        finalResult -= z * 2;
+    }
+}
+
+// =====================================================
+// FINAL MEMORY CLEANUP
+// =====================================================
+
+free(pa);
+free(pb);
+free(pc);
+
+// =====================================================
+// END MARKER
+// =====================================================
