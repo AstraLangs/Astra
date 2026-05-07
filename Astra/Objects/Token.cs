@@ -1,20 +1,20 @@
 namespace Astra.Objects;
 
-public class Token()
+public readonly struct Token()
 {
-    public TokenType Type;
-    public object? Value;
-    public Suffix Suffix;
-    public int Line;
-    public int Column;
+    public readonly TokenType Type;
+    public readonly object? Value;
+    public readonly Suffix Suffix;
+    public readonly int Line;
+    public readonly int Column;
     
     public Token(TokenType type, int line, int column, object? value = null, Suffix suffix = Suffix.None) : this()
     {
-        this.Type = type;
-        this.Value = value;
-        this.Suffix = suffix;
-        this.Line = line;
-        this.Column = column;
+        Type = type;
+        Value = value;
+        Suffix = suffix;
+        Line = line;
+        Column = column;
     }
 }
 
