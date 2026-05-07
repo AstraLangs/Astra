@@ -9,40 +9,57 @@ public class Lexer
     public Lexer(string input)
     {
         _source = input;
-        Tokenize(input);
+        _currentIndex = 0;
+        _currentColumn = 1;
+        _currentLine = 1;
     }
 
     private readonly List<Token> _tokens = [];
 
     private static readonly HashSet<string> Keywords =
     [
+        "import",
+        "module",
+        "type",
+        "return",
+        "if",
+        "else",
+        "while",
+        "for",
+        "break",
+        "continue",
+        "free",
         "fn",
         "int",
         "str",
         "bool",
         "float",
-        "char"
+        "char",
+        "true",
+        "false",
+        "null",
     ];
 
-    private static readonly int OperatorLength = Operators.Max(o => o.Length);
     private static readonly HashSet<string> Operators =
     [
         "+",  "-",  "*",  "/",  "%",
         "=",  "+=", "-=", "*=", "/=",
         "==", "!=", "<", ">", "<=", ">=",
         "&&", "||", "!",
+        "++", "--",
         "&",
         "." 
     ];
+    private static readonly int OperatorLength = Operators.Max(o => o.Length);
     
     private readonly string _source;
     private int _currentIndex;
-    private int _currentLine = 1;
-    private int _currentColumn = 1;
+    private int _currentLine;
+    private int _currentColumn;
     
-    private void Tokenize(string src)
+    public List<Token> Tokenize()
     {
-        while (_currentIndex < src.Length)
+        while (_currentIndex < _source.Length)
         {
             char ch = Peek();
 
@@ -66,7 +83,7 @@ public class Lexer
                     else 
                         ReadOperator();
                     break;
-                case '(' or ')' or '[' or ']' or '{' or '}' or ';':
+                case '(' or ')' or '[' or ']' or '{' or '}' or ';' or ',':
                     EmitToken(new Token(TokenType.Punctuation, _currentLine,  _currentColumn, ch));
                     Advance();
                     break;
@@ -76,15 +93,11 @@ public class Lexer
             } 
         }
         EmitToken(new Token(TokenType.Eof, _currentLine, _currentColumn));
-        
-        var json = JsonConvert.SerializeObject(_tokens,
-            Formatting.Indented,
-            new JsonSerializerSettings
-            {
-                TypeNameHandling = TypeNameHandling.Auto
-            });
 
-        Console.WriteLine(json);
+        Console.WriteLine($"{_tokens.Count}/{_tokens.Capacity}");
+        Console.WriteLine($"Lexing done in {(DateTime.Now - Program.Dt).TotalMicroseconds}us");
+
+        return _tokens;
     }
 
     private void ReadIdentifier()
