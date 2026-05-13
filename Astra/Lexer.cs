@@ -6,6 +6,7 @@ namespace Astra;
 
 public class Lexer(string input)
 {
+    private ReadOnlySpan<char> _source => input.AsSpan();
     private readonly List<Token> _tokens = [];
 
     private static readonly HashSet<string> Keywords =
@@ -46,8 +47,7 @@ public class Lexer(string input)
 
     private int _currentIndex;
     private int _currentLine = 1;
-    private int _currentColumn = 1;
-    
+    private int _currentLineStartIndex = 0;
     public List<Token> Tokenize()
     {
         DateTime dt = DateTime.Now;
@@ -77,7 +77,7 @@ public class Lexer(string input)
                         ReadOperator();
                     break;
                 case '(' or ')' or '[' or ']' or '{' or '}' or ';' or ',':
-                    EmitToken(new Token(TokenType.Punctuation, _currentLine,  _currentColumn, ch));
+                    EmitToken(new Token(TokenType.Punctuation, _currentIndex, 1, _currentLine, _currentLineStartIndex));
                     Advance();
                     break;
                 default:
@@ -85,7 +85,7 @@ public class Lexer(string input)
                     break;
             } 
         }
-        EmitToken(new Token(TokenType.Eof, _currentLine, _currentColumn));
+        EmitToken(new Token(TokenType.Eof, _currentIndex, 0, _currentLine, _currentLineStartIndex));
 
         Console.WriteLine($"Lexing done in {(DateTime.Now - dt).TotalMicroseconds}us");
         Console.WriteLine($"{_tokens.Count}/{_tokens.Capacity}");
@@ -95,7 +95,6 @@ public class Lexer(string input)
 
     private void ReadIdentifier()
     { 
-        int startColumn = _currentColumn;
         int startIndex = _currentIndex;
         while (_currentIndex < input.Length)
         {
@@ -107,14 +106,14 @@ public class Lexer(string input)
 
         string buffer = input[startIndex.._currentIndex];
         
+        int length = _currentIndex - startIndex;
         EmitToken(Keywords.Contains(buffer)
-            ? new Token(TokenType.Keyword, _currentLine, startColumn, buffer)
-            : new Token(TokenType.Identifier, _currentLine, startColumn, buffer));
+            ? new Token(TokenType.Keyword, startIndex, length, _currentLine, _currentLineStartIndex)
+            : new Token(TokenType.Identifier, startIndex, length, _currentLine, _currentLineStartIndex));
     }
 
     private void ReadNumber()
     {
-        int startColumn = _currentColumn;
         int startIndex = _currentIndex;
         bool hasDot = false;
         
@@ -135,7 +134,7 @@ public class Lexer(string input)
                     _ => Suffix.None
                 };
                 if (suffix == Suffix.None)
-                    ThrowError(startColumn, "Invalid number suffix");
+                    ThrowError(startIndex - _currentLineStartIndex, "Invalid number suffix");
                 Advance();
                 break;
             }
@@ -145,7 +144,7 @@ public class Lexer(string input)
             
             if (ch == '.')
             {
-                if (hasDot) ThrowError(startColumn, $"Cannot have more than one dot");
+                if (hasDot) ThrowError(startIndex - _currentLineStartIndex, $"Cannot have more than one dot");
                 hasDot = true;
             }
 
@@ -154,14 +153,15 @@ public class Lexer(string input)
         
         string buffer = input[startIndex.._currentIndex];
         if (buffer.EndsWith('.'))
-            ThrowError(startColumn, $"Number must not end with '.'");
+            ThrowError(startIndex - _currentLineStartIndex, $"Number must not end with '.'");
         
-        EmitToken(new Token(TokenType.Number, _currentLine, startColumn, buffer, suffix));
+        int length = _currentIndex - startIndex;
+        EmitToken(new Token(TokenType.Number, startIndex, length, _currentLine, _currentLineStartIndex, suffix));
     }
 
     private void ReadString()
     {
-        int startColumn = _currentColumn;
+        int startIndex = _currentIndex;
         StringBuilder buffer = new StringBuilder();
 
         Advance();
@@ -171,36 +171,39 @@ public class Lexer(string input)
             
             if (ch == '"')
             {
-                EmitToken(new Token(TokenType.String, _currentLine, startColumn, buffer.ToString()));
+                int length = _currentIndex - startIndex;
+                EmitToken(new Token(TokenType.String, startIndex, length, _currentLine, _currentLineStartIndex));
                 return;
             }
             if (ch == '\\')
-                ch = HandleEscapeSequence(startColumn, "string");
+                ch = HandleEscapeSequence(_currentIndex - _currentLineStartIndex, "string");
             buffer.Append(ch);
         }
-        ThrowError(startColumn, "Unterminated string (reached EOF)");
+        ThrowError(startIndex - _currentLineStartIndex, "Unterminated string (reached EOF)");
     }
 
     private void ReadChar()
     {
-        int startColumn = _currentColumn;
+        int startIndex = _currentIndex;
         
         Advance();
         
         if (_currentIndex >= input.Length)
-            ThrowError(startColumn, "Unterminated char");
+            ThrowError(startIndex - _currentLineStartIndex, "Unterminated char");
 
         char ch = Advance();
         if (ch == '\\')
-            ch = HandleEscapeSequence(startColumn, "char");
+            ch = HandleEscapeSequence(_currentIndex - _currentLineStartIndex, "char");
         char buffer = ch;
         
         if (Peek() != '\'')
-            ThrowError(startColumn, "Char must contain exactly one character");
+            ThrowError(startIndex - _currentLineStartIndex, "Char must contain exactly one character");
         
         Advance();
         
-        EmitToken(new Token(TokenType.Char, _currentLine, startColumn, buffer));
+        int length = _currentIndex - startIndex;
+        EmitToken(new Token(TokenType.Char, startIndex, length
+            , _currentLine, _currentLineStartIndex));
     }
 
     private void ReadComment()
@@ -212,7 +215,7 @@ public class Lexer(string input)
 
     private void ReadOperator()
     {
-        int startColumn = _currentColumn;
+        int startIndex = _currentIndex;
         
         for (int i = OperatorLength; i > 0; i--)
         {
@@ -224,11 +227,12 @@ public class Lexer(string input)
             if (Operators.Contains(op))
             {
                 Advance(i);
-                EmitToken(new Token(TokenType.Operator, _currentLine, startColumn, op));
+                int length = _currentIndex - startIndex;
+                EmitToken(new Token(TokenType.Operator, startIndex, length, _currentLine, _currentLineStartIndex));
                 return;
             }
         }
-        ThrowError(startColumn, "Invalid operator");
+        ThrowError(startIndex - _currentLineStartIndex, "Invalid operator");
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -261,12 +265,9 @@ public class Lexer(string input)
         {
             c = input[_currentIndex++];
 
-            _currentColumn++;
-            if (c == '\n')
-            {
-                _currentLine++;
-                _currentColumn = 1;
-            }
+            if (c != '\n') continue;
+            _currentLine++;
+            _currentLineStartIndex = _currentIndex;
         }
 
         return c;

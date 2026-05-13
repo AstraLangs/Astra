@@ -4,11 +4,15 @@ namespace Astra;
 
 public class Parser
 {
-    public Parser(List<Token> p)
+    public Parser(List<Token> p, string source)
     {
         _tokens = p;
         _pos = 0;
+        src = source;
     }
+    
+    private string src;
+    private ReadOnlySpan<char> _source => src.AsSpan();
     
     private List<Token> _tokens = [];
     private int _pos;
@@ -33,7 +37,7 @@ public class Parser
     
     Token Match(TokenType type, string? value = null)
     {
-        if (Current.Type == type && (value == null || Current.Value == value))
+        if (Current.Type == type && (value == null || _source.Slice(Current.Start, Current.Length) == value))
             return Advance();
         ThrowError($"Expected {Current.Type} but got {type}");
         return Current;

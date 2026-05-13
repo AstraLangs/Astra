@@ -3,18 +3,20 @@ namespace Astra.Objects;
 public readonly struct Token()
 {
     public readonly TokenType Type;
-    public readonly object? Value;
+    public readonly int Start;
+    public readonly int Length;
     public readonly Suffix Suffix;
     public readonly int Line;
-    public readonly int Column;
+    public readonly int LineStartIndex;
     
-    public Token(TokenType type, int line, int column, object? value = null, Suffix suffix = Suffix.None) : this()
+    public Token(TokenType type, int start, int length, int line, int lsi, Suffix suffix = Suffix.None) : this()
     {
         Type = type;
-        Value = value;
+        Start = start;
+        Length = length;
         Suffix = suffix;
         Line = line;
-        Column = column;
+        LineStartIndex = lsi;
     }
 }
 
