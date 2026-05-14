@@ -2,16 +2,9 @@ using Astra.Objects;
 
 namespace Astra;
 
-public class Parser
+public class Parser(List<Token> tokens)
 {
-    public Parser(List<Token> p)
-    {
-        _tokens = p;
-        _pos = 0;
-    }
-    
-    private List<Token> _tokens = [];
-    private int _pos;
+    private int _pos = 0;
 
     public void ParseProgram()
     {
@@ -25,11 +18,11 @@ public class Parser
         Environment.Exit(1);
     }
     
-    Token Advance() => _tokens[_pos++];
+    Token Advance() => tokens[_pos++];
     
-    Token Peek(int offset = 1) => _tokens[_pos + offset];
+    Token Peek(int offset = 1) => tokens[_pos + offset];
 
-    Token Current => _tokens[_pos];
+    Token Current => tokens[_pos];
     
     Token Match(TokenType type, string? value = null)
     {
