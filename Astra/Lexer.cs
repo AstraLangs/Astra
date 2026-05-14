@@ -7,7 +7,7 @@ namespace Astra;
 public class Lexer(string input)
 {
     private ReadOnlySpan<char> _source => input.AsSpan();
-    private readonly List<Token> _tokens = [];
+    private readonly List<Token> _tokens = new(input.Length / 4);
 
     private static readonly HashSet<string> Keywords =
     [
@@ -87,7 +87,9 @@ public class Lexer(string input)
         }
         EmitToken(new Token(TokenType.Eof, _currentIndex, 0, _currentLine, _currentLineStartIndex));
 
-        Console.WriteLine($"Lexing done in {(DateTime.Now - dt).TotalMicroseconds}us");
+        TimeSpan dtEnd = DateTime.Now - dt;
+        Console.WriteLine($"Lexing done in {dtEnd.TotalMicroseconds}us");
+        Console.WriteLine($"Lexed at a speed of {(_tokens.Count / dtEnd.TotalSeconds):N0} Tokens/s");
         Console.WriteLine($"{_tokens.Count}/{_tokens.Capacity}");
 
         return _tokens;
