@@ -50,8 +50,6 @@ public class Lexer(string input)
     
     public List<Token> Tokenize()
     {
-        DateTime dt = DateTime.Now;
-
         while (_currentIndex < input.Length)
         {
             char ch = Peek();
@@ -86,11 +84,6 @@ public class Lexer(string input)
             } 
         }
         EmitToken(new Token(TokenType.Eof, _currentLine, _currentColumn));
-
-        //TimeSpan dtEnd = DateTime.Now - dt;
-        //Console.WriteLine($"Lexing done in {dtEnd.TotalMicroseconds}us");
-        //Console.WriteLine($"Lexed at a speed of {(_tokens.Count / dtEnd.TotalSeconds):N0} Tokens/s");
-        //Console.WriteLine($"{_tokens.Count}/{_tokens.Capacity}");
 
         return _tokens;
     }
