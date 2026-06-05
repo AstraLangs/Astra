@@ -12,7 +12,8 @@ public class Lexer(string input)
     [
         "import",
         "module",
-        "type",
+        "entity",
+        "struct",
         "return",
         "if",
         "else",

@@ -1,4 +1,4 @@
-namespace Astra.Objects;
+namespace Astra.Objects.Statement;
 
 public class StatementBase : AstNode
 {
