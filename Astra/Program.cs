@@ -1,5 +1,6 @@
 ﻿using Astra;
 using Astra.Objects;
+using Newtonsoft.Json;
 
 class Program
 {
@@ -12,5 +13,13 @@ class Program
         
         Parser parser = new Parser(tokens);
         List<AstNode> ast = parser.ParseProgram();
+        
+        var json = JsonConvert.SerializeObject(ast,
+            Formatting.Indented,
+            new JsonSerializerSettings
+            {
+                TypeNameHandling = TypeNameHandling.Auto
+            });
+        Console.Write(json);
     }   
 }

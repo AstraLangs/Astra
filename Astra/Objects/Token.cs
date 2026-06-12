@@ -18,7 +18,7 @@ public readonly struct Token()
     }
 }
 
-public enum TokenType
+public enum TokenType : byte
 {
     Keyword,
     Identifier,
@@ -30,7 +30,7 @@ public enum TokenType
     Eof
 }
 
-public enum Suffix
+public enum Suffix : byte
 {
     None,
     Float,

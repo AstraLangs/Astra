@@ -18,24 +18,25 @@ public class Parser(List<Token> tokens)
 
     private AstNode Parse()
     {
+        
         Token current = Current;
-        if (current.Type == TokenType.Keyword)
-            switch (Current.Value)
-            {
-                case "import":
-                    return ParseImportDeclaration();
-                case "module":
-                    return ParseModuleDeclaration();
-                case "int":
-                case "str":
-                case "bool":
-                case "float":
-                case "char":
-                    return ParseVariableDeclaration();
-                default:
-                    ThrowError("Unknown statement");
-                    break;
-            }
+        if (current.Type != TokenType.Keyword) return null!;
+        switch (current.Value)
+        {
+            case "import":
+                return ParseImportDeclaration();
+            case "module":
+                return ParseModuleDeclaration();
+            case "int":
+            case "str":
+            case "bool":
+            case "float":
+            case "char":
+                return ParseVariableDeclaration(current.Value);
+            default:
+                ThrowError("Unknown statement");
+                break;
+        }
         return null!;
     }
 
@@ -78,9 +79,46 @@ public class Parser(List<Token> tokens)
         return new ModuleDeclaration(moduleName);
     }
 
-    private AstNode ParseVariableDeclaration()
+    private AstNode ParseVariableDeclaration(object variableType)
     {
+        Advance();
+
+        VariableType type = variableType switch
+        {
+            "int" => VariableType.Integer,
+            "str" => VariableType.String,
+            "bool" => VariableType.Boolean,
+            "float" => VariableType.Float,
+            "char" => VariableType.Character,
+            _ => VariableType.Undefined
+        };
+
+        string name = Expect(TokenType.Identifier).Value.ToString();
+        Expect(TokenType.Operator);
+
+        object value = null;
+        switch (type)
+        {
+            case VariableType.Integer or VariableType.Float:
+                value = Expect(TokenType.Number);
+                break;
+            case VariableType.Boolean:
+                value = Expect(TokenType.Keyword);
+                break;
+            case VariableType.Character:
+                value = Expect(TokenType.Char);
+                break;
+            case VariableType.String:
+                value = Expect(TokenType.String);
+                break;
+            default:
+                ThrowError("Unknown variable type");
+                break;
+        }
         
+        Expect(TokenType.Punctuation, ";");
+        
+        return new VariableDeclaration(type, name, value);
     }
     
     private void ThrowError(string message)
@@ -89,19 +127,19 @@ public class Parser(List<Token> tokens)
         Environment.Exit(1);
     }
     
-    Token Advance() => tokens[_pos++];
+    private Token Advance() => tokens[_pos++];
     
-    Token Peek(int offset = 1) => tokens[_pos + offset];
+    private Token Peek(int offset = 1) => tokens[_pos + offset];
 
-    Token Current => tokens[_pos];
+    private Token Current => tokens[_pos];
     
-    bool Matches(TokenType type, string? value = null) => Current.Type == type && (value == null || Current.Value == value);
+    private bool Matches(TokenType type, string? value = null) => Current.Type == type && (value == null || Current.Value == value);
     
-    Token Expect(TokenType type, string? value = null)
+    private Token Expect(TokenType type, string? value = null)
     {
-        if (Current.Type == type && (value == null || Current.Value == value))
+        if (Current.Type == type && (value == null || Current.Value.ToString() == value))
             return Advance();
-        ThrowError($"Expected {Current.Type} but got {type}");
+        ThrowError($"Expected {type} but got {Current.Type}");
         return Current;
     }
 }
