@@ -1,0 +1,8 @@
+import Math;
+import IO;
+
+module Program;
+
+int a = 5;
+int b = 10;
+str hello = "Hello World!";
