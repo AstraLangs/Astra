@@ -89,6 +89,8 @@ public class Lexer(string input)
         return _tokens;
     }
 
+    #region ReadMethods
+
     private void ReadIdentifier()
     { 
         int startColumn = _currentColumn;
@@ -226,6 +228,10 @@ public class Lexer(string input)
         }
         ThrowError(startColumn, "Invalid operator");
     }
+    
+    #endregion
+    
+    #region Helpers
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool IsDigit(char ch) => (uint)(ch - '0') <= 9;
@@ -308,4 +314,6 @@ public class Lexer(string input)
         }
         return esc;
     }
+    
+    #endregion
 }

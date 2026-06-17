@@ -1,5 +1,8 @@
 using Astra.Objects;
+using Astra.Objects.Statement;
+using Astra.Objects.Statement.ControlFlow;
 using Astra.Objects.Statement.Declaration;
+using Astra.Objects.Types;
 
 namespace Astra;
 
@@ -13,12 +16,12 @@ public class Parser(List<Token> tokens)
         while (!Matches(TokenType.Eof))
             _ast.Add(Parse());
         
+        
         return _ast;
     }
 
     private AstNode Parse()
     {
-        
         Token current = Current;
         if (current.Type != TokenType.Keyword) return null!;
         switch (current.Value)
@@ -32,7 +35,13 @@ public class Parser(List<Token> tokens)
             case "bool":
             case "float":
             case "char":
-                return ParseVariableDeclaration(current.Value);
+                return ParseVariableDeclaration();
+            case "entity":
+                return ParseEntityDeclaration();
+            case "struct":
+                return ParseStructDeclaration();
+            case "fn":
+                return ParseFunctionDeclaration();
             default:
                 ThrowError("Unknown statement");
                 break;
@@ -40,6 +49,8 @@ public class Parser(List<Token> tokens)
         return null!;
     }
 
+    #region ParsingMethods
+    
     private AstNode ParseImportDeclaration()
     {
         Advance();
@@ -79,48 +90,188 @@ public class Parser(List<Token> tokens)
         return new ModuleDeclaration(moduleName);
     }
 
-    private AstNode ParseVariableDeclaration(object variableType)
+    private AstNode ParseVariableDeclaration()
     {
-        Advance();
-
-        VariableType type = variableType switch
-        {
-            "int" => VariableType.Integer,
-            "str" => VariableType.String,
-            "bool" => VariableType.Boolean,
-            "float" => VariableType.Float,
-            "char" => VariableType.Character,
-            _ => VariableType.Undefined
-        };
+        TypeBase type = ParseType();
 
         string name = Expect(TokenType.Identifier).Value.ToString();
-        Expect(TokenType.Operator);
+        Expect(TokenType.Operator, "=");
 
-        object value = null;
-        switch (type)
+        Token value = new Token();
+        if (type is PrimitiveType primitive)
+        switch (primitive.typeKind)
         {
-            case VariableType.Integer or VariableType.Float:
+            case PrimitiveTypeKind.Integer or PrimitiveTypeKind.Float:
                 value = Expect(TokenType.Number);
                 break;
-            case VariableType.Boolean:
+            case PrimitiveTypeKind.Boolean:
                 value = Expect(TokenType.Keyword);
                 break;
-            case VariableType.Character:
+            case PrimitiveTypeKind.Character:
                 value = Expect(TokenType.Char);
                 break;
-            case VariableType.String:
+            case PrimitiveTypeKind.String:
                 value = Expect(TokenType.String);
                 break;
             default:
-                ThrowError("Unknown variable type");
+                ThrowError($"Unknown variable type {type}");
                 break;
         }
         
         Expect(TokenType.Punctuation, ";");
         
-        return new VariableDeclaration(type, name, value);
+        return new VariableDeclaration(type, name, value.Value);
+    }
+
+    private AstNode ParseEntityDeclaration()
+    {
+        Advance();
+        string name = Expect(TokenType.Identifier).Value.ToString();
+        
+        List<Parameter> parameters = ParseParameters();
+        
+        BlockStatement block = new BlockStatement(ParseStatements());
+        
+        return new EntityDeclaration(name, parameters, block);
+    }
+
+    private AstNode ParseStructDeclaration()
+    {
+        Advance();
+        string name = Expect(TokenType.Identifier).Value.ToString();
+        
+        List<Parameter> parameters = [];
+        if (Matches(TokenType.Punctuation, "{"))
+        {
+            Advance();
+            while (!Matches(TokenType.Punctuation, "}"))
+            { 
+                if (Matches(TokenType.Punctuation, ";"))
+                {
+                    Advance();
+                    continue;
+                }
+                
+                parameters.Add(ParseParameter());
+            }
+            Advance();
+        }
+        
+        return new StructDeclaration(name, parameters);
     }
     
+    private AstNode ParseFunctionDeclaration()
+    {
+        Advance();
+        string name = Expect(TokenType.Identifier).Value.ToString();
+        
+        List<Parameter> parameters = ParseParameters();
+
+        TypeBase returnType = new PrimitiveType(PrimitiveTypeKind.Void);
+        if (Matches(TokenType.Operator, ":"))
+            returnType = ParseType();
+            
+        
+        BlockStatement block = new BlockStatement(ParseStatements());
+        
+        return new FunctionDeclaration(name, returnType, parameters, block);
+    }
+
+    private List<AstNode> ParseStatements()
+    {
+        List<AstNode> statements = [];
+        if (Matches(TokenType.Punctuation, "{"))
+        {
+            Advance();
+            while (!Matches(TokenType.Punctuation, "}"))
+                statements.Add(Parse());
+            Advance();
+        }
+        
+        return statements;
+    }
+
+    private List<Parameter> ParseParameters()
+    {
+        List<Parameter> parameters = [];
+        if (Matches(TokenType.Punctuation, "("))
+        {
+            Advance();
+            while (!Matches(TokenType.Punctuation, ")"))
+            { 
+                if (Matches(TokenType.Punctuation, ","))
+                {
+                    Advance();
+                    continue;
+                }
+                
+                parameters.Add(ParseParameter());
+            }
+            Advance();
+        }
+        
+        return parameters;
+    }
+
+    private Parameter ParseParameter()
+    {
+        TypeBase type = ParseType();
+        string name = Expect(TokenType.Identifier).Value.ToString();
+        
+        if (Matches(TokenType.Punctuation, "="))
+        {
+            Advance();
+        }
+        
+        return new Parameter(type, name);
+    }
+    
+    private TypeBase ParseType()
+    {
+        TypeBase type = null;
+        Token token = Advance();
+        if (token.Type == TokenType.Keyword) 
+            type = token.Value switch
+            {
+                "int" => new PrimitiveType(PrimitiveTypeKind.Integer),
+                "str" => new PrimitiveType(PrimitiveTypeKind.String),
+                "bool" => new PrimitiveType(PrimitiveTypeKind.Boolean),
+                "float" => new PrimitiveType(PrimitiveTypeKind.Float),
+                "char" => new PrimitiveType(PrimitiveTypeKind.Character),
+                "void" => new PrimitiveType(PrimitiveTypeKind.Void),
+                _ => new PrimitiveType(PrimitiveTypeKind.Undefined)
+            };
+        else if(token.Type == TokenType.Identifier)
+            type = new NamedType(token.Value.ToString());
+
+        while (true)
+        {
+            if (Matches(TokenType.Operator, "*"))
+            {
+                Advance();
+                type = new PointerType(type);
+            }
+            else if (Matches(TokenType.Punctuation, "["))
+            {
+                Advance();
+                
+                int? size = null;
+                if (Matches(TokenType.Number))
+                    size = Int32.Parse(Expect(TokenType.Number).Value.ToString());
+                
+                Expect(TokenType.Punctuation, "]");
+                
+                type = new ArrayType(type, size);
+            }
+            else break;
+        }
+        
+        return type;
+    }
+    
+    #endregion
+    
+    #region Helpers
     private void ThrowError(string message)
     {
         Console.Error.WriteLine($"Parsing error at pos {_pos},\n{message}");
@@ -133,7 +284,7 @@ public class Parser(List<Token> tokens)
 
     private Token Current => tokens[_pos];
     
-    private bool Matches(TokenType type, string? value = null) => Current.Type == type && (value == null || Current.Value == value);
+    private bool Matches(TokenType type, string? value = null) => Current.Type == type && (value == null || Current.Value.ToString() == value);
     
     private Token Expect(TokenType type, string? value = null)
     {
@@ -142,4 +293,6 @@ public class Parser(List<Token> tokens)
         ThrowError($"Expected {type} but got {Current.Type}");
         return Current;
     }
+    
+    #endregion
 }

@@ -1,10 +1,12 @@
 using Astra.Objects.Expression;
+using Astra.Objects.Statement.Declaration;
+using Astra.Objects.Types;
 
 namespace Astra.Objects;
 
-public class Parameter
+public class Parameter(TypeBase type, string identifier, ExpressionBase expression = null)
 {
-    object type;
-    string identifier;
-    ExpressionBase expression;
+    TypeBase type = type;
+    string identifier = identifier;
+    ExpressionBase? expression =  expression;
 }

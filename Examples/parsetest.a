@@ -1,4 +1,4 @@
-import Math;
+import Math { sin, cos };
 import IO;
 
 module Program;
@@ -6,3 +6,8 @@ module Program;
 int a = 5;
 int b = 10;
 str hello = "Hello World!";
+
+entity Class()
+{
+    int c = 5;
+}

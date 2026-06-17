@@ -1,6 +1,6 @@
 namespace Astra.Objects.Statement.ControlFlow;
 
-public class BlockStatement : StatementBase
+public class BlockStatement (List<AstNode> statements) : StatementBase
 {
-    
+    public List<AstNode> statements = statements;
 }
