@@ -10,4 +10,5 @@ str hello = "Hello World!";
 entity Class()
 {
     int c = 5;
+    int[]** d = 10;
 }

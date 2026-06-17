@@ -1,4 +1,5 @@
 using Astra.Objects;
+using Astra.Objects.Expression;
 using Astra.Objects.Statement;
 using Astra.Objects.Statement.ControlFlow;
 using Astra.Objects.Statement.Declaration;
@@ -42,10 +43,16 @@ public class Parser(List<Token> tokens)
                 return ParseStructDeclaration();
             case "fn":
                 return ParseFunctionDeclaration();
+            case "break":
+                return ParseBreakStatement();
+            case "continue":
+                return ParseContinueStatement();
             default:
                 ThrowError("Unknown statement");
                 break;
         }
+        
+        ThrowError("Unknown statement");
         return null!;
     }
 
@@ -97,30 +104,12 @@ public class Parser(List<Token> tokens)
         string name = Expect(TokenType.Identifier).Value.ToString();
         Expect(TokenType.Operator, "=");
 
-        Token value = new Token();
-        if (type is PrimitiveType primitive)
-        switch (primitive.typeKind)
-        {
-            case PrimitiveTypeKind.Integer or PrimitiveTypeKind.Float:
-                value = Expect(TokenType.Number);
-                break;
-            case PrimitiveTypeKind.Boolean:
-                value = Expect(TokenType.Keyword);
-                break;
-            case PrimitiveTypeKind.Character:
-                value = Expect(TokenType.Char);
-                break;
-            case PrimitiveTypeKind.String:
-                value = Expect(TokenType.String);
-                break;
-            default:
-                ThrowError($"Unknown variable type {type}");
-                break;
-        }
+        ExpressionBase expression = null;
+        Advance();
         
         Expect(TokenType.Punctuation, ";");
         
-        return new VariableDeclaration(type, name, value.Value);
+        return new VariableDeclaration(type, name, expression);
     }
 
     private AstNode ParseEntityDeclaration()
@@ -130,7 +119,7 @@ public class Parser(List<Token> tokens)
         
         List<Parameter> parameters = ParseParameters();
         
-        BlockStatement block = new BlockStatement(ParseStatements());
+        BlockStatement block = ParseBlockStatement();
         
         return new EntityDeclaration(name, parameters, block);
     }
@@ -141,6 +130,12 @@ public class Parser(List<Token> tokens)
         string name = Expect(TokenType.Identifier).Value.ToString();
         
         List<Parameter> parameters = [];
+        Expect(TokenType.Punctuation, "{");
+
+        while (!Matches(TokenType.Punctuation, "}"))
+        {
+            
+        }
         if (Matches(TokenType.Punctuation, "{"))
         {
             Advance();
@@ -170,14 +165,14 @@ public class Parser(List<Token> tokens)
         TypeBase returnType = new PrimitiveType(PrimitiveTypeKind.Void);
         if (Matches(TokenType.Operator, ":"))
             returnType = ParseType();
-            
-        
-        BlockStatement block = new BlockStatement(ParseStatements());
+
+
+        BlockStatement block = ParseBlockStatement();
         
         return new FunctionDeclaration(name, returnType, parameters, block);
     }
 
-    private List<AstNode> ParseStatements()
+    private BlockStatement ParseBlockStatement()
     {
         List<AstNode> statements = [];
         if (Matches(TokenType.Punctuation, "{"))
@@ -188,7 +183,21 @@ public class Parser(List<Token> tokens)
             Advance();
         }
         
-        return statements;
+        return new BlockStatement(statements);
+    }
+
+    private AstNode ParseBreakStatement()
+    {
+        Advance();
+        
+        return new BreakStatement();
+    }
+    
+    private AstNode ParseContinueStatement()
+    {
+        Advance();
+        
+        return new ContinueStatement();
     }
 
     private List<Parameter> ParseParameters()
@@ -239,7 +248,7 @@ public class Parser(List<Token> tokens)
                 "float" => new PrimitiveType(PrimitiveTypeKind.Float),
                 "char" => new PrimitiveType(PrimitiveTypeKind.Character),
                 "void" => new PrimitiveType(PrimitiveTypeKind.Void),
-                _ => new PrimitiveType(PrimitiveTypeKind.Undefined)
+                _ => new NamedType(token.Value.ToString())
             };
         else if(token.Type == TokenType.Identifier)
             type = new NamedType(token.Value.ToString());
