@@ -1,6 +1,6 @@
 namespace Astra.Objects.Expression;
 
-public class IndexExpression : ExpressionBase
+public class IndexExpression(SourceSpan span) : ExpressionBase(span)
 {
     
 }

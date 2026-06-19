@@ -1,6 +1,6 @@
 namespace Astra.Objects.Statement.Declaration;
 
-public class ImportDeclaration(string modulePath, string[]? imports = null) : DeclarationBase
+public class ImportDeclaration(string modulePath, SourceSpan span, string[]? imports = null) : DeclarationBase(span)
 {
-    public string modulePath = modulePath;
-    public string[]? imports = imports; }
+    public string ModulePath = modulePath;
+    public string[]? Imports = imports; }

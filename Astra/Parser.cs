@@ -17,40 +17,51 @@ public class Parser(List<Token> tokens)
         while (!Matches(TokenType.Eof))
             _ast.Add(Parse());
         
-        
         return _ast;
     }
 
     private AstNode Parse()
     {
         Token current = Current;
-        if (current.Type != TokenType.Keyword) return null!;
-        switch (current.Value)
-        {
-            case "import":
-                return ParseImportDeclaration();
-            case "module":
-                return ParseModuleDeclaration();
-            case "int":
-            case "str":
-            case "bool":
-            case "float":
-            case "char":
-                return ParseVariableDeclaration();
-            case "entity":
-                return ParseEntityDeclaration();
-            case "struct":
-                return ParseStructDeclaration();
-            case "fn":
-                return ParseFunctionDeclaration();
-            case "break":
-                return ParseBreakStatement();
-            case "continue":
-                return ParseContinueStatement();
-            default:
-                ThrowError("Unknown statement");
-                break;
-        }
+        if (current.Type == TokenType.Keyword)
+            switch (current.Value)
+            {
+                case "import":
+                    return ParseImportDeclaration();
+                case "module":
+                    return ParseModuleDeclaration();
+                case "int":
+                case "str":
+                case "bool":
+                case "float":
+                case "char":
+                    return ParseVariableDeclaration();
+                case "entity":
+                    return ParseEntityDeclaration();
+                case "struct":
+                    return ParseStructDeclaration();
+                case "fn":
+                    return ParseFunctionDeclaration();
+                case "break":
+                    return ParseBreakStatement();
+                case "continue":
+                    return ParseContinueStatement();
+                case "return":
+                    return ParseReturnStatement();
+                case "if":
+                    return ParseIfStatement();
+                case "while":
+                    return ParseWhileStatement();
+                case "for":
+                    return ParseForStatement();
+                case "foreach":
+                    return ParseForEachStatement();
+                default:
+                    ThrowError($"Unknown statement at line {current.Line}, column {current.Column}");
+                    break;
+            }
+        else
+            return ParseExpressionStatement();
         
         ThrowError("Unknown statement");
         return null!;
@@ -60,6 +71,7 @@ public class Parser(List<Token> tokens)
     
     private AstNode ParseImportDeclaration()
     {
+        Token first = Current;
         Advance();
         
         string importName = Expect(TokenType.Identifier).Value.ToString();
@@ -81,99 +93,118 @@ public class Parser(List<Token> tokens)
             Advance();
         }
         
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
+        
         Expect(TokenType.Punctuation, ";");
         
-        return new ImportDeclaration(importName, imports.ToArray());
+        return new ImportDeclaration(importName, span,imports.ToArray());
     }
     
     private AstNode ParseModuleDeclaration()
     {
+        Token first = Current;
         Advance();
         
-        string moduleName = Advance().Value.ToString();
+        string moduleName = Expect(TokenType.Identifier).Value.ToString();
+        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
         
         Expect(TokenType.Punctuation, ";");
         
-        return new ModuleDeclaration(moduleName);
+        return new ModuleDeclaration(moduleName, span);
+    }
+
+    private VariableDeclaration ParseVariableDeclarationCore()
+    {
+        Token first = Current;
+        TypeBase type = ParseType();
+
+        string name = Expect(TokenType.Identifier).Value.ToString();
+        
+        Expect(TokenType.Operator, "=");
+
+        ExpressionBase expression = ParseExpression();
+        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
+        
+        return new VariableDeclaration(type, name, expression, span);
     }
 
     private AstNode ParseVariableDeclaration()
     {
-        TypeBase type = ParseType();
-
-        string name = Expect(TokenType.Identifier).Value.ToString();
-        Expect(TokenType.Operator, "=");
-
-        ExpressionBase expression = null;
-        Advance();
-        
+        VariableDeclaration declaration = ParseVariableDeclarationCore();
         Expect(TokenType.Punctuation, ";");
-        
-        return new VariableDeclaration(type, name, expression);
+        return declaration;
     }
 
     private AstNode ParseEntityDeclaration()
     {
+        Token first = Current;
         Advance();
+        
         string name = Expect(TokenType.Identifier).Value.ToString();
         
         List<Parameter> parameters = ParseParameters();
         
         BlockStatement block = ParseBlockStatement();
         
-        return new EntityDeclaration(name, parameters, block);
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
+        
+        return new EntityDeclaration(name, parameters, block, span);
     }
 
     private AstNode ParseStructDeclaration()
     {
+        Token first = Current;
         Advance();
+        
         string name = Expect(TokenType.Identifier).Value.ToString();
         
-        List<Parameter> parameters = [];
+        List<StructField> fields = [];
         Expect(TokenType.Punctuation, "{");
-
         while (!Matches(TokenType.Punctuation, "}"))
         {
-            
-        }
-        if (Matches(TokenType.Punctuation, "{"))
-        {
-            Advance();
-            while (!Matches(TokenType.Punctuation, "}"))
-            { 
-                if (Matches(TokenType.Punctuation, ";"))
-                {
-                    Advance();
-                    continue;
-                }
+            TypeBase fieldType = ParseType();
+            string fieldName = Expect(TokenType.Identifier).Value.ToString();
                 
-                parameters.Add(ParseParameter());
-            }
-            Advance();
+            fields.Add(new StructField(fieldType, fieldName));
+            Expect(TokenType.Punctuation, ";");
         }
         
-        return new StructDeclaration(name, parameters);
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
+        
+        Advance();
+        
+        return new StructDeclaration(name, fields, span);
     }
     
     private AstNode ParseFunctionDeclaration()
     {
+        Token first = Current;
         Advance();
+        
         string name = Expect(TokenType.Identifier).Value.ToString();
         
         List<Parameter> parameters = ParseParameters();
 
         TypeBase returnType = new PrimitiveType(PrimitiveTypeKind.Void);
-        if (Matches(TokenType.Operator, ":"))
+        if (Matches(TokenType.Punctuation, ":"))
+        {
+            Advance();
             returnType = ParseType();
-
-
+        }
+        
         BlockStatement block = ParseBlockStatement();
         
-        return new FunctionDeclaration(name, returnType, parameters, block);
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
+        
+        return new FunctionDeclaration(name, returnType, parameters, block, span);
     }
 
     private BlockStatement ParseBlockStatement()
     {
+        Token first = Current;
+        
         List<AstNode> statements = [];
         if (Matches(TokenType.Punctuation, "{"))
         {
@@ -183,23 +214,157 @@ public class Parser(List<Token> tokens)
             Advance();
         }
         
-        return new BlockStatement(statements);
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
+        
+        return new BlockStatement(statements, span);
     }
 
     private AstNode ParseBreakStatement()
     {
+        Token first = Current;
         Advance();
         
-        return new BreakStatement();
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
+        
+        Expect(TokenType.Punctuation, ";");
+        
+        return new BreakStatement(span);
     }
     
     private AstNode ParseContinueStatement()
     {
+        Token first = Current;
         Advance();
         
-        return new ContinueStatement();
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
+        
+        Expect(TokenType.Punctuation, ";");
+        
+        return new ContinueStatement(span);
     }
 
+    private AstNode ParseReturnStatement()
+    {
+        Token first = Current;
+        Advance();
+
+        ExpressionBase expression = null;
+        if (!Matches(TokenType.Punctuation, ";"))
+            expression = ParseExpression();
+        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
+        
+        Expect(TokenType.Punctuation, ";");
+        
+        return new ReturnStatement(expression, span);
+    }
+
+    private StatementBase ParseIfStatement()
+    {
+        Token first = Current;
+        Advance();
+        
+        Expect(TokenType.Punctuation, "(");
+        ExpressionBase condition = ParseExpression();
+        Expect(TokenType.Punctuation, ")");
+        
+        BlockStatement body = ParseBlockStatement();
+        
+        StatementBase elseStatement = null;
+        if (Matches(TokenType.Keyword, "else"))
+        {
+            Advance();
+
+            elseStatement = Matches(TokenType.Keyword, "if") ? ParseIfStatement() : ParseBlockStatement();
+        }
+        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
+        
+        return new IfStatement(condition, body, elseStatement, span);
+    }
+
+    private AstNode ParseWhileStatement()
+    {
+        Token first = Current;
+        Advance();
+        
+        Expect(TokenType.Punctuation, "(");
+        ExpressionBase condition = ParseExpression();
+        Expect(TokenType.Punctuation, ")");
+        
+        BlockStatement body = ParseBlockStatement();
+        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
+
+        return new WhileStatement(condition, body, span);
+    }
+
+    private AstNode ParseForStatement()
+    {
+        Token first = Current;
+        Advance();
+        
+        Expect(TokenType.Punctuation, "(");
+
+        AstNode initializer = null;
+        if (!Matches(TokenType.Punctuation, ";")) 
+            if (IsTypeStart())
+                initializer = ParseVariableDeclarationCore();
+            else
+                initializer = ParseExpression();        
+        Expect(TokenType.Punctuation, ";");
+
+        ExpressionBase condition = null;
+        if (!Matches(TokenType.Punctuation, ";"))
+            condition = ParseExpression();
+        Expect(TokenType.Punctuation, ";");
+        
+        ExpressionBase increment = null;
+        if (!Matches(TokenType.Punctuation, ")"))
+            increment = ParseExpression();
+        Expect(TokenType.Punctuation, ")");
+        
+        BlockStatement body = ParseBlockStatement();
+        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
+        
+        return new ForStatement(initializer, condition, increment, body, span);
+    }
+
+    private AstNode ParseForEachStatement()
+    {
+        Token first = Current;
+        Advance();
+        
+        Expect(TokenType.Punctuation, "(");
+        
+        TypeBase variableType = ParseType();
+        string name = Expect(TokenType.Identifier).Value.ToString();
+        
+        Expect(TokenType.Keyword, "in");
+        ExpressionBase collection = ParseExpression();
+        
+        Expect(TokenType.Punctuation, ")");
+        
+        BlockStatement body = ParseBlockStatement();
+        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
+        
+        return new ForeachStatement(variableType, name, collection, body, span);
+    }
+
+    private AstNode ParseExpressionStatement()
+    {
+        Token first = Current;
+        ExpressionBase expression = ParseExpression();
+
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
+
+        Expect(TokenType.Punctuation, ";");
+
+        return new ExpressionStatement(expression, span);
+    }
+    
     private List<Parameter> ParseParameters()
     {
         List<Parameter> parameters = [];
@@ -208,13 +373,12 @@ public class Parser(List<Token> tokens)
             Advance();
             while (!Matches(TokenType.Punctuation, ")"))
             { 
-                if (Matches(TokenType.Punctuation, ","))
-                {
-                    Advance();
-                    continue;
-                }
-                
                 parameters.Add(ParseParameter());
+                if (Matches(TokenType.Punctuation, ","))
+                    Advance();
+                else
+                    break;
+                
             }
             Advance();
         }
@@ -224,20 +388,27 @@ public class Parser(List<Token> tokens)
 
     private Parameter ParseParameter()
     {
+        Token first = Current;
         TypeBase type = ParseType();
+        
         string name = Expect(TokenType.Identifier).Value.ToString();
         
+        ExpressionBase expression = null;
         if (Matches(TokenType.Punctuation, "="))
         {
             Advance();
+            expression = ParseExpression();
         }
         
-        return new Parameter(type, name);
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
+        
+        return new Parameter(type, name, span,  expression);
     }
     
-    private TypeBase ParseType()
+    private TypeBase? ParseType()
     {
-        TypeBase type = null;
+        TypeBase? type = null;
+        
         Token token = Advance();
         if (token.Type == TokenType.Keyword) 
             type = token.Value switch
@@ -277,10 +448,27 @@ public class Parser(List<Token> tokens)
         
         return type;
     }
+
+    private ExpressionBase ParseExpression()
+    {
+        Advance();
+        return null;
+    }
     
     #endregion
     
     #region Helpers
+
+    private bool IsTypeStart()
+    {
+        Token token = Current;
+
+        if (token.Type == TokenType.Keyword)
+            return token.Value is "int" or "str" or "bool" or "float" or "char";
+        if (token.Type == TokenType.Identifier)
+            return true;
+        return false;
+    }
     private void ThrowError(string message)
     {
         Console.Error.WriteLine($"Parsing error at pos {_pos},\n{message}");
@@ -293,13 +481,15 @@ public class Parser(List<Token> tokens)
 
     private Token Current => tokens[_pos];
     
+    private Token Previous => tokens[_pos - 1];
+    
     private bool Matches(TokenType type, string? value = null) => Current.Type == type && (value == null || Current.Value.ToString() == value);
     
     private Token Expect(TokenType type, string? value = null)
     {
         if (Current.Type == type && (value == null || Current.Value.ToString() == value))
             return Advance();
-        ThrowError($"Expected {type} but got {Current.Type}");
+        ThrowError($"Expected {type} ({value}) but got {Current.Type} ({Current.Value}) (Line {Current.Line}, Column {Current.Column})");
         return Current;
     }
     

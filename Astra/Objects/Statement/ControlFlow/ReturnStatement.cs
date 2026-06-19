@@ -1,6 +1,8 @@
-namespace Astra.Objects.Statement;
+using Astra.Objects.Expression;
 
-public class ReturnStatement : StatementBase
+namespace Astra.Objects.Statement.ControlFlow;
+
+public class ReturnStatement(ExpressionBase? expression, SourceSpan span) : StatementBase(span)
 {
-    
+    public ExpressionBase? Expression = expression;
 }

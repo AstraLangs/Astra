@@ -1,6 +1,3 @@
 namespace Astra.Objects.Statement.ControlFlow;
 
-public class BreakStatement : StatementBase
-{
-    
-}
+public class BreakStatement(SourceSpan span) : StatementBase(span) { }

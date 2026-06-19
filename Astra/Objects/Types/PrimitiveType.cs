@@ -2,7 +2,7 @@ namespace Astra.Objects.Types;
 
 public class PrimitiveType(PrimitiveTypeKind typeKind) : TypeBase
 {
-    public PrimitiveTypeKind typeKind = typeKind;
+    public PrimitiveTypeKind TypeKind = typeKind;
 }
 
 public enum PrimitiveTypeKind : byte

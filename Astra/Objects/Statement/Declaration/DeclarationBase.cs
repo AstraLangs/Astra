@@ -1,6 +1,6 @@
 namespace Astra.Objects.Statement.Declaration;
 
-public class DeclarationBase : StatementBase
+public class DeclarationBase(SourceSpan span) : StatementBase(span)
 {
     
 }

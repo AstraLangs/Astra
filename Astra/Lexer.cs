@@ -19,6 +19,7 @@ public class Lexer(string input)
         "else",
         "while",
         "for",
+        "foreach",
         "break",
         "continue",
         "free",
@@ -28,9 +29,11 @@ public class Lexer(string input)
         "bool",
         "float",
         "char",
+        "void",
         "true",
         "false",
         "null",
+        "in"
     ];
 
     private static readonly HashSet<string> Operators =
@@ -75,7 +78,7 @@ public class Lexer(string input)
                     else 
                         ReadOperator();
                     break;
-                case '(' or ')' or '[' or ']' or '{' or '}' or ';' or ',':
+                case '(' or ')' or '[' or ']' or '{' or '}' or ';' or ',' or ':':
                     EmitToken(new Token(TokenType.Punctuation, _currentLine,  _currentColumn, ch));
                     Advance();
                     break;
@@ -241,7 +244,6 @@ public class Lexer(string input)
     
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool IsWhiteSpace(char ch) => ch == ' ' || (uint)(ch - '\t') <= 4;
-    
     
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void EmitToken(Token token) => _tokens.Add(token);

@@ -1,7 +1,7 @@
 namespace Astra.Objects.Statement.Declaration;
 
-public class StructDeclaration(string name, List<Parameter> fields) : DeclarationBase
+public class StructDeclaration(string name, List<StructField> fields, SourceSpan span) : DeclarationBase(span)
 {
-    public string name = name;
-    public List<Parameter> fields;
+    public string Name = name;
+    public List<StructField> Fields = fields;
 }

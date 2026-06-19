@@ -1,6 +1,6 @@
 namespace Astra.Objects.Expression;
 
-public class ExpressionBase : AstNode
+public class ExpressionBase(SourceSpan span) : AstNode(span)
 {
     
 }

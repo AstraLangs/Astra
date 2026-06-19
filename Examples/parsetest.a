@@ -1,14 +1,124 @@
-import Math { sin, cos };
-import IO;
+import Math;
+import IO { print, readLine, writeFile };
 
 module Program;
 
-int a = 5;
-int b = 10;
-str hello = "Hello World!";
 
-entity Class()
+int a = 5;
+str message = "Hello";
+bool enabled = true;
+float speed = 3.14;
+char letter = 'A';
+
+
+int* ptr = value;
+int** doublePtr = value;
+
+int[] numbers = value;
+int[10] buffer = value;
+
+int[]* arrayPointer = value;
+
+
+
+struct Vector2
 {
-    int c = 5;
-    int[]** d = 10;
+    float x;
+    float y;
+}
+
+
+struct PlayerStats
+{
+    int health;
+    int armor;
+}
+
+
+
+entity Player()
+{
+    int hp = value;
+    int mana = value;
+
+
+    entity Inventory()
+    {
+        int slots = value;
+    }
+}
+
+
+
+entity Game(int width, int height)
+{
+    bool running = value;
+
+
+    fn Start(): void
+    {
+        int local = value;
+
+        break;
+        continue;
+    }
+
+
+    fn Update(float delta): void
+    {
+        int frame = value;
+    }
+}
+
+
+
+fn Empty(): void
+{
+
+}
+
+
+
+fn Add(int a, int b): int
+{
+    int result = value;
+
+    return result;
+}
+
+
+
+fn Process(Player player, int[] values): void
+{
+    int count = value;
+
+    if (count)
+    {
+        int inside = value;
+    }
+    else
+    {
+        int other = value;
+    }
+
+
+    while (count)
+    {
+        continue;
+    }
+
+
+    for (int i = value; i; i)
+    {
+        break;
+    }
+
+
+    foreach (int item in values)
+    {
+        continue;
+    }
+
+
+    return;
 }

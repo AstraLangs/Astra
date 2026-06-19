@@ -4,9 +4,9 @@ using Astra.Objects.Types;
 
 namespace Astra.Objects;
 
-public class Parameter(TypeBase type, string identifier, ExpressionBase expression = null)
+public class Parameter(TypeBase type, string identifier, SourceSpan span, ExpressionBase expression = null) : AstNode(span)
 {
-    TypeBase type = type;
-    string identifier = identifier;
-    ExpressionBase? expression =  expression;
+    public TypeBase Type = type;
+    public string Identifier = identifier;
+    public ExpressionBase? Expression =  expression;
 }

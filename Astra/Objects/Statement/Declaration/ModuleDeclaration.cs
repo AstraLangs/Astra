@@ -1,6 +1,6 @@
 namespace Astra.Objects.Statement.Declaration;
 
-public class ModuleDeclaration(string moduleName) : DeclarationBase
+public class ModuleDeclaration(string moduleName, SourceSpan span) : DeclarationBase(span)
 {
-    public string moduleName = moduleName;
+    public string ModuleName = moduleName;
 }

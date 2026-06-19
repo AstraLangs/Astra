@@ -6,6 +6,6 @@ namespace Astra.Objects;
 
 public class StructField(TypeBase type, string identifier)
 {
-    TypeBase type = type;
-    string identifier = identifier;
+    public TypeBase Type = type;
+    public string Identifier = identifier;
 }
