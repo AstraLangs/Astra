@@ -13,5 +13,6 @@ public enum PrimitiveTypeKind : byte
     Integer,
     Character,
     Void,
+    Byte,
     Undefined
 }

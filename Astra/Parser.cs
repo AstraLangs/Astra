@@ -1,9 +1,14 @@
+using System.Linq.Expressions;
 using Astra.Objects;
 using Astra.Objects.Expression;
 using Astra.Objects.Statement;
 using Astra.Objects.Statement.ControlFlow;
 using Astra.Objects.Statement.Declaration;
 using Astra.Objects.Types;
+using BinaryExpression = Astra.Objects.Expression.BinaryExpression;
+using IndexExpression = Astra.Objects.Expression.IndexExpression;
+using MemberExpression = Astra.Objects.Expression.MemberExpression;
+using UnaryExpression = Astra.Objects.Expression.UnaryExpression;
 
 namespace Astra;
 
@@ -11,7 +16,7 @@ public class Parser(List<Token> tokens)
 {
     private int _pos;
     private readonly List<AstNode> _ast = [];
-
+    
     public List<AstNode> ParseProgram()
     {
         while (!Matches(TokenType.Eof))
@@ -22,26 +27,34 @@ public class Parser(List<Token> tokens)
 
     private AstNode Parse()
     {
+        List<ModifierKind> modifiers = ParseModifiers();
+        
         Token current = Current;
+        
+        if (IsTypeStart())
+            return ParseVariableDeclaration(modifiers);
+        
         if (current.Type == TokenType.Keyword)
             switch (current.Value)
             {
                 case "import":
-                    return ParseImportDeclaration();
+                    return ParseImportDeclaration(modifiers);
                 case "module":
-                    return ParseModuleDeclaration();
+                    return ParseModuleDeclaration(modifiers);
                 case "int":
                 case "str":
                 case "bool":
                 case "float":
                 case "char":
-                    return ParseVariableDeclaration();
+                    return ParseVariableDeclaration(modifiers);
                 case "entity":
-                    return ParseEntityDeclaration();
+                    return ParseEntityDeclaration(modifiers);
                 case "struct":
-                    return ParseStructDeclaration();
+                    return ParseStructDeclaration(modifiers);
                 case "fn":
-                    return ParseFunctionDeclaration();
+                    return ParseFunctionDeclaration(modifiers);
+                case "enum":
+                    return ParseEnumDeclaration(modifiers);
                 case "break":
                     return ParseBreakStatement();
                 case "continue":
@@ -68,11 +81,39 @@ public class Parser(List<Token> tokens)
     }
 
     #region ParsingMethods
+
+    private List<ModifierKind> ParseModifiers()
+    {
+        List<ModifierKind> modifiers = [];
+
+        while (Current.Type == TokenType.Keyword)
+        {
+            ModifierKind? modifier = Current.Value switch
+            {
+                "public" => ModifierKind.Public,
+                "private" => ModifierKind.Private,
+                "internal" => ModifierKind.Internal,
+                "static" => ModifierKind.Static,
+                "const" => ModifierKind.Const,
+                "readonly" => ModifierKind.Readonly,
+                _ => null
+            };
+
+            if (modifier == null)
+                break;
+
+            modifiers.Add(modifier.Value);
+            Advance();
+        }
+
+        return modifiers;
+    }
     
-    private AstNode ParseImportDeclaration()
+    private AstNode ParseImportDeclaration(List<ModifierKind> modifiers)
     {
         Token first = Current;
         Advance();
+        
         
         string importName = Expect(TokenType.Identifier).Value.ToString();
         
@@ -97,10 +138,10 @@ public class Parser(List<Token> tokens)
         
         Expect(TokenType.Punctuation, ";");
         
-        return new ImportDeclaration(importName, span,imports.ToArray());
+        return new ImportDeclaration(importName, modifiers, span,imports.ToArray());
     }
     
-    private AstNode ParseModuleDeclaration()
+    private AstNode ParseModuleDeclaration(List<ModifierKind> modifiers)
     {
         Token first = Current;
         Advance();
@@ -111,33 +152,33 @@ public class Parser(List<Token> tokens)
         
         Expect(TokenType.Punctuation, ";");
         
-        return new ModuleDeclaration(moduleName, span);
+        return new ModuleDeclaration(moduleName, modifiers, span);
     }
 
-    private VariableDeclaration ParseVariableDeclarationCore()
+    private VariableDeclaration ParseVariableDeclarationCore(List<ModifierKind> modifiers)
     {
         Token first = Current;
-        TypeBase type = ParseType();
+        TypeBase type = ParseType(Advance());
 
         string name = Expect(TokenType.Identifier).Value.ToString();
         
         Expect(TokenType.Operator, "=");
-
+        
         ExpressionBase expression = ParseExpression();
         
         SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
         
-        return new VariableDeclaration(type, name, expression, span);
+        return new VariableDeclaration(type, name, expression, modifiers, span);
     }
 
-    private AstNode ParseVariableDeclaration()
+    private AstNode ParseVariableDeclaration(List<ModifierKind> modifiers)
     {
-        VariableDeclaration declaration = ParseVariableDeclarationCore();
+        VariableDeclaration declaration = ParseVariableDeclarationCore(modifiers);
         Expect(TokenType.Punctuation, ";");
         return declaration;
     }
 
-    private AstNode ParseEntityDeclaration()
+    private AstNode ParseEntityDeclaration(List<ModifierKind> modifiers)
     {
         Token first = Current;
         Advance();
@@ -150,10 +191,11 @@ public class Parser(List<Token> tokens)
         
         SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
         
-        return new EntityDeclaration(name, parameters, block, span);
+        NamedType.NamedTypes.Add(name);
+        return new EntityDeclaration(name, parameters, block, modifiers, span);
     }
 
-    private AstNode ParseStructDeclaration()
+    private AstNode ParseStructDeclaration(List<ModifierKind> modifiers)
     {
         Token first = Current;
         Advance();
@@ -164,10 +206,11 @@ public class Parser(List<Token> tokens)
         Expect(TokenType.Punctuation, "{");
         while (!Matches(TokenType.Punctuation, "}"))
         {
-            TypeBase fieldType = ParseType();
+            List<ModifierKind> modifs = ParseModifiers();
+            TypeBase fieldType = ParseType(Advance());
             string fieldName = Expect(TokenType.Identifier).Value.ToString();
                 
-            fields.Add(new StructField(fieldType, fieldName));
+            fields.Add(new StructField(modifs, fieldType, fieldName));
             Expect(TokenType.Punctuation, ";");
         }
         
@@ -175,10 +218,11 @@ public class Parser(List<Token> tokens)
         
         Advance();
         
-        return new StructDeclaration(name, fields, span);
+        NamedType.NamedTypes.Add(name);
+        return new StructDeclaration(name, fields, modifiers, span);
     }
     
-    private AstNode ParseFunctionDeclaration()
+    private AstNode ParseFunctionDeclaration(List<ModifierKind> modifiers)
     {
         Token first = Current;
         Advance();
@@ -191,14 +235,52 @@ public class Parser(List<Token> tokens)
         if (Matches(TokenType.Punctuation, ":"))
         {
             Advance();
-            returnType = ParseType();
+            returnType = ParseType(Advance());
         }
         
         BlockStatement block = ParseBlockStatement();
         
         SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
         
-        return new FunctionDeclaration(name, returnType, parameters, block, span);
+        return new FunctionDeclaration(name, returnType, parameters, block, modifiers, span);
+    }
+
+    private AstNode ParseEnumDeclaration(List<ModifierKind> modifiers)
+    {
+        Token first = Current;
+        Advance();
+
+        string name = Expect(TokenType.Identifier).Value.ToString();
+
+        Expect(TokenType.Punctuation, "{");
+
+        List<EnumValue> values = [];
+        int index = 0;
+
+        while (!Matches(TokenType.Punctuation, "}"))
+        {
+            string valueName = Expect(TokenType.Identifier).Value.ToString();
+
+            int number = index++;
+
+            if (Matches(TokenType.Operator, "="))
+            {
+                Advance();
+                number = int.Parse(Expect(TokenType.Number).Value.ToString());
+            }
+
+            values.Add(new EnumValue(valueName, number));
+
+            if (Matches(TokenType.Punctuation, ","))
+                Advance();
+        }
+
+        Advance();
+
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
+
+        NamedType.NamedTypes.Add(name);
+        return new EnumDeclaration(name, values, modifiers, span); 
     }
 
     private BlockStatement ParseBlockStatement()
@@ -309,7 +391,7 @@ public class Parser(List<Token> tokens)
         AstNode initializer = null;
         if (!Matches(TokenType.Punctuation, ";")) 
             if (IsTypeStart())
-                initializer = ParseVariableDeclarationCore();
+                initializer = ParseVariableDeclarationCore([]);
             else
                 initializer = ParseExpression();        
         Expect(TokenType.Punctuation, ";");
@@ -338,7 +420,7 @@ public class Parser(List<Token> tokens)
         
         Expect(TokenType.Punctuation, "(");
         
-        TypeBase variableType = ParseType();
+        TypeBase variableType = ParseType(Advance());
         string name = Expect(TokenType.Identifier).Value.ToString();
         
         Expect(TokenType.Keyword, "in");
@@ -358,7 +440,7 @@ public class Parser(List<Token> tokens)
         Token first = Current;
         ExpressionBase expression = ParseExpression();
 
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
 
         Expect(TokenType.Punctuation, ";");
 
@@ -389,12 +471,12 @@ public class Parser(List<Token> tokens)
     private Parameter ParseParameter()
     {
         Token first = Current;
-        TypeBase type = ParseType();
+        TypeBase type = ParseType(Advance());
         
         string name = Expect(TokenType.Identifier).Value.ToString();
         
         ExpressionBase expression = null;
-        if (Matches(TokenType.Punctuation, "="))
+        if (Matches(TokenType.Operator, "="))
         {
             Advance();
             expression = ParseExpression();
@@ -405,11 +487,10 @@ public class Parser(List<Token> tokens)
         return new Parameter(type, name, span,  expression);
     }
     
-    private TypeBase? ParseType()
+    private TypeBase ParseType(Token token)
     {
-        TypeBase? type = null;
+        TypeBase type = null;
         
-        Token token = Advance();
         if (token.Type == TokenType.Keyword) 
             type = token.Value switch
             {
@@ -419,6 +500,7 @@ public class Parser(List<Token> tokens)
                 "float" => new PrimitiveType(PrimitiveTypeKind.Float),
                 "char" => new PrimitiveType(PrimitiveTypeKind.Character),
                 "void" => new PrimitiveType(PrimitiveTypeKind.Void),
+                "byte" => new PrimitiveType(PrimitiveTypeKind.Byte),
                 _ => new NamedType(token.Value.ToString())
             };
         else if(token.Type == TokenType.Identifier)
@@ -446,28 +528,185 @@ public class Parser(List<Token> tokens)
             else break;
         }
         
+        if (type == null)
+            ThrowError("Error parsing type: type cannot be null.");
+        
         return type;
     }
 
-    private ExpressionBase ParseExpression()
+    private ExpressionBase ParseExpression(int precedence = 0)
+    {
+        ExpressionBase left = ParsePrefix(Advance());
+        
+        while (true)
+        {
+            if (TryParsePostfix(ref left))
+                continue;
+
+            if (precedence >= GetPrecedence(Current))
+                break;
+
+            left = ParseInfix(left, Advance());
+        }
+        
+        return left;
+    }
+
+    private bool TryParsePostfix(ref ExpressionBase left)
+    {
+        Token token = Current;
+        
+        if (Matches(TokenType.Operator, "."))
+        {
+            left = ParseMember(left, token);
+            return true;
+        }
+
+        if (Matches(TokenType.Punctuation, "("))
+        {
+            left = ParseCall(left, token);
+            return true;
+        }
+
+        if (Matches(TokenType.Punctuation, "["))
+        {
+            left = ParseIndex(left, token);
+            return true;
+        }
+
+        if (Matches(TokenType.Operator, "++") ||
+            Matches(TokenType.Operator, "--"))
+        {
+            left = ParsePostfix(left, token);
+            return true;
+        }
+            
+        return false;
+    }
+
+    private ExpressionBase ParsePostfix(ExpressionBase left, Token token)
     {
         Advance();
-        return null;
+        
+        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column);
+        return new UnaryExpression(token, left, UnaryPosition.Postfix, span);
+    }
+    
+    private ExpressionBase ParseMember(ExpressionBase left, Token token)
+    {
+        Advance();
+                
+        string name = Expect(TokenType.Identifier).Value.ToString();
+                
+        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column);
+        return new MemberExpression(left, name, span);
+    }
+
+    private ExpressionBase ParseCall(ExpressionBase left, Token token)
+    {
+        Expect(TokenType.Punctuation, "(");
+        
+        List<ExpressionBase> arguments = [];
+        
+        while (!Matches(TokenType.Punctuation, ")"))
+        { 
+            arguments.Add(ParseExpression());
+            if (Matches(TokenType.Punctuation, ","))
+                Advance();
+            else
+                break;
+        }
+        Advance();
+        
+        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column);
+        return new CallExpression(left, arguments, span);
+    }
+
+    private ExpressionBase ParseIndex(ExpressionBase left, Token token)
+    {
+        Advance();
+        
+        ExpressionBase index = ParseExpression();
+        
+        Expect(TokenType.Punctuation, "]");
+        
+        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column);
+        return new IndexExpression(left, index, span);
+    }
+
+    private ExpressionBase ParsePrefix(Token token)
+    {
+        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column);
+        switch (token.Type)
+        {
+            case TokenType.Number:
+            case TokenType.String:
+                return new LiteralExpression(token.Value.ToString(), span);
+            case TokenType.Identifier:
+                if (NamedType.NamedTypes.Contains(token.Value.ToString()))
+                    return new TypeExpression(ParseType(token), span);
+                return new IdentifierExpression(token.Value.ToString(), span);
+            case TokenType.Keyword:
+                if (token.Value is "true" or "false" or "null")
+                    return new LiteralExpression(token.Value.ToString(), span);
+                if (NamedType.NamedTypes.Contains(token.Value.ToString()))
+                    return new TypeExpression(ParseType(token), span);
+                break;
+            case TokenType.Operator:
+                if (token.Value is "-" or "!" or "++" or "--" or "&" or "*")
+                    return new UnaryExpression(token, ParseExpression(100), UnaryPosition.Prefix, span);
+                break;
+            case TokenType.Punctuation:
+                if (token.Value.ToString() == "(")
+                {
+                    ExpressionBase expression = ParseExpression();
+                    
+                    Expect(TokenType.Punctuation, ")");
+                    
+                    return expression;
+                }
+                break;
+        }
+        
+        ThrowError($"Unexpected token {token.Value}");
+
+        return null!;
+    }
+
+    private ExpressionBase ParseInfix(ExpressionBase left, Token op)
+    {
+        int precedence = GetPrecedence(op);
+
+        ExpressionBase right = IsRightAssociative(op)
+            ? ParseExpression(precedence - 1)
+            : ParseExpression(precedence);
+
+        SourceSpan span = new SourceSpan(op.Line, op.Column, Current.Line, Current.Column);
+
+        if (IsAssignmentOperator(op))
+            return new AssignmentExpression(left, right, span);
+
+        return new BinaryExpression(op, left, right, span);
     }
     
     #endregion
     
     #region Helpers
 
+    private bool IsRightAssociative(Token token) => token.Value is "=" or "+=" or "-=" or "*=" or "/=" or "**";
+    
+    private bool IsAssignmentOperator(Token token) => token.Value is "=" or "+=" or "-=" or "*=" or "/=";
+
     private bool IsTypeStart()
     {
         Token token = Current;
 
-        if (token.Type == TokenType.Keyword)
-            return token.Value is "int" or "str" or "bool" or "float" or "char";
-        if (token.Type == TokenType.Identifier)
-            return true;
-        return false;
+        return token.Type switch
+        {
+            TokenType.Keyword => token.Value is "int" or "str" or "bool" or "float" or "char",
+            TokenType.Identifier => NamedType.NamedTypes.Contains(token.Value.ToString()),
+            _ => false
+        };
     }
     private void ThrowError(string message)
     {
@@ -491,6 +730,27 @@ public class Parser(List<Token> tokens)
             return Advance();
         ThrowError($"Expected {type} ({value}) but got {Current.Type} ({Current.Value}) (Line {Current.Line}, Column {Current.Column})");
         return Current;
+    }
+
+    private static int GetPrecedence(Token token)
+    {
+        return token.Value switch
+        {
+            "=" or "+=" or "-=" or "*=" or "/=" or "%=" => 10,
+            "||" => 20,
+            "&&" => 30,
+            "|" => 40,
+            "^" => 50,
+            "&" => 60,
+            "==" or "!=" => 70,
+            "<" or ">" or "<=" or ">=" => 80,
+            "<<" or ">>" => 90,
+            "+" or "-" => 100,
+            "*" or "/" or "%" => 110,
+            "**" => 120,
+            "." or "(" or "[" => 140,
+            _ => 0
+        };
     }
     
     #endregion

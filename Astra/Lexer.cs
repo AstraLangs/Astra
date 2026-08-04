@@ -33,17 +33,25 @@ public class Lexer(string input)
         "true",
         "false",
         "null",
-        "in"
+        "in",
+        "enum",
+        "byte",
+        "public",
+        "private",
+        "internal",
+        "readonly",
+        "const",
+        "static"
     ];
 
     private static readonly HashSet<string> Operators =
     [
-        "+",  "-",  "*",  "/",  "%",
+        "+",  "-",  "*",  "/",  "%", "**",
         "=",  "+=", "-=", "*=", "/=",
         "==", "!=", "<", ">", "<=", ">=",
+        "|", "^", "&", "<<", ">>",
         "&&", "||", "!",
         "++", "--",
-        "&",
         "." 
     ];
     private static readonly int OperatorLength = Operators.Max(o => o.Length);

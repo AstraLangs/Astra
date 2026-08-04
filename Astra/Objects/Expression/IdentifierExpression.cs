@@ -1,6 +1,6 @@
 namespace Astra.Objects.Expression;
 
-public class IdentifierExpression(SourceSpan span) : ExpressionBase(span)
+public class IdentifierExpression(string name, SourceSpan span) : ExpressionBase(span)
 {
-    
+    public string Name = name;
 }
