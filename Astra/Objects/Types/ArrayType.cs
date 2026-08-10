@@ -1,7 +1,9 @@
+using Astra.Objects.Expression;
+
 namespace Astra.Objects.Types;
 
-public class ArrayType(TypeBase elementType, int? arraySize = null): TypeBase
+public class ArrayType(TypeBase? elementType, ExpressionBase? arraySize = null): TypeBase
 {
-    public TypeBase ElementType = elementType;
-    public int? ArraySize = arraySize;
+    public TypeBase? ElementType = elementType;
+    public ExpressionBase? ArraySize = arraySize;
 }

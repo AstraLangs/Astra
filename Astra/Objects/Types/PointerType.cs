@@ -1,6 +1,6 @@
 namespace Astra.Objects.Types;
 
-public class PointerType(TypeBase elementType): TypeBase
+public class PointerType(TypeBase? elementType): TypeBase
 {
-    public TypeBase ElementType = elementType;
+    public TypeBase? ElementType = elementType;
 }

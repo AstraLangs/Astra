@@ -11,7 +11,10 @@ class Program
         Lexer lexer = new Lexer(code);
         List<Token> tokens = lexer.Tokenize();
         
-        Parser parser = new Parser(tokens);
+        TypePrepass prepass = new TypePrepass(tokens);
+        HashSet<string> knownTypes = prepass.Run();
+        
+        Parser parser = new Parser(tokens, knownTypes);
         List<AstNode> ast = parser.ParseProgram();
         
         var json = JsonConvert.SerializeObject(ast,

@@ -7,5 +7,6 @@ public enum ModifierKind
     Internal,
     Static,
     Const,
-    Readonly
+    Readonly,
+    Generic
 }

@@ -14,34 +14,56 @@ public class Lexer(string input)
         "module",
         "entity",
         "struct",
-        "return",
-        "if",
-        "else",
-        "while",
-        "for",
-        "foreach",
-        "break",
-        "continue",
-        "free",
-        "fn",
-        "int",
-        "str",
-        "bool",
-        "float",
-        "char",
-        "void",
-        "true",
-        "false",
-        "null",
-        "in",
         "enum",
-        "byte",
+        "fn",
+        
         "public",
         "private",
         "internal",
         "readonly",
         "const",
-        "static"
+        "static",
+        "generic",
+        
+        "if",
+        "else",
+        "while",
+        "for",
+        "foreach",
+        "in",
+        
+        "return",
+        "break",
+        "continue",
+        
+        "int",
+        "int8",
+        "int16",
+        "int32",
+        "int64",
+        "int128",
+        
+        "uint",
+        "uint8",
+        "uint16",
+        "uint32",
+        "uint64",
+        "uint128",
+        
+        "float32",
+        "float64",
+        
+        "str",
+        "char",
+        
+        "byte",
+        "sbyte",
+        "bool",
+        "void",
+
+        "true",
+        "false",
+        "null"
     ];
 
     private static readonly HashSet<string> Operators =
@@ -127,27 +149,12 @@ public class Lexer(string input)
         int startIndex = _currentIndex;
         bool hasDot = false;
         
-        Suffix suffix = Suffix.None;
-        
         while (_currentIndex < input.Length)
         {
             char ch = Peek();
-
-            if (IsLetter(ch))
-            {
-                suffix = ch switch
-                {
-                    'f' => Suffix.Float,
-                    'd' => Suffix.Double,
-                    'l' => Suffix.Long,
-                    'u' => Suffix.Uint,
-                    _ => Suffix.None
-                };
-                if (suffix == Suffix.None)
-                    ThrowError(startColumn, "Invalid number suffix");
-                Advance();
-                break;
-            }
+            
+            if (IsLetter(Peek()))
+                ThrowError(startColumn, "Invalid character after number");
             
             if (!IsDigit(ch) && ch != '.')
                 break;
@@ -165,7 +172,7 @@ public class Lexer(string input)
         if (buffer.EndsWith('.'))
             ThrowError(startColumn, $"Number must not end with '.'");
         
-        EmitToken(new Token(TokenType.Number, _currentLine, startColumn, buffer, suffix));
+        EmitToken(new Token(TokenType.Number, _currentLine, startColumn, buffer));
     }
 
     private void ReadString()
