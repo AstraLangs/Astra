@@ -7,7 +7,7 @@ public class UnaryExpression(Token op, ExpressionBase operand, UnaryPosition pos
     public UnaryPosition Position = position;
 }
 
-public enum UnaryPosition
+public enum UnaryPosition : byte
 {
     Prefix,
     Postfix

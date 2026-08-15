@@ -1,0 +1,53 @@
+module Game;
+
+struct Vector2 {
+    int32 x;
+    int32 y;
+}
+
+entity Player {
+    int32 health = 100;
+    int32 score = 0;
+    Vector2 position = { x = 0, y = 0 };
+}
+
+fn damage(Player* player, int32 amount) : void {
+    (*player).health -= amount;
+
+    if ((*player).health < 0) {
+        (*player).health = 0;
+    }
+}
+
+fn addScore(Player* player, int32 amount) : void {
+    (*player).score += amount;
+}
+
+fn distanceSquared(Vector2 a, Vector2 b) : int64 {
+    int64 dx = (int64)(a.x - b.x);
+    int64 dy = (int64)(a.y - b.y);
+
+    return dx * dx + dy * dy;
+}
+
+fn main() : int32 {
+    Player player = alloc(Player);
+
+    player.health = 100;
+    player.score = 0;
+
+    player.position.x = 10;
+    player.position.y = 20;
+
+    damage(player, 25);
+    addScore(player, 100);
+
+    int32* health = &(*player).health;
+    (*health) += 10;
+
+    int32 result = (*player).health;
+
+    free(player);
+
+    return 0;
+}

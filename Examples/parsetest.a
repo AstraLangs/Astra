@@ -1,15 +1,62 @@
-generic struct Dictionary<TKey, TValue>
+module Game;
+
+entity EntityBase
 {
-    KeyValuePair<TKey, TValue>[] entries;
+    int32 id = 0;
 }
 
-generic struct KeyValuePair<TKey, TValue>
+struct Vector2
 {
-    TKey key;
-    TValue value;
+    int32 x;
+    int32 y;
 }
 
-Dictionary<int, str> test = [
-    {1, "hi"},
-    {2, "hello"}
-];
+interface Damageable
+{
+    fn damage(int32 amount) : void;
+}
+
+interface Identifiable
+{
+    fn getId() : int32;
+}
+
+external fn log(str message) : void;
+external int32 gameState;
+
+entity Player : EntityBase, Damageable, Identifiable
+{
+    int32 health = 100;
+    int32 score = 0;
+    Vector2 position = { x = 0, y = 0 };
+
+    fn damage(int32 amount) : void
+    {
+        health -= amount;
+
+        if (health < 0)
+            health = 0;
+    }
+
+    fn getId() : int32
+    {
+        return 42;
+    }
+}
+
+fn main() : int32
+{
+    Player player = alloc(Player);
+
+    player.health = 100;
+    player.position.x = 10;
+    player.position.y = 20;
+
+    player.damage(25);
+
+    log("Player damaged");
+
+    free(player);
+
+    return 0;
+}

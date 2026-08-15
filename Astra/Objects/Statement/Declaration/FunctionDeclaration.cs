@@ -4,7 +4,7 @@ using Astra.Objects.Types;
 
 namespace Astra.Objects.Statement.Declaration;
 
-public class FunctionDeclaration(string name, TypeBase? returnType, List<Parameter> parameters, BlockStatement body, List<ModifierKind> modifiers, List<TypeParameterType> typeParameters, SourceSpan span) : DeclarationBase(modifiers, span)
+public class FunctionDeclaration(string name, TypeBase? returnType, List<Parameter> parameters, BlockStatement body, List<ModifierKind> modifiers, List<TypeParameterType> typeParameters, SourceSpan span) : DeclarationBase(span, modifiers)
 {
     public string Name = name;
     public TypeBase? ReturnType  = returnType;

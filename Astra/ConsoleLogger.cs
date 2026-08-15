@@ -1,0 +1,109 @@
+using System.Diagnostics;
+using Astra.Objects;
+
+namespace Astra;
+
+public class ConsoleLogger (bool verbose)
+{
+    private readonly object _lock = new();
+    private bool _verbose = verbose;
+    private readonly AsyncLocal<string> _currentFile = new();
+    private List<Diagnostic> _diagnostics = [];
+    private Dictionary<string, Dictionary<string, TimeSpan>> _timings = [];
+
+
+    public void Info(string msg)
+    {
+        Write($"[info] {msg}");
+    }
+
+    public void Debug(string msg)
+    {
+        if (!_verbose)
+            return;
+        
+        Write($"[debug] {msg}");
+    }
+
+    private void Write(string msg)
+    {
+        string file = _currentFile.Value ?? "Compiler";
+        
+        lock (_lock) 
+            Console.WriteLine($"{file}: {msg}");
+    }
+
+    public void Report(DiagnosticSeverity severity, string msg, SourceSpan span)
+    {
+        lock (_lock) 
+            _diagnostics.Add(new Diagnostic(severity, msg, _currentFile.Value, span));
+    }
+    
+    public void PrintDiagnostics()
+    {
+        Diagnostic[] diagnostics;
+
+        lock (_lock)
+            diagnostics = _diagnostics.ToArray();
+
+        Console.WriteLine("\nDiagnostics:");
+
+        foreach (var diagnostic in diagnostics)
+        {
+            Console.WriteLine(
+                $"{diagnostic.File}:" +
+                $"{diagnostic.Span.StartLine}:" +
+                $"{diagnostic.Span.StartColumn}: " +
+                $"[{diagnostic.Severity.ToString().ToLower()}] " +
+                diagnostic.Message);
+        }
+    }
+    
+    public void SetFile(string file) => _currentFile.Value = file;
+
+    public IDisposable Measure(string name) => new TimingScope(this, name);
+    
+    private void RecordTiming(string name, TimeSpan time)
+    {
+        lock (_lock)
+        {
+            if (!_timings.TryGetValue(_currentFile.Value, out var timings))
+            {
+                timings = new Dictionary<string, TimeSpan>();
+                _timings[_currentFile.Value] = timings;
+            }
+
+            timings[name] = time;
+        }
+    }
+
+    public void PrintTimings()
+    {
+        if (!_verbose)
+            return;
+        
+        lock (_lock)
+        {
+            Console.WriteLine("\nTiming:");
+
+            foreach (var (file, timings) in _timings)
+            {
+                Console.WriteLine($"  {file}:");
+
+                foreach (var (stage, time) in timings)
+                    Console.WriteLine($"    {stage,-20} {time.TotalMilliseconds:F2} ms");
+            }
+        }
+    }
+    
+    private sealed class TimingScope(ConsoleLogger logger, string name) : IDisposable
+    {
+        private readonly Stopwatch _stopwatch = Stopwatch.StartNew();
+
+        public void Dispose()
+        {
+            _stopwatch.Stop();
+            logger.RecordTiming(name, _stopwatch.Elapsed);
+        }
+    }
+}

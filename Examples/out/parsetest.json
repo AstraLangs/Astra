@@ -1,0 +1,1040 @@
+[
+  {
+    "$type": "Astra.Objects.Statement.Declaration.ModuleDeclaration, Astra",
+    "ModuleName": "Game",
+    "Modifiers": null,
+    "Span": {
+      "StartLine": 1,
+      "StartColumn": 1,
+      "EndLine": 1,
+      "EndColumn": 12
+    }
+  },
+  {
+    "$type": "Astra.Objects.Statement.Declaration.EntityDeclaration, Astra",
+    "Name": "EntityBase",
+    "Parameters": [],
+    "Body": {
+      "Statements": [
+        {
+          "$type": "Astra.Objects.Statement.Declaration.VariableDeclaration, Astra",
+          "VariableType": {
+            "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+            "TypeKind": 3
+          },
+          "Name": "id",
+          "Value": {
+            "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+            "Value": "0",
+            "Kind": 0,
+            "Span": {
+              "StartLine": 5,
+              "StartColumn": 16,
+              "EndLine": 5,
+              "EndColumn": 17
+            }
+          },
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 5,
+            "StartColumn": 5,
+            "EndLine": 5,
+            "EndColumn": 17
+          }
+        }
+      ],
+      "Span": {
+        "StartLine": 4,
+        "StartColumn": 1,
+        "EndLine": 6,
+        "EndColumn": 1
+      }
+    },
+    "Inherits": [],
+    "TypeParameters": [],
+    "Modifiers": [],
+    "Span": {
+      "StartLine": 3,
+      "StartColumn": 1,
+      "EndLine": 8,
+      "EndColumn": 1
+    }
+  },
+  {
+    "$type": "Astra.Objects.Statement.Declaration.StructDeclaration, Astra",
+    "Name": "Vector2",
+    "Fields": [
+      {
+        "$type": "Astra.Objects.Statement.Declaration.VariableDeclaration, Astra",
+        "VariableType": {
+          "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+          "TypeKind": 3
+        },
+        "Name": "x",
+        "Value": null,
+        "Modifiers": [],
+        "Span": {
+          "StartLine": 10,
+          "StartColumn": 5,
+          "EndLine": 10,
+          "EndColumn": 12
+        }
+      },
+      {
+        "$type": "Astra.Objects.Statement.Declaration.VariableDeclaration, Astra",
+        "VariableType": {
+          "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+          "TypeKind": 3
+        },
+        "Name": "y",
+        "Value": null,
+        "Modifiers": [],
+        "Span": {
+          "StartLine": 11,
+          "StartColumn": 5,
+          "EndLine": 11,
+          "EndColumn": 12
+        }
+      }
+    ],
+    "TypeParameters": [],
+    "Modifiers": [],
+    "Span": {
+      "StartLine": 8,
+      "StartColumn": 1,
+      "EndLine": 12,
+      "EndColumn": 1
+    }
+  },
+  {
+    "$type": "Astra.Objects.Statement.Declaration.InterfaceDeclaration, Astra",
+    "Name": "Damageable",
+    "Fields": [
+      {
+        "$type": "Astra.Objects.Statement.Declaration.FunctionDeclaration, Astra",
+        "Name": "damage",
+        "ReturnType": {
+          "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+          "TypeKind": 17
+        },
+        "Parameters": [
+          {
+            "Type": {
+              "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+              "TypeKind": 3
+            },
+            "Identifier": "amount",
+            "Expression": null,
+            "Span": {
+              "StartLine": 16,
+              "StartColumn": 15,
+              "EndLine": 16,
+              "EndColumn": 21
+            }
+          }
+        ],
+        "Body": null,
+        "TypeParameters": [],
+        "Modifiers": [],
+        "Span": {
+          "StartLine": 16,
+          "StartColumn": 5,
+          "EndLine": 16,
+          "EndColumn": 35
+        }
+      }
+    ],
+    "TypeParameters": [],
+    "Modifiers": [],
+    "Span": {
+      "StartLine": 14,
+      "StartColumn": 1,
+      "EndLine": 17,
+      "EndColumn": 1
+    }
+  },
+  {
+    "$type": "Astra.Objects.Statement.Declaration.InterfaceDeclaration, Astra",
+    "Name": "Identifiable",
+    "Fields": [
+      {
+        "$type": "Astra.Objects.Statement.Declaration.FunctionDeclaration, Astra",
+        "Name": "getId",
+        "ReturnType": {
+          "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+          "TypeKind": 3
+        },
+        "Parameters": [],
+        "Body": null,
+        "TypeParameters": [],
+        "Modifiers": [],
+        "Span": {
+          "StartLine": 21,
+          "StartColumn": 5,
+          "EndLine": 21,
+          "EndColumn": 23
+        }
+      }
+    ],
+    "TypeParameters": [],
+    "Modifiers": [],
+    "Span": {
+      "StartLine": 19,
+      "StartColumn": 1,
+      "EndLine": 22,
+      "EndColumn": 1
+    }
+  },
+  {
+    "$type": "Astra.Objects.Statement.Declaration.FunctionDeclaration, Astra",
+    "Name": "log",
+    "ReturnType": {
+      "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+      "TypeKind": 17
+    },
+    "Parameters": [
+      {
+        "Type": {
+          "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+          "TypeKind": 14
+        },
+        "Identifier": "message",
+        "Expression": null,
+        "Span": {
+          "StartLine": 24,
+          "StartColumn": 17,
+          "EndLine": 24,
+          "EndColumn": 21
+        }
+      }
+    ],
+    "Body": null,
+    "TypeParameters": [],
+    "Modifiers": [
+      3
+    ],
+    "Span": {
+      "StartLine": 24,
+      "StartColumn": 10,
+      "EndLine": 24,
+      "EndColumn": 36
+    }
+  },
+  {
+    "$type": "Astra.Objects.Statement.Declaration.VariableDeclaration, Astra",
+    "VariableType": {
+      "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+      "TypeKind": 3
+    },
+    "Name": "gameState",
+    "Value": null,
+    "Modifiers": [
+      3
+    ],
+    "Span": {
+      "StartLine": 25,
+      "StartColumn": 10,
+      "EndLine": 25,
+      "EndColumn": 25
+    }
+  },
+  {
+    "$type": "Astra.Objects.Statement.Declaration.EntityDeclaration, Astra",
+    "Name": "Player",
+    "Parameters": [],
+    "Body": {
+      "Statements": [
+        {
+          "$type": "Astra.Objects.Statement.Declaration.VariableDeclaration, Astra",
+          "VariableType": {
+            "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+            "TypeKind": 3
+          },
+          "Name": "health",
+          "Value": {
+            "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+            "Value": "100",
+            "Kind": 0,
+            "Span": {
+              "StartLine": 29,
+              "StartColumn": 20,
+              "EndLine": 29,
+              "EndColumn": 23
+            }
+          },
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 29,
+            "StartColumn": 5,
+            "EndLine": 29,
+            "EndColumn": 23
+          }
+        },
+        {
+          "$type": "Astra.Objects.Statement.Declaration.VariableDeclaration, Astra",
+          "VariableType": {
+            "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+            "TypeKind": 3
+          },
+          "Name": "score",
+          "Value": {
+            "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+            "Value": "0",
+            "Kind": 0,
+            "Span": {
+              "StartLine": 30,
+              "StartColumn": 19,
+              "EndLine": 30,
+              "EndColumn": 20
+            }
+          },
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 30,
+            "StartColumn": 5,
+            "EndLine": 30,
+            "EndColumn": 20
+          }
+        },
+        {
+          "$type": "Astra.Objects.Statement.Declaration.VariableDeclaration, Astra",
+          "VariableType": {
+            "$type": "Astra.Objects.Types.NamedType, Astra",
+            "Name": "Vector2"
+          },
+          "Name": "position",
+          "Value": {
+            "$type": "Astra.Objects.Expression.StructLiteralExpression, Astra",
+            "Elements": [
+              {
+                "$type": "Astra.Objects.Expression.AssignmentExpression, Astra",
+                "Object": {
+                  "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+                  "Name": "x",
+                  "Span": {
+                    "StartLine": 31,
+                    "StartColumn": 26,
+                    "EndLine": 31,
+                    "EndColumn": 28
+                  }
+                },
+                "Value": {
+                  "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+                  "Value": "0",
+                  "Kind": 0,
+                  "Span": {
+                    "StartLine": 31,
+                    "StartColumn": 30,
+                    "EndLine": 31,
+                    "EndColumn": 31
+                  }
+                },
+                "Operator": "=",
+                "Span": {
+                  "StartLine": 31,
+                  "StartColumn": 28,
+                  "EndLine": 31,
+                  "EndColumn": 31
+                }
+              },
+              {
+                "$type": "Astra.Objects.Expression.AssignmentExpression, Astra",
+                "Object": {
+                  "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+                  "Name": "y",
+                  "Span": {
+                    "StartLine": 31,
+                    "StartColumn": 33,
+                    "EndLine": 31,
+                    "EndColumn": 35
+                  }
+                },
+                "Value": {
+                  "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+                  "Value": "0",
+                  "Kind": 0,
+                  "Span": {
+                    "StartLine": 31,
+                    "StartColumn": 37,
+                    "EndLine": 31,
+                    "EndColumn": 39
+                  }
+                },
+                "Operator": "=",
+                "Span": {
+                  "StartLine": 31,
+                  "StartColumn": 35,
+                  "EndLine": 31,
+                  "EndColumn": 39
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 31,
+              "StartColumn": 24,
+              "EndLine": 31,
+              "EndColumn": 26
+            }
+          },
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 31,
+            "StartColumn": 5,
+            "EndLine": 31,
+            "EndColumn": 40
+          }
+        },
+        {
+          "$type": "Astra.Objects.Statement.Declaration.FunctionDeclaration, Astra",
+          "Name": "damage",
+          "ReturnType": {
+            "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+            "TypeKind": 17
+          },
+          "Parameters": [
+            {
+              "Type": {
+                "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+                "TypeKind": 3
+              },
+              "Identifier": "amount",
+              "Expression": null,
+              "Span": {
+                "StartLine": 33,
+                "StartColumn": 15,
+                "EndLine": 33,
+                "EndColumn": 21
+              }
+            }
+          ],
+          "Body": {
+            "Statements": [
+              {
+                "$type": "Astra.Objects.Statement.ExpressionStatement, Astra",
+                "Expression": {
+                  "$type": "Astra.Objects.Expression.AssignmentExpression, Astra",
+                  "Object": {
+                    "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+                    "Name": "health",
+                    "Span": {
+                      "StartLine": 35,
+                      "StartColumn": 9,
+                      "EndLine": 35,
+                      "EndColumn": 16
+                    }
+                  },
+                  "Value": {
+                    "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+                    "Name": "amount",
+                    "Span": {
+                      "StartLine": 35,
+                      "StartColumn": 19,
+                      "EndLine": 35,
+                      "EndColumn": 25
+                    }
+                  },
+                  "Operator": "-=",
+                  "Span": {
+                    "StartLine": 35,
+                    "StartColumn": 16,
+                    "EndLine": 35,
+                    "EndColumn": 25
+                  }
+                },
+                "Span": {
+                  "StartLine": 35,
+                  "StartColumn": 9,
+                  "EndLine": 35,
+                  "EndColumn": 25
+                }
+              },
+              {
+                "$type": "Astra.Objects.Statement.ControlFlow.IfStatement, Astra",
+                "Condition": {
+                  "$type": "Astra.Objects.Expression.BinaryExpression, Astra",
+                  "Operator": {
+                    "Type": 3,
+                    "Value": "<",
+                    "Line": 37,
+                    "Column": 20
+                  },
+                  "Left": {
+                    "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+                    "Name": "health",
+                    "Span": {
+                      "StartLine": 37,
+                      "StartColumn": 13,
+                      "EndLine": 37,
+                      "EndColumn": 20
+                    }
+                  },
+                  "Right": {
+                    "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+                    "Value": "0",
+                    "Kind": 0,
+                    "Span": {
+                      "StartLine": 37,
+                      "StartColumn": 22,
+                      "EndLine": 37,
+                      "EndColumn": 23
+                    }
+                  },
+                  "Span": {
+                    "StartLine": 37,
+                    "StartColumn": 20,
+                    "EndLine": 37,
+                    "EndColumn": 23
+                  }
+                },
+                "Body": {
+                  "$type": "Astra.Objects.Statement.ControlFlow.BlockStatement, Astra",
+                  "Statements": [],
+                  "Span": {
+                    "StartLine": 38,
+                    "StartColumn": 13,
+                    "EndLine": 37,
+                    "EndColumn": 23
+                  }
+                },
+                "ElseStatement": null,
+                "Span": {
+                  "StartLine": 37,
+                  "StartColumn": 9,
+                  "EndLine": 38,
+                  "EndColumn": 13
+                }
+              },
+              {
+                "$type": "Astra.Objects.Statement.ExpressionStatement, Astra",
+                "Expression": {
+                  "$type": "Astra.Objects.Expression.AssignmentExpression, Astra",
+                  "Object": {
+                    "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+                    "Name": "health",
+                    "Span": {
+                      "StartLine": 38,
+                      "StartColumn": 13,
+                      "EndLine": 38,
+                      "EndColumn": 20
+                    }
+                  },
+                  "Value": {
+                    "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+                    "Value": "0",
+                    "Kind": 0,
+                    "Span": {
+                      "StartLine": 38,
+                      "StartColumn": 22,
+                      "EndLine": 38,
+                      "EndColumn": 23
+                    }
+                  },
+                  "Operator": "=",
+                  "Span": {
+                    "StartLine": 38,
+                    "StartColumn": 20,
+                    "EndLine": 38,
+                    "EndColumn": 23
+                  }
+                },
+                "Span": {
+                  "StartLine": 38,
+                  "StartColumn": 13,
+                  "EndLine": 38,
+                  "EndColumn": 23
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 34,
+              "StartColumn": 5,
+              "EndLine": 39,
+              "EndColumn": 5
+            }
+          },
+          "TypeParameters": [],
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 33,
+            "StartColumn": 5,
+            "EndLine": 39,
+            "EndColumn": 5
+          }
+        },
+        {
+          "$type": "Astra.Objects.Statement.Declaration.FunctionDeclaration, Astra",
+          "Name": "getId",
+          "ReturnType": {
+            "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+            "TypeKind": 3
+          },
+          "Parameters": [],
+          "Body": {
+            "Statements": [
+              {
+                "$type": "Astra.Objects.Statement.ControlFlow.ReturnStatement, Astra",
+                "Expression": {
+                  "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+                  "Value": "42",
+                  "Kind": 0,
+                  "Span": {
+                    "StartLine": 43,
+                    "StartColumn": 16,
+                    "EndLine": 43,
+                    "EndColumn": 18
+                  }
+                },
+                "Span": {
+                  "StartLine": 43,
+                  "StartColumn": 9,
+                  "EndLine": 43,
+                  "EndColumn": 16
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 42,
+              "StartColumn": 5,
+              "EndLine": 44,
+              "EndColumn": 5
+            }
+          },
+          "TypeParameters": [],
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 41,
+            "StartColumn": 5,
+            "EndLine": 44,
+            "EndColumn": 5
+          }
+        }
+      ],
+      "Span": {
+        "StartLine": 28,
+        "StartColumn": 1,
+        "EndLine": 45,
+        "EndColumn": 1
+      }
+    },
+    "Inherits": [
+      {
+        "$type": "Astra.Objects.Types.NamedType, Astra",
+        "Name": "EntityBase"
+      },
+      {
+        "$type": "Astra.Objects.Types.NamedType, Astra",
+        "Name": "Damageable"
+      },
+      {
+        "$type": "Astra.Objects.Types.NamedType, Astra",
+        "Name": "Identifiable"
+      }
+    ],
+    "TypeParameters": [],
+    "Modifiers": [],
+    "Span": {
+      "StartLine": 27,
+      "StartColumn": 1,
+      "EndLine": 47,
+      "EndColumn": 1
+    }
+  },
+  {
+    "$type": "Astra.Objects.Statement.Declaration.FunctionDeclaration, Astra",
+    "Name": "main",
+    "ReturnType": {
+      "$type": "Astra.Objects.Types.PrimitiveType, Astra",
+      "TypeKind": 3
+    },
+    "Parameters": [],
+    "Body": {
+      "Statements": [
+        {
+          "$type": "Astra.Objects.Statement.Declaration.VariableDeclaration, Astra",
+          "VariableType": {
+            "$type": "Astra.Objects.Types.NamedType, Astra",
+            "Name": "Player"
+          },
+          "Name": "player",
+          "Value": {
+            "$type": "Astra.Objects.Expression.CallExpression, Astra",
+            "Object": {
+              "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+              "Name": "alloc",
+              "Span": {
+                "StartLine": 49,
+                "StartColumn": 21,
+                "EndLine": 49,
+                "EndColumn": 26
+              }
+            },
+            "Args": [
+              {
+                "$type": "Astra.Objects.Expression.TypeExpression, Astra",
+                "Type": {
+                  "$type": "Astra.Objects.Types.NamedType, Astra",
+                  "Name": "Player"
+                },
+                "Span": {
+                  "StartLine": 49,
+                  "StartColumn": 27,
+                  "EndLine": 49,
+                  "EndColumn": 33
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 49,
+              "StartColumn": 26,
+              "EndLine": 49,
+              "EndColumn": 34
+            }
+          },
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 49,
+            "StartColumn": 5,
+            "EndLine": 49,
+            "EndColumn": 34
+          }
+        },
+        {
+          "$type": "Astra.Objects.Statement.ExpressionStatement, Astra",
+          "Expression": {
+            "$type": "Astra.Objects.Expression.AssignmentExpression, Astra",
+            "Object": {
+              "$type": "Astra.Objects.Expression.MemberExpression, Astra",
+              "Object": {
+                "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+                "Name": "player",
+                "Span": {
+                  "StartLine": 51,
+                  "StartColumn": 5,
+                  "EndLine": 51,
+                  "EndColumn": 11
+                }
+              },
+              "Member": "health",
+              "Span": {
+                "StartLine": 51,
+                "StartColumn": 11,
+                "EndLine": 51,
+                "EndColumn": 19
+              }
+            },
+            "Value": {
+              "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+              "Value": "100",
+              "Kind": 0,
+              "Span": {
+                "StartLine": 51,
+                "StartColumn": 21,
+                "EndLine": 51,
+                "EndColumn": 24
+              }
+            },
+            "Operator": "=",
+            "Span": {
+              "StartLine": 51,
+              "StartColumn": 19,
+              "EndLine": 51,
+              "EndColumn": 24
+            }
+          },
+          "Span": {
+            "StartLine": 51,
+            "StartColumn": 5,
+            "EndLine": 51,
+            "EndColumn": 24
+          }
+        },
+        {
+          "$type": "Astra.Objects.Statement.ExpressionStatement, Astra",
+          "Expression": {
+            "$type": "Astra.Objects.Expression.AssignmentExpression, Astra",
+            "Object": {
+              "$type": "Astra.Objects.Expression.MemberExpression, Astra",
+              "Object": {
+                "$type": "Astra.Objects.Expression.MemberExpression, Astra",
+                "Object": {
+                  "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+                  "Name": "player",
+                  "Span": {
+                    "StartLine": 52,
+                    "StartColumn": 5,
+                    "EndLine": 52,
+                    "EndColumn": 11
+                  }
+                },
+                "Member": "position",
+                "Span": {
+                  "StartLine": 52,
+                  "StartColumn": 11,
+                  "EndLine": 52,
+                  "EndColumn": 20
+                }
+              },
+              "Member": "x",
+              "Span": {
+                "StartLine": 52,
+                "StartColumn": 20,
+                "EndLine": 52,
+                "EndColumn": 23
+              }
+            },
+            "Value": {
+              "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+              "Value": "10",
+              "Kind": 0,
+              "Span": {
+                "StartLine": 52,
+                "StartColumn": 25,
+                "EndLine": 52,
+                "EndColumn": 27
+              }
+            },
+            "Operator": "=",
+            "Span": {
+              "StartLine": 52,
+              "StartColumn": 23,
+              "EndLine": 52,
+              "EndColumn": 27
+            }
+          },
+          "Span": {
+            "StartLine": 52,
+            "StartColumn": 5,
+            "EndLine": 52,
+            "EndColumn": 27
+          }
+        },
+        {
+          "$type": "Astra.Objects.Statement.ExpressionStatement, Astra",
+          "Expression": {
+            "$type": "Astra.Objects.Expression.AssignmentExpression, Astra",
+            "Object": {
+              "$type": "Astra.Objects.Expression.MemberExpression, Astra",
+              "Object": {
+                "$type": "Astra.Objects.Expression.MemberExpression, Astra",
+                "Object": {
+                  "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+                  "Name": "player",
+                  "Span": {
+                    "StartLine": 53,
+                    "StartColumn": 5,
+                    "EndLine": 53,
+                    "EndColumn": 11
+                  }
+                },
+                "Member": "position",
+                "Span": {
+                  "StartLine": 53,
+                  "StartColumn": 11,
+                  "EndLine": 53,
+                  "EndColumn": 20
+                }
+              },
+              "Member": "y",
+              "Span": {
+                "StartLine": 53,
+                "StartColumn": 20,
+                "EndLine": 53,
+                "EndColumn": 23
+              }
+            },
+            "Value": {
+              "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+              "Value": "20",
+              "Kind": 0,
+              "Span": {
+                "StartLine": 53,
+                "StartColumn": 25,
+                "EndLine": 53,
+                "EndColumn": 27
+              }
+            },
+            "Operator": "=",
+            "Span": {
+              "StartLine": 53,
+              "StartColumn": 23,
+              "EndLine": 53,
+              "EndColumn": 27
+            }
+          },
+          "Span": {
+            "StartLine": 53,
+            "StartColumn": 5,
+            "EndLine": 53,
+            "EndColumn": 27
+          }
+        },
+        {
+          "$type": "Astra.Objects.Statement.ExpressionStatement, Astra",
+          "Expression": {
+            "$type": "Astra.Objects.Expression.CallExpression, Astra",
+            "Object": {
+              "$type": "Astra.Objects.Expression.MemberExpression, Astra",
+              "Object": {
+                "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+                "Name": "player",
+                "Span": {
+                  "StartLine": 55,
+                  "StartColumn": 5,
+                  "EndLine": 55,
+                  "EndColumn": 11
+                }
+              },
+              "Member": "damage",
+              "Span": {
+                "StartLine": 55,
+                "StartColumn": 11,
+                "EndLine": 55,
+                "EndColumn": 18
+              }
+            },
+            "Args": [
+              {
+                "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+                "Value": "25",
+                "Kind": 0,
+                "Span": {
+                  "StartLine": 55,
+                  "StartColumn": 19,
+                  "EndLine": 55,
+                  "EndColumn": 21
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 55,
+              "StartColumn": 18,
+              "EndLine": 55,
+              "EndColumn": 22
+            }
+          },
+          "Span": {
+            "StartLine": 55,
+            "StartColumn": 5,
+            "EndLine": 55,
+            "EndColumn": 22
+          }
+        },
+        {
+          "$type": "Astra.Objects.Statement.ExpressionStatement, Astra",
+          "Expression": {
+            "$type": "Astra.Objects.Expression.CallExpression, Astra",
+            "Object": {
+              "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+              "Name": "log",
+              "Span": {
+                "StartLine": 57,
+                "StartColumn": 5,
+                "EndLine": 57,
+                "EndColumn": 8
+              }
+            },
+            "Args": [
+              {
+                "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+                "Value": "Player damaged",
+                "Kind": 2,
+                "Span": {
+                  "StartLine": 57,
+                  "StartColumn": 9,
+                  "EndLine": 57,
+                  "EndColumn": 25
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 57,
+              "StartColumn": 8,
+              "EndLine": 57,
+              "EndColumn": 26
+            }
+          },
+          "Span": {
+            "StartLine": 57,
+            "StartColumn": 5,
+            "EndLine": 57,
+            "EndColumn": 26
+          }
+        },
+        {
+          "$type": "Astra.Objects.Statement.ExpressionStatement, Astra",
+          "Expression": {
+            "$type": "Astra.Objects.Expression.CallExpression, Astra",
+            "Object": {
+              "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+              "Name": "free",
+              "Span": {
+                "StartLine": 59,
+                "StartColumn": 5,
+                "EndLine": 59,
+                "EndColumn": 9
+              }
+            },
+            "Args": [
+              {
+                "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+                "Name": "player",
+                "Span": {
+                  "StartLine": 59,
+                  "StartColumn": 10,
+                  "EndLine": 59,
+                  "EndColumn": 16
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 59,
+              "StartColumn": 9,
+              "EndLine": 59,
+              "EndColumn": 17
+            }
+          },
+          "Span": {
+            "StartLine": 59,
+            "StartColumn": 5,
+            "EndLine": 59,
+            "EndColumn": 17
+          }
+        },
+        {
+          "$type": "Astra.Objects.Statement.ControlFlow.ReturnStatement, Astra",
+          "Expression": {
+            "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+            "Value": "0",
+            "Kind": 0,
+            "Span": {
+              "StartLine": 61,
+              "StartColumn": 12,
+              "EndLine": 61,
+              "EndColumn": 13
+            }
+          },
+          "Span": {
+            "StartLine": 61,
+            "StartColumn": 5,
+            "EndLine": 61,
+            "EndColumn": 12
+          }
+        }
+      ],
+      "Span": {
+        "StartLine": 48,
+        "StartColumn": 1,
+        "EndLine": 62,
+        "EndColumn": 1
+      }
+    },
+    "TypeParameters": [],
+    "Modifiers": [],
+    "Span": {
+      "StartLine": 47,
+      "StartColumn": 1,
+      "EndLine": 62,
+      "EndColumn": 1
+    }
+  }
+]

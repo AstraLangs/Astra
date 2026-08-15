@@ -13,7 +13,7 @@ using UnaryExpression = Astra.Objects.Expression.UnaryExpression;
 
 namespace Astra;
 
-public class Parser(List<Token> tokens, HashSet<string> knownTypes)
+public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogger logger)
 {
     private int _pos;
     private readonly List<AstNode> _ast = [];
@@ -38,11 +38,12 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
         "float64",
 
         "str",
-        "bool",
         "char",
-        "void",
+        
         "byte",
-        "sbyte"
+        "sbyte",
+        "bool",
+        "void"
     ];
     
     private Stack<HashSet<string>> genericParameters = [];
@@ -55,59 +56,39 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
         return _ast;
     }
 
-    private AstNode Parse()
+    private AstNode Parse(bool bodyless = false)
     {
         List<ModifierKind> modifiers = ParseModifiers();
         
         Token current = Current;
         
         if (IsType(current))
-            return ParseVariableDeclaration(modifiers);
+            return ParseVariableDeclaration(modifiers, bodyless);
         
         if (current.Type == TokenType.Keyword)
-            switch (current.Value)
+            return current.Value switch
             {
-                case "import":
-                    return ParseImportDeclaration(modifiers);
-                case "module":
-                    return ParseModuleDeclaration(modifiers);
-                case "int":
-                case "str":
-                case "bool":
-                case "float":
-                case "char":
-                    return ParseVariableDeclaration(modifiers);
-                case "entity":
-                    return ParseEntityDeclaration(modifiers);
-                case "struct":
-                    return ParseStructDeclaration(modifiers);
-                case "fn":
-                    return ParseFunctionDeclaration(modifiers);
-                case "enum":
-                    return ParseEnumDeclaration(modifiers);
-                case "break":
-                    return ParseBreakStatement();
-                case "continue":
-                    return ParseContinueStatement();
-                case "return":
-                    return ParseReturnStatement();
-                case "if":
-                    return ParseIfStatement();
-                case "while":
-                    return ParseWhileStatement();
-                case "for":
-                    return ParseForStatement();
-                case "foreach":
-                    return ParseForEachStatement();
-                default:
-                    ThrowError($"Unknown statement at line {current.Line}, column {current.Column}");
-                    break;
-            }
-        else
-            return ParseExpressionStatement();
-        
-        ThrowError("Unknown statement");
-        return null!;
+                "import"   => ParseImportDeclaration(),
+                "module"   => ParseModuleDeclaration(),
+                
+                "entity"   => ParseEntityDeclaration(modifiers),
+                "struct"   => ParseStructDeclaration(modifiers),
+                "interface" => ParseInterfaceDeclaration(modifiers),
+                "fn"       => ParseFunctionDeclaration(modifiers, bodyless),
+                "enum"     => ParseEnumDeclaration(modifiers),
+                
+                "if"       => ParseIfStatement(),
+                "while"    => ParseWhileStatement(),
+                "for"      => ParseForStatement(),
+                "foreach"  => ParseForEachStatement(),
+
+                "break"    => ParseBreakStatement(),
+                "continue" => ParseContinueStatement(),
+                "return"   => ParseReturnStatement(),
+
+                _ => ThrowUnknownStatement(current)
+            };
+        return ParseExpressionStatement();
     }
 
     #region ParsingMethods
@@ -123,6 +104,7 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
                 "public" => ModifierKind.Public,
                 "private" => ModifierKind.Private,
                 "internal" => ModifierKind.Internal,
+                "external" => ModifierKind.External,
                 "static" => ModifierKind.Static,
                 "const" => ModifierKind.Const,
                 "readonly" => ModifierKind.Readonly,
@@ -140,11 +122,10 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
         return modifiers;
     }
     
-    private AstNode ParseImportDeclaration(List<ModifierKind> modifiers)
+    private AstNode ParseImportDeclaration()
     {
         Token first = Current;
         Advance();
-        
         
         string importName = Expect(TokenType.Identifier).Value.ToString();
         
@@ -169,10 +150,10 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
         
         Expect(TokenType.Punctuation, ";");
         
-        return new ImportDeclaration(importName, modifiers, span,imports.ToArray());
+        return new ImportDeclaration(importName, span,imports.ToArray());
     }
     
-    private AstNode ParseModuleDeclaration(List<ModifierKind> modifiers)
+    private AstNode ParseModuleDeclaration()
     {
         Token first = Current;
         Advance();
@@ -183,28 +164,37 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
         
         Expect(TokenType.Punctuation, ";");
         
-        return new ModuleDeclaration(moduleName, modifiers, span);
+        return new ModuleDeclaration(moduleName, span);
     }
 
-    private VariableDeclaration ParseVariableDeclarationCore(List<ModifierKind> modifiers)
+    private VariableDeclaration ParseVariableDeclarationCore(List<ModifierKind> modifiers, bool bodyless = false)
     {
         Token first = Current;
         TypeBase? type = ParseType(Advance());
 
         string name = Expect(TokenType.Identifier).Value.ToString();
+        ExpressionBase expression = null;
         
-        Expect(TokenType.Operator, "=");
-        
-        ExpressionBase expression = ParseExpression();
+        if (Matches(TokenType.Operator, "="))
+        {
+            if (modifiers.Contains(ModifierKind.External))
+                ThrowError("External declarations cannot have an initializer", new SourceSpan(first.Line, first.Column, Current.Line, Current.Column));
+
+            Expect(TokenType.Operator, "=");
+            expression = ParseExpression();
+        }
+        else if (!bodyless && !modifiers.Contains(ModifierKind.External))
+            ThrowError("Declaration requires an initializer", new SourceSpan(first.Line, first.Column, Current.Line, Current.Column));
+
         
         SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
         
         return new VariableDeclaration(type, name, expression, modifiers, span);
     }
 
-    private AstNode ParseVariableDeclaration(List<ModifierKind> modifiers)
+    private AstNode ParseVariableDeclaration(List<ModifierKind> modifiers, bool bodyless)
     {
-        VariableDeclaration declaration = ParseVariableDeclarationCore(modifiers);
+        VariableDeclaration declaration = ParseVariableDeclarationCore(modifiers, bodyless);
         Expect(TokenType.Punctuation, ";");
         return declaration;
     }
@@ -222,13 +212,25 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
         genericParameters.Push(TypeParametersToHashSet(types));
         
         List<Parameter> parameters = ParseParameters();
+
+        List<TypeBase> inherits = [];
+        if (Matches(TokenType.Punctuation, ":"))
+        {
+            Advance();
+            while (!Matches(TokenType.Punctuation, "{"))
+            {
+                inherits.Add(ParseType(Expect(TokenType.Identifier)));
+                if (Matches(TokenType.Punctuation, ","))
+                    Advance();
+            }
+        }
         
         BlockStatement block = ParseBlockStatement();
         
         SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
         
         genericParameters.Pop();
-        return new EntityDeclaration(name, parameters, block, modifiers, types, span);
+        return new EntityDeclaration(name, parameters, block, modifiers, inherits, types, span);
     }
 
     private AstNode ParseStructDeclaration(List<ModifierKind> modifiers)
@@ -243,16 +245,13 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
             types = ParseGenericTypes();
         genericParameters.Push(TypeParametersToHashSet(types));
 
-        List<StructField> fields = [];
+        List<AstNode> fields = [];
         Expect(TokenType.Punctuation, "{");
         while (!Matches(TokenType.Punctuation, "}"))
         {
             List<ModifierKind> modifs = ParseModifiers();
-            TypeBase? fieldType = ParseType(Advance());
-            string fieldName = Expect(TokenType.Identifier).Value.ToString();
                 
-            fields.Add(new StructField(modifs, fieldType, fieldName));
-            Expect(TokenType.Punctuation, ";");
+            fields.Add(ParseVariableDeclaration(modifs, true));
         }
         
         SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
@@ -262,8 +261,8 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
         genericParameters.Pop();
         return new StructDeclaration(name, fields, modifiers, types, span);
     }
-    
-    private AstNode ParseFunctionDeclaration(List<ModifierKind> modifiers)
+
+    private AstNode ParseInterfaceDeclaration(List<ModifierKind> modifiers)
     {
         Token first = Current;
         Advance();
@@ -274,17 +273,42 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
         if (modifiers.Contains(ModifierKind.Generic))
             types = ParseGenericTypes();
         genericParameters.Push(TypeParametersToHashSet(types));
-
-        List<Parameter> parameters = ParseParameters();
-
-        TypeBase? returnType = new PrimitiveType(PrimitiveTypeKind.Void);
-        if (Matches(TokenType.Punctuation, ":"))
-        {
-            Advance();
-            returnType = ParseType(Advance());
-        }
         
-        BlockStatement block = ParseBlockStatement();
+        List<AstNode> fields = [];
+        Expect(TokenType.Punctuation, "{");
+        while (!Matches(TokenType.Punctuation, "}"))
+            fields.Add(Parse(true));
+        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
+        
+        Advance();
+        
+        genericParameters.Pop();
+        return new InterfaceDeclaration(name, fields, modifiers, types, span);
+    }
+    
+    private AstNode ParseFunctionDeclaration(List<ModifierKind> modifiers, bool bodyless)
+    {
+        Token first = Current;
+        Advance();
+        
+        string name = Expect(TokenType.Identifier).Value.ToString();
+        
+        List<TypeParameterType> types = [];
+        if (modifiers.Contains(ModifierKind.Generic))
+            types = ParseGenericTypes();
+        genericParameters.Push(TypeParametersToHashSet(types));
+        
+        List<Parameter> parameters = ParseParameters();
+        
+        Expect(TokenType.Punctuation, ":");
+        TypeBase? returnType = ParseType(Advance());
+
+        BlockStatement block = null;
+        if (!modifiers.Contains(ModifierKind.External) && !bodyless)
+             block = ParseBlockStatement();
+        else
+            Expect(TokenType.Punctuation, ";");
         
         SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
 
@@ -638,7 +662,7 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
         
         if (type != null) return type;
         if (throwError)
-            ThrowError($"Error parsing type: Couldn't identify type {token.Value} (Line {token.Line}, Column {token.Column})");
+            ThrowError($"Error parsing type: Couldn't identify type {token.Value}", new SourceSpan(token.Line, token.Column, 0, 0));
         else
             type = new PrimitiveType(PrimitiveTypeKind.Undefined);
 
@@ -752,16 +776,24 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
         switch (token.Type)
         {
             case TokenType.Number:
+                string value = token.Value.ToString();
+                
+                if (value.Contains('.'))
+                    return new LiteralExpression(token.Value.ToString(), LiteralKind.Float, span);
+                return new LiteralExpression(token.Value.ToString(), LiteralKind.Integer, span);
             case TokenType.Char:
+                return new LiteralExpression(token.Value.ToString(), LiteralKind.Character, span);
             case TokenType.String:
-                return new LiteralExpression(token.Value.ToString(), span);
+                return new LiteralExpression(token.Value.ToString(), LiteralKind.String, span);
             case TokenType.Identifier:
                 if (IsType(token))
                     return new TypeExpression(ParseType(token), span);
                 return new IdentifierExpression(token.Value.ToString(), span);
             case TokenType.Keyword:
-                if (token.Value is "true" or "false" or "null")
-                    return new LiteralExpression(token.Value.ToString(), span);
+                if (token.Value is "true" or "false")
+                    return new LiteralExpression(token.Value.ToString(), LiteralKind.Boolean, span);
+                if (token.Value is "null")
+                    return new LiteralExpression(token.Value.ToString(), LiteralKind.Null, span);
                 if (IsType(token))
                     return new TypeExpression(ParseType(token), span);
                 break;
@@ -779,7 +811,7 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
                 break;
         }
         
-        ThrowError($"Unexpected token {token.Value} (Line {token.Line}, Column {token.Column})");
+        ThrowError($"Unexpected token {token.Value}", span);
 
         return null!;
     }
@@ -855,7 +887,7 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
         SourceSpan span = new SourceSpan(op.Line, op.Column, Current.Line, Current.Column);
 
         if (IsAssignmentOperator(op))
-            return new AssignmentExpression(left, right, span);
+            return new AssignmentExpression(left, right, op.Value.ToString(), span);
 
         return new BinaryExpression(op, left, right, span);
     }
@@ -887,12 +919,14 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
     private bool IsType(Token token) => BuiltinTypeNames.Contains(token.Value.ToString()) || 
                                         knownTypes.Contains(token.Value.ToString()) ||
                                         IsGenericParameter(token.Value.ToString());
-    
-    private void ThrowError(string message)
+
+    private AstNode ThrowUnknownStatement(Token token)
     {
-        Console.Error.WriteLine($"Parsing error at pos {_pos},\n{message}");
-        Environment.Exit(1);
+        ThrowError("Unknown statement", new SourceSpan(token.Line, token.Column, 0, 0));
+        return null!;
     }
+    
+    private void ThrowError(string message, SourceSpan span) => logger.Report(DiagnosticSeverity.Error, message, span);
     
     private Token Advance() => tokens[_pos++];
     
@@ -908,7 +942,7 @@ public class Parser(List<Token> tokens, HashSet<string> knownTypes)
     {
         if (Current.Type == type && (value == null || Current.Value.ToString() == value))
             return Advance();
-        ThrowError($"Expected {type} ({value}) but got {Current.Type} ({Current.Value}) (Line {Current.Line}, Column {Current.Column})");
+        ThrowError($"Expected {type} ({value}) but got {Current.Type} ({Current.Value})", new SourceSpan(Current.Line, Current.Column, 0, 0));
         return Current;
     }
 

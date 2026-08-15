@@ -1,0 +1,16 @@
+a.b;
+a.b();
+a[0];
+a++;
+++a;
+-a;
+!a;
+a + b;
+a * b;
+a == b;
+a && b;
+a = b;
+a += b;
+
+player.inventory[i].name;
+foo(a + b * 2).bar[3];

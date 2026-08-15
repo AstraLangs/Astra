@@ -4,7 +4,7 @@ using Astra.Objects;
 
 namespace Astra;
 
-public class Lexer(string input)
+public class LexerA(string input, ConsoleLogger logger)
 {
     private readonly List<Token> _tokens = [];
 
@@ -12,14 +12,17 @@ public class Lexer(string input)
     [
         "import",
         "module",
+        
         "entity",
         "struct",
         "enum",
+        "interface",
         "fn",
         
         "public",
         "private",
         "internal",
+        "external",
         "readonly",
         "const",
         "static",
@@ -264,12 +267,7 @@ public class Lexer(string input)
     private void EmitToken(Token token) => _tokens.Add(token);
     
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void ThrowError(int column, string message)
-    {
-        Console.Error.WriteLine($"Lexing error at line {_currentLine}, column {column} \n{message}");
-        Environment.Exit(1);
-    }
-    
+    private void ThrowError(int column, string message) => logger.Report(DiagnosticSeverity.Error, message, new SourceSpan(column, _currentLine, _currentColumn, 0));
     
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private char Advance(int n = 1)

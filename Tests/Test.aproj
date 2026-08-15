@@ -1,0 +1,18 @@
+{
+  "Name": "Test",
+  "Sources": [
+    "main.a",
+    "parsetest.a"
+  ],
+  "CompilerOptions": {
+    "OutputFile": null,
+    "Optimization": "O0",
+    "Target": {
+      "OperatingSystem": "Windows",
+      "Architecture": "x86_64"
+    },
+    "Emit": "AST",
+    "Debug": false,
+    "Verbose": true
+  }
+}

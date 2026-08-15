@@ -15,7 +15,7 @@ public class TypePrepass(List<Token> tokens)
             if (token.Type != TokenType.Keyword)
                 continue;
             
-            if (token.Value.ToString() is not ("struct" or "entity" or "enum"))
+            if (token.Value.ToString() is not ("struct" or "entity" or "enum" or "interface"))
                 continue;
             
             if (i + 1 >= tokens.Count)
