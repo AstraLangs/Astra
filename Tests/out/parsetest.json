@@ -1,0 +1,134 @@
+[
+  {
+    "$type": "Astra.Objects.Statement.ExpressionStatement, Astra",
+    "Expression": {
+      "$type": "Astra.Objects.Expression.AssignmentExpression, Astra",
+      "Object": {
+        "$type": "Astra.Objects.Expression.MemberExpression, Astra",
+        "Object": {
+          "$type": "Astra.Objects.Expression.UnaryExpression, Astra",
+          "Operator": {
+            "Type": 3,
+            "Value": "*",
+            "Line": 1,
+            "Column": 2
+          },
+          "Operand": {
+            "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+            "Name": "p",
+            "Span": {
+              "StartLine": 1,
+              "StartColumn": 3,
+              "EndLine": 1,
+              "EndColumn": 4
+            }
+          },
+          "Position": 0,
+          "Span": {
+            "StartLine": 1,
+            "StartColumn": 2,
+            "EndLine": 1,
+            "EndColumn": 3
+          }
+        },
+        "Member": "x",
+        "Span": {
+          "StartLine": 1,
+          "StartColumn": 5,
+          "EndLine": 1,
+          "EndColumn": 8
+        }
+      },
+      "Value": {
+        "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+        "Value": "1",
+        "Kind": 0,
+        "Span": {
+          "StartLine": 1,
+          "StartColumn": 11,
+          "EndLine": 1,
+          "EndColumn": 12
+        }
+      },
+      "Operator": "-=",
+      "Span": {
+        "StartLine": 1,
+        "StartColumn": 8,
+        "EndLine": 1,
+        "EndColumn": 12
+      }
+    },
+    "Span": {
+      "StartLine": 1,
+      "StartColumn": 1,
+      "EndLine": 1,
+      "EndColumn": 12
+    }
+  },
+  {
+    "$type": "Astra.Objects.Statement.ExpressionStatement, Astra",
+    "Expression": {
+      "$type": "Astra.Objects.Expression.AssignmentExpression, Astra",
+      "Object": {
+        "$type": "Astra.Objects.Expression.UnaryExpression, Astra",
+        "Operator": {
+          "Type": 3,
+          "Value": "*",
+          "Line": 2,
+          "Column": 1
+        },
+        "Operand": {
+          "$type": "Astra.Objects.Expression.MemberExpression, Astra",
+          "Object": {
+            "$type": "Astra.Objects.Expression.IdentifierExpression, Astra",
+            "Name": "p",
+            "Span": {
+              "StartLine": 2,
+              "StartColumn": 2,
+              "EndLine": 2,
+              "EndColumn": 3
+            }
+          },
+          "Member": "x",
+          "Span": {
+            "StartLine": 2,
+            "StartColumn": 3,
+            "EndLine": 2,
+            "EndColumn": 6
+          }
+        },
+        "Position": 0,
+        "Span": {
+          "StartLine": 2,
+          "StartColumn": 1,
+          "EndLine": 2,
+          "EndColumn": 2
+        }
+      },
+      "Value": {
+        "$type": "Astra.Objects.Expression.LiteralExpression, Astra",
+        "Value": "1",
+        "Kind": 0,
+        "Span": {
+          "StartLine": 2,
+          "StartColumn": 9,
+          "EndLine": 2,
+          "EndColumn": 10
+        }
+      },
+      "Operator": "-=",
+      "Span": {
+        "StartLine": 2,
+        "StartColumn": 6,
+        "EndLine": 2,
+        "EndColumn": 10
+      }
+    },
+    "Span": {
+      "StartLine": 2,
+      "StartColumn": 1,
+      "EndLine": 2,
+      "EndColumn": 10
+    }
+  }
+]

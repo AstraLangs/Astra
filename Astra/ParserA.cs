@@ -1,15 +1,15 @@
-using System.Linq.Expressions;
 using Astra.Objects;
-using Astra.Objects.Expression;
-using Astra.Objects.Statement;
-using Astra.Objects.Statement.ControlFlow;
-using Astra.Objects.Statement.Declaration;
-using Astra.Objects.Types;
-using Newtonsoft.Json;
-using BinaryExpression = Astra.Objects.Expression.BinaryExpression;
-using IndexExpression = Astra.Objects.Expression.IndexExpression;
-using MemberExpression = Astra.Objects.Expression.MemberExpression;
-using UnaryExpression = Astra.Objects.Expression.UnaryExpression;
+using Astra.Objects.Compiler;
+using Astra.Objects.Parser;
+using Astra.Objects.Parser.Expression;
+using Astra.Objects.Parser.Statement;
+using Astra.Objects.Parser.Statement.ControlFlow;
+using Astra.Objects.Parser.Statement.Declaration;
+using Astra.Objects.Parser.Types;
+using BinaryExpression = Astra.Objects.Parser.Expression.BinaryExpression;
+using IndexExpression = Astra.Objects.Parser.Expression.IndexExpression;
+using MemberExpression = Astra.Objects.Parser.Expression.MemberExpression;
+using UnaryExpression = Astra.Objects.Parser.Expression.UnaryExpression;
 
 namespace Astra;
 
@@ -68,23 +68,23 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         if (current.Type == TokenType.Keyword)
             return current.Value switch
             {
-                "import"   => ParseImportDeclaration(),
-                "module"   => ParseModuleDeclaration(),
+                "import" => ParseImportDeclaration(),
+                "module" => ParseModuleDeclaration(),
                 
-                "entity"   => ParseEntityDeclaration(modifiers),
-                "struct"   => ParseStructDeclaration(modifiers),
+                "entity" => ParseEntityDeclaration(modifiers),
+                "struct" => ParseStructDeclaration(modifiers),
                 "interface" => ParseInterfaceDeclaration(modifiers),
-                "fn"       => ParseFunctionDeclaration(modifiers, bodyless),
-                "enum"     => ParseEnumDeclaration(modifiers),
+                "fn" => ParseFunctionDeclaration(modifiers, bodyless),
+                "enum" => ParseEnumDeclaration(modifiers),
                 
-                "if"       => ParseIfStatement(),
-                "while"    => ParseWhileStatement(),
-                "for"      => ParseForStatement(),
-                "foreach"  => ParseForEachStatement(),
+                "if" => ParseIfStatement(),
+                "while" => ParseWhileStatement(),
+                "for" => ParseForStatement(),
+                "foreach" => ParseForEachStatement(),
 
-                "break"    => ParseBreakStatement(),
+                "break" => ParseBreakStatement(),
                 "continue" => ParseContinueStatement(),
-                "return"   => ParseReturnStatement(),
+                "return" => ParseReturnStatement(),
 
                 _ => ThrowUnknownStatement(current)
             };

@@ -1,6 +1,8 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using Astra.Objects;
+using Astra.Objects.Compiler;
+using Astra.Objects.Parser;
 
 namespace Astra;
 

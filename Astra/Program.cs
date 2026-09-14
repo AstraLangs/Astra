@@ -1,5 +1,7 @@
 ﻿using System.Diagnostics;
 using Astra.Objects;
+using Astra.Objects.Compiler;
+using Astra.Objects.Parser;
 using Newtonsoft.Json;
 
 namespace Astra;
@@ -126,8 +128,9 @@ class Program
             return;
         }
         
+        SemanticAnalyzer semantic = new SemanticAnalyzer(ast, logger);
         
-
+        
         return;
     }
 
@@ -272,12 +275,13 @@ class Program
     {
         return value switch
         {
-            "exe"    => EmitKind.Exe,
-            "obj"    => EmitKind.Object,
-            "asm"    => EmitKind.Assembly,
-            "ir"     => EmitKind.IR,
-            "ast"    => EmitKind.AST,
             "tokens" => EmitKind.Tokens,
+            "ast" => EmitKind.AST,
+            "validated_ast" => EmitKind.Validated_AST,
+            "ir" => EmitKind.IR,
+            "asm" => EmitKind.Assembly,
+            "obj" => EmitKind.Object,
+            "exe" => EmitKind.Exe,
 
             _ => throw new ArgumentException(
                 $"Unknown emit type '{value}'.")
