@@ -1,8 +1,9 @@
+using Astra.Objects.Parser;
 using Astra.Objects.Parser.Types;
 
 namespace Astra.Objects.Semantic;
 
-public class ParameterSymbol(string name, TypeBase type) : Symbol(name, SymbolKind.Parameter)
+public class ParameterSymbol(string name, TypeBase type, SourceSpan span) : Symbol(name, SymbolKind.Parameter, span)
 {
     public TypeBase Type = type;
 }

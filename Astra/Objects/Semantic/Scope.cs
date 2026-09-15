@@ -1,8 +1,9 @@
+using Astra.Objects.Compiler;
 using Astra.Objects.Parser.Types;
 
 namespace Astra.Objects.Semantic;
 
-public class Scope(Scope? parent)
+public class Scope(Scope? parent, ConsoleLogger logger)
 {
     public Scope? Parent = parent;
     
@@ -13,10 +14,9 @@ public class Scope(Scope? parent)
         if (_symbols.TryGetValue(symbol.Name, out var group))
         {
             if (symbol is not FunctionSymbol || group.Symbols.Any(s => s is not FunctionSymbol))
-                throw new Exception($"Symbol {symbol.Name} is already declared");
+                logger.Report(DiagnosticSeverity.Error, $"Symbol {symbol.Name} is already declared", symbol.Span);
             if (group.Symbols.OfType<FunctionSymbol>().Any(s => SameSignature(s, (FunctionSymbol)symbol)))
-                throw new Exception($"Symbol {symbol.Name} is already declared with same signature");
-            
+                logger.Report(DiagnosticSeverity.Error, $"Symbol {symbol.Name} is already declared with same signature", symbol.Span);
         }
         else
         {
@@ -27,12 +27,9 @@ public class Scope(Scope? parent)
         group.Symbols.Add(symbol);
     }
 
-    public SymbolGroup? Lookup(string name)
-    {
-        if (_symbols.TryGetValue(name, out var group))
-            return group;
-        return Parent?.Lookup(name);
-    }
+    public SymbolGroup? Lookup(string name) => LookupLocal(name) ?? Parent?.Lookup(name);
+    
+    public SymbolGroup? LookupLocal(string name) => _symbols.GetValueOrDefault(name);
 
     private bool SameSignature(FunctionSymbol s1, FunctionSymbol s2)
     {
