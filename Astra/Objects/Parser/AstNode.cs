@@ -1,6 +1,6 @@
 namespace Astra.Objects.Parser;
 
-public class AstNode (SourceSpan span)
+public class AstNode (SourceSpan? span = null)
 {
-    public SourceSpan Span = span;
+    public SourceSpan? Span = span;
 }

@@ -30,17 +30,30 @@ class Program
         
         logger.Info($"Compiling {sourceObjects.Count} source file/s");
         
-        List<Task> tasks = [];
-        tasks.AddRange(sourceObjects.Select(sourceObject => Task.Run(() => Compile(sourceObject, options, logger))));
-
         Stopwatch total = Stopwatch.StartNew();
 
+        List<List<AstNode>> asts = [];
+        
+        List<Task> tasks = [];
+        tasks.AddRange(sourceObjects.Select(sourceObject =>
+            Task.Run(() =>
+            {
+                LexAndParse(sourceObject, options, logger, out List<AstNode> ast);
+                asts.Add(ast);
+            }))
+        );
+        
         try
         {
             await Task.WhenAll(tasks);
         }
         finally
         {
+            AstMerger merger = new AstMerger(asts, logger);
+            ProgramNode program = merger.Merge();
+        
+            Emit(program, options, options.OutputFile);
+            
             total.Stop();
             
             logger.Info($"Compiled {sourceObjects.Count} source file/s in {total.ElapsedMilliseconds}ms");
@@ -50,7 +63,7 @@ class Program
         }
     }
 
-    private static void Compile(SourceObject sourceObject, CompilerOptions options, ConsoleLogger logger)
+    private static void LexAndParse(SourceObject sourceObject, CompilerOptions options, ConsoleLogger logger, out List<AstNode> ast)
     {
         string currentFile = Path.GetFileName(sourceObject.FilePath);
         logger.SetFile(currentFile);
@@ -62,6 +75,8 @@ class Program
         string fileContent = File.ReadAllText(sourceObject.FilePath);
         
         logger.Debug($"Read {fileContent.Length} characters");
+        
+        ast = [];
         
         List<Token> tokens = [];
         switch (sourceObject.Language)
@@ -96,8 +111,7 @@ class Program
         
         TypePrepass prepass = new TypePrepass(tokens);
         HashSet<string> knownTypes = prepass.Run();
-        
-        List<AstNode> ast = [];
+
         switch (sourceObject.Language)
         {
             case SourceLanguage.A:
@@ -220,6 +234,8 @@ class Program
         {
             EmitKind.Tokens => ".json",
             EmitKind.AST => ".json",
+            EmitKind.Merged_AST => ".json",
+            EmitKind.Validated_AST => ".json",
             EmitKind.IR => ".ir",
             EmitKind.Assembly => ".asm",
             EmitKind.Object => ".o",

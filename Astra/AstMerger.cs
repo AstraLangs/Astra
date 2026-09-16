@@ -1,0 +1,64 @@
+using Astra.Objects.Parser;
+using Astra.Objects.Parser.Statement.Declaration;
+
+namespace Astra;
+
+public class AstMerger(List<List<AstNode>> asts, ConsoleLogger logger)
+{
+    private ProgramNode program = new() { Modules = { new ModuleNode("Global") }};
+
+    private ModuleNode currentModule = null;
+    
+    public ProgramNode Merge()
+    {
+        foreach (List<AstNode> ast in asts)
+        {
+            List<ImportDeclaration> tempImports = [];
+            foreach (AstNode node  in ast)
+            {
+                switch (node)
+                {
+                    case ModuleDeclaration module:
+                        currentModule = new ModuleNode(module.ModuleName);
+                        AddImports(tempImports, currentModule);
+                        tempImports = [];
+                        break;
+                    case ImportDeclaration import:
+                        if (currentModule == null)
+                            tempImports.Add(import);
+                        else
+                            AddImports([import], currentModule);
+                        break;
+                    default:
+                        if (currentModule == null)
+                            program.Modules[0].Declarations.Add(node);
+                        else
+                            currentModule.Declarations.Add(node);
+                        break;
+                }
+            }
+            if (tempImports.Count == 0)
+                AddImports(tempImports, program.Modules[0]);
+            if (currentModule != null)
+                program.Modules.Add(currentModule);
+            currentModule = null;
+        }
+        
+        return program;
+    }
+
+    private void AddImports(List<ImportDeclaration> tempImports, ModuleNode module)
+    {
+        List<ImportDeclaration> imports = [];
+        HashSet<string> seen = [];
+        
+        foreach (ImportDeclaration import in module.Imports)
+            if (seen.Add(import.ModulePath))
+                imports.Add(import);
+        foreach (ImportDeclaration import in tempImports)
+            if (seen.Add(import.ModulePath))
+                imports.Add(import);
+        
+        module.Imports = imports;
+    }
+}

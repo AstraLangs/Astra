@@ -11,7 +11,7 @@
       "OperatingSystem": "Windows",
       "Architecture": "x86_64"
     },
-    "Emit": "AST",
+    "Emit": "Merged_AST",
     "Debug": false,
     "Verbose": true
   }

@@ -11,7 +11,7 @@ public class SemanticAnalyzer(List<AstNode> ast, ConsoleLogger logger)
 
     public void Analyze()
     {
-        CollectDeclarations(_ast);
-        AnalyzeDeclarations(_ast)
+        //CollectDeclarations(_ast);
+        //AnalyzeDeclarations(_ast)
     }
 }

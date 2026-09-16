@@ -95,6 +95,7 @@ public enum EmitKind : byte
 {
     Tokens,
     AST,
+    Merged_AST,
     Validated_AST,
     IR,
     Assembly,
