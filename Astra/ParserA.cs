@@ -1,5 +1,6 @@
 using Astra.Objects;
 using Astra.Objects.Compiler;
+using Astra.Objects.Enums;
 using Astra.Objects.Parser;
 using Astra.Objects.Parser.Expression;
 using Astra.Objects.Parser.Statement;

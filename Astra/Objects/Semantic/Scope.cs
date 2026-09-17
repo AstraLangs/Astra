@@ -1,4 +1,4 @@
-using Astra.Objects.Compiler;
+using Astra.Objects.Enums;
 using Astra.Objects.Parser.Types;
 
 namespace Astra.Objects.Semantic;

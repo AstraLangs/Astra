@@ -1,4 +1,5 @@
 using Astra.Objects;
+using Astra.Objects.Enums;
 
 namespace Astra;
 

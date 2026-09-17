@@ -5,9 +5,3 @@ public class EnumDeclaration(string name, List<EnumValue> values, List<ModifierK
     public string Name = name;
     public List<EnumValue> Values = values;
 }
-
-public class EnumValue(string name, int? value)
-{
-    public string Name = name;
-    public int? Value = value;
-}

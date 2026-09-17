@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using Astra.Objects;
 using Astra.Objects.Compiler;
+using Astra.Objects.Enums;
 using Astra.Objects.Parser;
 using Newtonsoft.Json;
 
