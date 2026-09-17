@@ -1,0 +1,6 @@
+module Graphics;
+
+import Math;
+
+fn draw() : void {
+}

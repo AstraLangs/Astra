@@ -1,0 +1,7 @@
+module Game;
+
+import Math;
+import Graphics;
+
+fn start() : void {
+}

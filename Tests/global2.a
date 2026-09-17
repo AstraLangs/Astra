@@ -1,0 +1,5 @@
+import Math;
+import Graphics;
+
+fn test() : void {
+}
