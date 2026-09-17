@@ -1,5 +1,4 @@
 using Astra.Objects;
-using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
 using Astra.Objects.Parser.Expression;
@@ -12,7 +11,7 @@ using IndexExpression = Astra.Objects.Parser.Expression.IndexExpression;
 using MemberExpression = Astra.Objects.Parser.Expression.MemberExpression;
 using UnaryExpression = Astra.Objects.Parser.Expression.UnaryExpression;
 
-namespace Astra;
+namespace Astra.Stages;
 
 public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogger logger)
 {

@@ -1,4 +1,4 @@
-namespace Astra;
+namespace Astra.Stages;
 
 public class LexerASharp
 {

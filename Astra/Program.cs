@@ -3,6 +3,7 @@ using Astra.Objects;
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
+using Astra.Stages;
 using Newtonsoft.Json;
 
 namespace Astra;

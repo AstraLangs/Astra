@@ -1,7 +1,7 @@
 using Astra.Objects.Parser;
 using Astra.Objects.Parser.Statement.Declaration;
 
-namespace Astra;
+namespace Astra.Stages;
 
 public class AstMerger(List<List<AstNode>> asts, ConsoleLogger logger)
 {

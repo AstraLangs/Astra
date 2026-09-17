@@ -1,7 +1,7 @@
 using Astra.Objects;
 using Astra.Objects.Enums;
 
-namespace Astra;
+namespace Astra.Stages;
 
 public class TypePrepass(List<Token> tokens)
 {

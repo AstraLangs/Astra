@@ -1,7 +1,7 @@
 using Astra.Objects.Parser;
 using Astra.Objects.Semantic;
 
-namespace Astra;
+namespace Astra.Stages;
 
 public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
 {
