@@ -30,7 +30,7 @@ class Program
         
         logger.Info($"Compiling {sourceObjects.Count} source file/s");
         
-        Stopwatch total = Stopwatch.StartNew();
+        Stopwatch timer = Stopwatch.StartNew();
 
         List<List<AstNode>> asts = [];
         
@@ -38,7 +38,7 @@ class Program
         tasks.AddRange(sourceObjects.Select(sourceObject =>
             Task.Run(() =>
             {
-                LexAndParse(sourceObject, options, logger, out List<AstNode> ast);
+                ParseSources(sourceObject, options, logger, out List<AstNode> ast);
                 asts.Add(ast);
             }))
         );
@@ -49,21 +49,39 @@ class Program
         }
         finally
         {
-            AstMerger merger = new AstMerger(asts, logger);
-            ProgramNode program = merger.Merge();
-        
-            Emit(program, options, options.OutputFile);
+            Compile(asts, options, logger);
             
-            total.Stop();
+            timer.Stop();
             
-            logger.Info($"Compiled {sourceObjects.Count} source file/s in {total.ElapsedMilliseconds}ms");
+            logger.Info($"Compiled {sourceObjects.Count} source file/s in {timer.ElapsedMilliseconds}ms");
             
             logger.PrintTimings();
             logger.PrintDiagnostics();
         }
     }
 
-    private static void LexAndParse(SourceObject sourceObject, CompilerOptions options, ConsoleLogger logger, out List<AstNode> ast)
+    private static void Compile(List<List<AstNode>> asts, CompilerOptions options, ConsoleLogger logger)
+    {
+        AstMerger merger = new AstMerger(asts, logger);
+        ProgramNode mergedAst = merger.Merge();
+        
+        if (options.Emit == EmitKind.Merged_AST)
+        {
+            Emit(mergedAst, options, options.OutputFile);
+            return;
+        }    
+        
+        SemanticAnalyzer semantic = new SemanticAnalyzer(mergedAst, logger);
+        ProgramNode validatedAst = semantic.Analyze();
+        
+        if (options.Emit == EmitKind.Validated_AST)
+        {
+            Emit(validatedAst, options, options.OutputFile);
+            return;
+        }   
+    }
+
+    private static void ParseSources(SourceObject sourceObject, CompilerOptions options, ConsoleLogger logger, out List<AstNode> ast)
     {
         string currentFile = Path.GetFileName(sourceObject.FilePath);
         logger.SetFile(currentFile);
@@ -137,15 +155,8 @@ class Program
         }
         
         if (options.Emit == EmitKind.AST)
-        {
             Emit(ast, options, currentFile);
-            return;
-        }
-        
-        SemanticAnalyzer semantic = new SemanticAnalyzer(ast, logger);
-        
-        
-        return;
+
     }
 
     private static void ParseArgs(string[] args, out List<SourceObject> sourceObjects, out CompilerOptions options)

@@ -146,7 +146,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             Advance();
         }
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
         
         Expect(TokenType.Punctuation, ";");
         
@@ -160,8 +160,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         
         string moduleName = Expect(TokenType.Identifier).Value.ToString();
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);        
         Expect(TokenType.Punctuation, ";");
         
         return new ModuleDeclaration(moduleName, span);
@@ -178,17 +177,16 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         if (Matches(TokenType.Operator, "="))
         {
             if (modifiers.Contains(ModifierKind.External))
-                ThrowError("External declarations cannot have an initializer", new SourceSpan(first.Line, first.Column, Current.Line, Current.Column));
+                ThrowError("External declarations cannot have an initializer", new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value));
 
             Expect(TokenType.Operator, "=");
             expression = ParseExpression();
         }
         else if (!bodyless && !modifiers.Contains(ModifierKind.External))
-            ThrowError("Declaration requires an initializer", new SourceSpan(first.Line, first.Column, Current.Line, Current.Column));
+            ThrowError("Declaration requires an initializer", new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value));
 
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);       
         return new VariableDeclaration(type, name, expression, modifiers, span);
     }
 
@@ -227,8 +225,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         
         BlockStatement block = ParseBlockStatement();
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);       
         genericParameters.Pop();
         return new EntityDeclaration(name, parameters, block, modifiers, inherits, types, span);
     }
@@ -254,8 +251,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             fields.Add(ParseVariableDeclaration(modifs, true));
         }
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);    
         Advance();
         
         genericParameters.Pop();
@@ -279,8 +275,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         while (!Matches(TokenType.Punctuation, "}"))
             fields.Add(Parse(true));
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);       
         Advance();
         
         genericParameters.Pop();
@@ -310,8 +305,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         else
             Expect(TokenType.Punctuation, ";");
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
-
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);
         genericParameters.Pop();
         return new FunctionDeclaration(name, returnType, parameters, block, modifiers, types, span);
     }
@@ -348,8 +342,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
 
         Advance();
 
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
-
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);
         return new EnumDeclaration(name, values, modifiers, span); 
     }
 
@@ -366,8 +359,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             Advance();
         }
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);        
         return new BlockStatement(statements, span);
     }
 
@@ -376,8 +368,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         Token first = Current;
         Advance();
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);        
         Expect(TokenType.Punctuation, ";");
         
         return new BreakStatement(span);
@@ -388,8 +379,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         Token first = Current;
         Advance();
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);        
         Expect(TokenType.Punctuation, ";");
         
         return new ContinueStatement(span);
@@ -404,8 +394,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         if (!Matches(TokenType.Punctuation, ";"))
             expression = ParseExpression();
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);        
         Expect(TokenType.Punctuation, ";");
         
         return new ReturnStatement(expression, span);
@@ -430,8 +419,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             elseStatement = Matches(TokenType.Keyword, "if") ? ParseIfStatement() : ParseBlockStatement();
         }
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);        
         return new IfStatement(condition, body, elseStatement, span);
     }
 
@@ -446,8 +434,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         
         BlockStatement body = ParseBlockStatement();
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
-
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
         return new WhileStatement(condition, body, span);
     }
 
@@ -478,8 +465,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         
         BlockStatement body = ParseBlockStatement();
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);        
         return new ForStatement(initializer, condition, increment, body, span);
     }
 
@@ -500,8 +486,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         
         BlockStatement body = ParseBlockStatement();
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);        
         return new ForeachStatement(variableType, name, collection, body, span);
     }
 
@@ -510,8 +495,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         Token first = Current;
         ExpressionBase expression = ParseExpression();
 
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);        
         Expect(TokenType.Punctuation, ";");
 
         return new ExpressionStatement(expression, span);
@@ -551,8 +535,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             expression = ParseExpression();
         }
         
-        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column);
-        
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);        
         return new Parameter(type, name, span,  expression);
     }
 
@@ -662,7 +645,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         
         if (type != null) return type;
         if (throwError)
-            ThrowError($"Error parsing type: Couldn't identify type {token.Value}", new SourceSpan(token.Line, token.Column, 0, 0));
+            ThrowError($"Error parsing type: Couldn't identify type {token.Value}", new SourceSpan(token.Line, token.Column, 0, 0, logger.CurrentFile.Value));
         else
             type = new PrimitiveType(PrimitiveTypeKind.Undefined);
 
@@ -723,7 +706,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
     {
         Advance();
         
-        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column);
+        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
         return new UnaryExpression(token, left, UnaryPosition.Postfix, span);
     }
     
@@ -733,7 +716,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 
         string name = Expect(TokenType.Identifier).Value.ToString();
                 
-        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column);
+        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
         return new MemberExpression(left, name, span);
     }
 
@@ -754,7 +737,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         }
         Advance();
         
-        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column);
+        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
         return new CallExpression(left, arguments, span);
     }
 
@@ -766,13 +749,13 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         
         Expect(TokenType.Punctuation, "]");
         
-        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column);
+        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
         return new IndexExpression(left, index, span);
     }
 
     private ExpressionBase ParsePrefix(Token token)
     {
-        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column);
+        SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
         switch (token.Type)
         {
             case TokenType.Number:
@@ -884,7 +867,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             ? ParseExpression(precedence - 1)
             : ParseExpression(precedence);
 
-        SourceSpan span = new SourceSpan(op.Line, op.Column, Current.Line, Current.Column);
+        SourceSpan span = new SourceSpan(op.Line, op.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
 
         if (IsAssignmentOperator(op))
             return new AssignmentExpression(left, right, op.Value.ToString(), span);
@@ -922,7 +905,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
 
     private AstNode ThrowUnknownStatement(Token token)
     {
-        ThrowError("Unknown statement", new SourceSpan(token.Line, token.Column, 0, 0));
+        ThrowError("Unknown statement", new SourceSpan(token.Line, token.Column, 0, 0, logger.CurrentFile.Value));
         return null!;
     }
     
@@ -942,7 +925,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
     {
         if (Current.Type == type && (value == null || Current.Value.ToString() == value))
             return Advance();
-        ThrowError($"Expected {type} ({value}) but got {Current.Type} ({Current.Value})", new SourceSpan(Current.Line, Current.Column, 0, 0));
+        ThrowError($"Expected {type} ({value}) but got {Current.Type} ({Current.Value})", new SourceSpan(Current.Line, Current.Column, 0, 0, logger.CurrentFile.Value));
         return Current;
     }
 

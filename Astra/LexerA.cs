@@ -269,7 +269,7 @@ public class LexerA(string input, ConsoleLogger logger)
     private void EmitToken(Token token) => _tokens.Add(token);
     
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void ThrowError(int column, string message) => logger.Report(DiagnosticSeverity.Error, message, new SourceSpan(column, _currentLine, _currentColumn, 0));
+    private void ThrowError(int column, string message) => logger.Report(DiagnosticSeverity.Error, message, new SourceSpan(column, _currentLine, _currentColumn, 0, logger.CurrentFile.Value));
     
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private char Advance(int n = 1)

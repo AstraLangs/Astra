@@ -3,15 +3,17 @@ using Astra.Objects.Semantic;
 
 namespace Astra;
 
-public class SemanticAnalyzer(List<AstNode> ast, ConsoleLogger logger)
+public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
 {
-    private List<AstNode> _ast = ast;
+    private readonly ProgramNode ast;
     
     private Scope _globalScope = new(null, logger);
 
-    public void Analyze()
+    public ProgramNode Analyze()
     {
-        //CollectDeclarations(_ast);
-        //AnalyzeDeclarations(_ast)
+        CollectDeclarations(mergedAst);
+        AnalyzeDeclarations(mergedAst);
+        
+        return ast;
     }
 }

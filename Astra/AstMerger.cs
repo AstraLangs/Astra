@@ -5,7 +5,7 @@ namespace Astra;
 
 public class AstMerger(List<List<AstNode>> asts, ConsoleLogger logger)
 {
-    private ProgramNode program = new() { Modules = { new ModuleNode("Global") }};
+    private ProgramNode program = new() { Modules = { new ModuleNode("global") }};
 
     private ModuleNode currentModule = null;
     
@@ -13,13 +13,20 @@ public class AstMerger(List<List<AstNode>> asts, ConsoleLogger logger)
     {
         foreach (List<AstNode> ast in asts)
         {
+            bool isNew = false;
             List<ImportDeclaration> tempImports = [];
             foreach (AstNode node  in ast)
             {
                 switch (node)
                 {
                     case ModuleDeclaration module:
-                        currentModule = new ModuleNode(module.ModuleName);
+                        currentModule = program.Modules.Find(m => m.Name == module.ModuleName);
+                        if (currentModule == null)
+                        {
+                            currentModule = new ModuleNode(module.ModuleName);
+                            isNew = true;
+                        }
+
                         AddImports(tempImports, currentModule);
                         tempImports = [];
                         break;
@@ -37,10 +44,13 @@ public class AstMerger(List<List<AstNode>> asts, ConsoleLogger logger)
                         break;
                 }
             }
-            if (tempImports.Count == 0)
+            
+            if (tempImports.Count > 0)
                 AddImports(tempImports, program.Modules[0]);
+            
             if (currentModule != null)
-                program.Modules.Add(currentModule);
+                if (isNew)
+                    program.Modules.Add(currentModule);
             currentModule = null;
         }
         

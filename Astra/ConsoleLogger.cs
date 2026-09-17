@@ -7,13 +7,13 @@ namespace Astra;
 
 public class ConsoleLogger (bool verbose)
 {
+    public readonly AsyncLocal<string> CurrentFile = new();
+    
     private readonly object _lock = new();
     private bool _verbose = verbose;
-    private readonly AsyncLocal<string> _currentFile = new();
     private List<Diagnostic> _diagnostics = [];
     private Dictionary<string, Dictionary<string, TimeSpan>> _timings = [];
-
-
+    
     public void Info(string msg)
     {
         Write($"[info] {msg}");
@@ -29,7 +29,7 @@ public class ConsoleLogger (bool verbose)
 
     private void Write(string msg)
     {
-        string file = _currentFile.Value ?? "Compiler";
+        string file = CurrentFile.Value ?? "Compiler";
         
         lock (_lock) 
             Console.WriteLine($"{file}: {msg}");
@@ -38,7 +38,7 @@ public class ConsoleLogger (bool verbose)
     public void Report(DiagnosticSeverity severity, string msg, SourceSpan span)
     {
         lock (_lock) 
-            _diagnostics.Add(new Diagnostic(severity, msg, _currentFile.Value, span));
+            _diagnostics.Add(new Diagnostic(severity, msg, CurrentFile.Value, span));
     }
     
     public void PrintDiagnostics()
@@ -61,7 +61,7 @@ public class ConsoleLogger (bool verbose)
         }
     }
     
-    public void SetFile(string file) => _currentFile.Value = file;
+    public void SetFile(string file) => CurrentFile.Value = file;
 
     public IDisposable Measure(string name) => new TimingScope(this, name);
     
@@ -69,10 +69,10 @@ public class ConsoleLogger (bool verbose)
     {
         lock (_lock)
         {
-            if (!_timings.TryGetValue(_currentFile.Value, out var timings))
+            if (!_timings.TryGetValue(CurrentFile.Value, out var timings))
             {
                 timings = new Dictionary<string, TimeSpan>();
-                _timings[_currentFile.Value] = timings;
+                _timings[CurrentFile.Value] = timings;
             }
 
             timings[name] = time;

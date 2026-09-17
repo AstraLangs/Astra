@@ -1,8 +1,16 @@
 {
   "Name": "Test",
   "Sources": [
-    "main.a",
-    "parsetest.a"
+    "empty.a",
+    "game1.a",
+    "game2.a",
+    "gameduplicate.a",
+    "global1.a",
+    "global2.a",
+    "global3.a",
+    "math1.a",
+    "math2.a",
+    "other.a"
   ],
   "CompilerOptions": {
     "OutputFile": null,
