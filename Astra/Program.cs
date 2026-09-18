@@ -3,6 +3,7 @@ using Astra.Objects;
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
+using Astra.Objects.Semantic;
 using Astra.Stages;
 using Newtonsoft.Json;
 
@@ -55,6 +56,7 @@ class Program
             
             timer.Stop();
             
+            logger.ResetFile();
             logger.Info($"Compiled {sourceObjects.Count} source file/s in {timer.ElapsedMilliseconds}ms");
             
             logger.PrintTimings();
@@ -64,8 +66,12 @@ class Program
 
     private static void Compile(List<List<AstNode>> asts, CompilerOptions options, ConsoleLogger logger)
     {
+        logger.SetFile(options.OutputFile);
+
         AstMerger merger = new AstMerger(asts, logger);
-        ProgramNode mergedAst = merger.Merge();
+        ProgramNode mergedAst;
+        using (logger.Measure("Merging"))
+            mergedAst = merger.Merge();
         
         if (options.Emit == EmitKind.Merged_AST)
         {
@@ -74,7 +80,9 @@ class Program
         }    
         
         SemanticAnalyzer semantic = new SemanticAnalyzer(mergedAst, logger);
-        ProgramNode validatedAst = semantic.Analyze();
+        SemanticResult validatedAst;
+        using (logger.Measure("Semantic"))
+            validatedAst = semantic.Analyze();     
         
         if (options.Emit == EmitKind.Validated_AST)
         {

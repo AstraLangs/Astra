@@ -62,6 +62,7 @@ public class ConsoleLogger (bool verbose)
         }
     }
     
+    public void ResetFile() => CurrentFile.Value = null;
     public void SetFile(string file) => CurrentFile.Value = file;
 
     public IDisposable Measure(string name) => new TimingScope(this, name);

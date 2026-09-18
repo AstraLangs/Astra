@@ -14,19 +14,7 @@
             "StartColumn": 1,
             "EndLine": 1,
             "EndColumn": 12,
-            "FileName": "global2.a"
-          }
-        },
-        {
-          "ModulePath": "Graphics",
-          "Imports": [],
-          "Modifiers": null,
-          "Span": {
-            "StartLine": 2,
-            "StartColumn": 1,
-            "EndLine": 2,
-            "EndColumn": 16,
-            "FileName": "global2.a"
+            "FileName": "global1.a"
           }
         },
         {
@@ -40,12 +28,24 @@
             "EndColumn": 10,
             "FileName": "global1.a"
           }
+        },
+        {
+          "ModulePath": "Graphics",
+          "Imports": [],
+          "Modifiers": null,
+          "Span": {
+            "StartLine": 2,
+            "StartColumn": 1,
+            "EndLine": 2,
+            "EndColumn": 16,
+            "FileName": "global2.a"
+          }
         }
       ],
       "Declarations": [
         {
           "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
-          "Name": "helper",
+          "Name": "main",
           "ReturnType": {
             "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
             "TypeKind": 17
@@ -54,21 +54,21 @@
           "Body": {
             "Statements": [],
             "Span": {
-              "StartLine": 1,
-              "StartColumn": 20,
-              "EndLine": 2,
+              "StartLine": 5,
+              "StartColumn": 18,
+              "EndLine": 7,
               "EndColumn": 1,
-              "FileName": "global3.a"
+              "FileName": "global1.a"
             }
           },
           "TypeParameters": [],
           "Modifiers": [],
           "Span": {
-            "StartLine": 1,
+            "StartLine": 5,
             "StartColumn": 1,
-            "EndLine": 2,
+            "EndLine": 7,
             "EndColumn": 1,
-            "FileName": "global3.a"
+            "FileName": "global1.a"
           }
         },
         {
@@ -101,7 +101,7 @@
         },
         {
           "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
-          "Name": "main",
+          "Name": "helper",
           "ReturnType": {
             "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
             "TypeKind": 17
@@ -110,21 +110,21 @@
           "Body": {
             "Statements": [],
             "Span": {
-              "StartLine": 5,
-              "StartColumn": 18,
-              "EndLine": 7,
+              "StartLine": 1,
+              "StartColumn": 20,
+              "EndLine": 2,
               "EndColumn": 1,
-              "FileName": "global1.a"
+              "FileName": "global3.a"
             }
           },
           "TypeParameters": [],
           "Modifiers": [],
           "Span": {
-            "StartLine": 5,
+            "StartLine": 1,
             "StartColumn": 1,
-            "EndLine": 7,
+            "EndLine": 2,
             "EndColumn": 1,
-            "FileName": "global1.a"
+            "FileName": "global3.a"
           }
         }
       ]
@@ -318,114 +318,6 @@
       "Declarations": [
         {
           "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
-          "Name": "add",
-          "ReturnType": {
-            "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-            "TypeKind": 3
-          },
-          "Parameters": [
-            {
-              "Type": {
-                "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-                "TypeKind": 3
-              },
-              "Identifier": "a",
-              "Expression": null,
-              "Span": {
-                "StartLine": 3,
-                "StartColumn": 8,
-                "EndLine": 3,
-                "EndColumn": 14,
-                "FileName": "math1.a"
-              }
-            },
-            {
-              "Type": {
-                "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-                "TypeKind": 3
-              },
-              "Identifier": "b",
-              "Expression": null,
-              "Span": {
-                "StartLine": 3,
-                "StartColumn": 17,
-                "EndLine": 3,
-                "EndColumn": 23,
-                "FileName": "math1.a"
-              }
-            }
-          ],
-          "Body": {
-            "Statements": [
-              {
-                "$type": "Astra.Objects.Parser.Statement.ControlFlow.ReturnStatement, Astra",
-                "Expression": {
-                  "$type": "Astra.Objects.Parser.Expression.BinaryExpression, Astra",
-                  "Operator": {
-                    "Type": 3,
-                    "Value": "+",
-                    "Line": 4,
-                    "Column": 14
-                  },
-                  "Left": {
-                    "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
-                    "Name": "a",
-                    "Span": {
-                      "StartLine": 4,
-                      "StartColumn": 12,
-                      "EndLine": 4,
-                      "EndColumn": 14,
-                      "FileName": "math1.a"
-                    }
-                  },
-                  "Right": {
-                    "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
-                    "Name": "b",
-                    "Span": {
-                      "StartLine": 4,
-                      "StartColumn": 16,
-                      "EndLine": 4,
-                      "EndColumn": 17,
-                      "FileName": "math1.a"
-                    }
-                  },
-                  "Span": {
-                    "StartLine": 4,
-                    "StartColumn": 14,
-                    "EndLine": 4,
-                    "EndColumn": 17,
-                    "FileName": "math1.a"
-                  }
-                },
-                "Span": {
-                  "StartLine": 4,
-                  "StartColumn": 5,
-                  "EndLine": 4,
-                  "EndColumn": 16,
-                  "FileName": "math1.a"
-                }
-              }
-            ],
-            "Span": {
-              "StartLine": 3,
-              "StartColumn": 34,
-              "EndLine": 5,
-              "EndColumn": 1,
-              "FileName": "math1.a"
-            }
-          },
-          "TypeParameters": [],
-          "Modifiers": [],
-          "Span": {
-            "StartLine": 3,
-            "StartColumn": 1,
-            "EndLine": 5,
-            "EndColumn": 1,
-            "FileName": "math1.a"
-          }
-        },
-        {
-          "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
           "Name": "subtract",
           "ReturnType": {
             "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
@@ -530,6 +422,114 @@
             "EndLine": 5,
             "EndColumn": 1,
             "FileName": "math2.a"
+          }
+        },
+        {
+          "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
+          "Name": "add",
+          "ReturnType": {
+            "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+            "TypeKind": 3
+          },
+          "Parameters": [
+            {
+              "Type": {
+                "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+                "TypeKind": 3
+              },
+              "Identifier": "a",
+              "Expression": null,
+              "Span": {
+                "StartLine": 3,
+                "StartColumn": 8,
+                "EndLine": 3,
+                "EndColumn": 14,
+                "FileName": "math1.a"
+              }
+            },
+            {
+              "Type": {
+                "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+                "TypeKind": 3
+              },
+              "Identifier": "b",
+              "Expression": null,
+              "Span": {
+                "StartLine": 3,
+                "StartColumn": 17,
+                "EndLine": 3,
+                "EndColumn": 23,
+                "FileName": "math1.a"
+              }
+            }
+          ],
+          "Body": {
+            "Statements": [
+              {
+                "$type": "Astra.Objects.Parser.Statement.ControlFlow.ReturnStatement, Astra",
+                "Expression": {
+                  "$type": "Astra.Objects.Parser.Expression.BinaryExpression, Astra",
+                  "Operator": {
+                    "Type": 3,
+                    "Value": "+",
+                    "Line": 4,
+                    "Column": 14
+                  },
+                  "Left": {
+                    "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
+                    "Name": "a",
+                    "Span": {
+                      "StartLine": 4,
+                      "StartColumn": 12,
+                      "EndLine": 4,
+                      "EndColumn": 14,
+                      "FileName": "math1.a"
+                    }
+                  },
+                  "Right": {
+                    "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
+                    "Name": "b",
+                    "Span": {
+                      "StartLine": 4,
+                      "StartColumn": 16,
+                      "EndLine": 4,
+                      "EndColumn": 17,
+                      "FileName": "math1.a"
+                    }
+                  },
+                  "Span": {
+                    "StartLine": 4,
+                    "StartColumn": 14,
+                    "EndLine": 4,
+                    "EndColumn": 17,
+                    "FileName": "math1.a"
+                  }
+                },
+                "Span": {
+                  "StartLine": 4,
+                  "StartColumn": 5,
+                  "EndLine": 4,
+                  "EndColumn": 16,
+                  "FileName": "math1.a"
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 3,
+              "StartColumn": 34,
+              "EndLine": 5,
+              "EndColumn": 1,
+              "FileName": "math1.a"
+            }
+          },
+          "TypeParameters": [],
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 3,
+            "StartColumn": 1,
+            "EndLine": 5,
+            "EndColumn": 1,
+            "FileName": "math1.a"
           }
         }
       ]
