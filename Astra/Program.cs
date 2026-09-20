@@ -168,7 +168,7 @@ class Program
             Emit(ast, options, currentFile);
 
     }
-
+    
     private static void ParseArgs(string[] args, out List<SourceObject> sourceObjects, out CompilerOptions options)
     {
         options = new CompilerOptions();
