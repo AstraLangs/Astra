@@ -61,6 +61,7 @@ public class LexerA(string input, ConsoleLogger logger)
         "str",
         "char",
         
+        "bitset",
         "byte",
         "sbyte",
         "bool",

@@ -7,7 +7,7 @@ public class Scope(Scope? parent, ConsoleLogger logger)
 {
     public Scope? Parent = parent;
     
-    private Dictionary<string, SymbolGroup> _symbols = new();
+    private Dictionary<string, SymbolGroup> _symbols = [];
 
     public void Declare(Symbol symbol)
     {
@@ -20,7 +20,7 @@ public class Scope(Scope? parent, ConsoleLogger logger)
         }
         else
         {
-            group = new SymbolGroup(symbol.Name);
+            group = new SymbolGroup();
             _symbols.Add(symbol.Name, group);
         }
         

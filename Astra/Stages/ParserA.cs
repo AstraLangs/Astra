@@ -74,8 +74,10 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 "entity" => ParseEntityDeclaration(modifiers),
                 "struct" => ParseStructDeclaration(modifiers),
                 "interface" => ParseInterfaceDeclaration(modifiers),
-                "fn" => ParseFunctionDeclaration(modifiers, bodyless),
                 "enum" => ParseEnumDeclaration(modifiers),
+                "bitset" => ParseBitsetDeclaration(modifiers),
+                
+                "fn" => ParseFunctionDeclaration(modifiers, bodyless),
                 
                 "if" => ParseIfStatement(),
                 "while" => ParseWhileStatement(),
@@ -319,7 +321,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
 
         Expect(TokenType.Punctuation, "{");
 
-        List<EnumValue> values = [];
+        List<EnumMember> values = [];
         int index = 0;
 
         while (!Matches(TokenType.Punctuation, "}"))
@@ -334,7 +336,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 number = int.Parse(Expect(TokenType.Number).Value.ToString());
             }
 
-            values.Add(new EnumValue(valueName, number));
+            values.Add(new EnumMember(valueName, number));
 
             if (Matches(TokenType.Punctuation, ","))
                 Advance();
@@ -344,6 +346,41 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
 
         SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);
         return new EnumDeclaration(name, values, modifiers, span); 
+    }
+
+    private AstNode ParseBitsetDeclaration(List<ModifierKind> modifiers)
+    {
+        Token first = Current;
+        Advance();
+        
+        string name = Expect(TokenType.Identifier).Value.ToString();
+
+        Expect(TokenType.Punctuation, "{");
+
+        List<BitsetMember> fields = [];
+        int index = 0;
+
+        while (!Matches(TokenType.Punctuation, "}"))
+        {
+            string fieldName = Expect(TokenType.Identifier).Value.ToString();
+
+            bool value = false;
+            if (Matches(TokenType.Operator, "="))
+            {
+                Advance();
+                value = bool.Parse(Expect(TokenType.Number).Value.ToString());
+            }
+
+            fields.Add(new BitsetMember(fieldName, value));
+
+            if (Matches(TokenType.Punctuation, ","))
+                Advance();
+        }
+
+        Advance();
+
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);
+        return new BitsetDeclaration(name, fields, modifiers, span); 
     }
 
     private BlockStatement ParseBlockStatement()

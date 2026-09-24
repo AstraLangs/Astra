@@ -12,5 +12,5 @@ public enum SymbolKind
     Variable,
     Parameter,
     Field,
-    GenericParameter,
+    TypeParameter,
 }
