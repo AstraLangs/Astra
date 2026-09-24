@@ -107,29 +107,14 @@ class Program
         ast = [];
         
         List<Token> tokens = [];
-        switch (sourceObject.Language)
-        {
-            case SourceLanguage.A:
-                LexerA lexerA = new LexerA(fileContent, logger);
+        Lexer lexer = new Lexer(fileContent, logger, sourceObject.Language);
                 
-                logger.Debug("Starting lexical analysis");
+        logger.Debug("Starting lexical analysis");
                 
-                using (logger.Measure("Lexer"))
-                    tokens = lexerA.Tokenize();
+        using (logger.Measure("Lexer"))
+            tokens = lexer.Tokenize();
                 
-                logger.Debug($"Generated {tokens.Count} tokens");
-                break;
-            case SourceLanguage.ASharp:
-                //LexerASharp lexerAsharp = new LexerASharp(fileContent, logger);
-                
-                //logger.Debug("Starting lexical analysis");
-
-                //using (logger.Measure("Lexer"))
-                //    tokens = lexerAsharp.Tokenize();
-                
-                //logger.Debug($"Generated {tokens.Count} tokens");
-                break;
-        }
+        logger.Debug($"Generated {tokens.Count} tokens");
 
         if (options.Emit == EmitKind.Tokens)
         {

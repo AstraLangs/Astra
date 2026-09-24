@@ -1,5 +1,6 @@
 using Astra.Objects.Parser;
 using Astra.Objects.Parser.Statement.Declaration;
+using Astra.Objects.Parser.Types;
 using Astra.Objects.Semantic;
 
 namespace Astra.Stages;
@@ -71,7 +72,10 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
         
         parentScope.Declare(entitySymbol);
         
+        CollectTypeParameters(entityDecl.TypeParameters);
         CollectDeclarations(entityDecl.Body.Statements);
+        
+        ExitScope();
     }
     
     private void CollectStruct(StructDeclaration structDecl)
@@ -82,7 +86,24 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
         
         parentScope.Declare(structSymbol);
         
+        CollectTypeParameters(structDecl.TypeParameters);
         CollectDeclarations(structDecl.Fields);
+        
+        ExitScope();
+    }
+    
+    private void CollectInterface(InterfaceDeclaration interfaceDecl)
+    {
+        Scope parentScope = _currentScope;
+        
+        InterfaceSymbol interfaceSymbol = new InterfaceSymbol(interfaceDecl.Name, EnterScope(), interfaceDecl.Modifiers, interfaceDecl.Span);
+        
+        parentScope.Declare(interfaceSymbol);
+        
+        CollectTypeParameters(interfaceDecl.TypeParameters);
+        CollectDeclarations(interfaceDecl.Fields);
+        
+        ExitScope();
     }
     
     private void CollectEnum(EnumDeclaration enumDecl)
@@ -93,26 +114,90 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
         
         parentScope.Declare(enumSymbol);
         
-        CollectEnumMembers(enumDecl.Values);
+        CollectEnumMembers(enumDecl.Members);
+        
+        ExitScope();
     }
 
     private void CollectEnumMembers(List<EnumMember> enumMembers)
     {
         foreach (EnumMember member in enumMembers)
         {
-            EnumMemberSymbol enumMember = new EnumMemberSymbol(member.Name, member.Value, member);
+            EnumMemberSymbol enumMember = new EnumMemberSymbol(member.Name, member.Value, member.Span);
+            
+            _currentScope.Declare(enumMember);
         }
     }
     
-    private void CollectInterface(InterfaceDeclaration interfaced)
+    private void CollectBitset(BitsetDeclaration bitsetDecl)
     {
         Scope parentScope = _currentScope;
         
-        InterfaceSymbol sinterface = new InterfaceSymbol(interfaced.Name, EnterScope(), interfaced.Modifiers, interfaced.Span);
+        BitsetSymbol bitsetSymbol = new BitsetSymbol(bitsetDecl.Name, EnterScope(), bitsetDecl.Modifiers, bitsetDecl.Span);
         
-        parentScope.Declare(sinterface);
+        parentScope.Declare(bitsetSymbol);
         
-        CollectDeclarations(interfaced.Fields);
+        CollectBitsetMembers(bitsetDecl.Members);
+        
+        ExitScope();
+    }
+
+    private void CollectBitsetMembers(List<BitsetMember> enumMembers)
+    {
+        foreach (BitsetMember member in enumMembers)
+        {
+            BitsetMemberSymbol bitsetMember = new BitsetMemberSymbol(member.Name, member.Value, member.Span);
+            
+            _currentScope.Declare(bitsetMember);
+        }
+    }
+    
+    private void CollectFunction(FunctionDeclaration functionDecl)
+    {
+        Scope parentScope = _currentScope;
+        
+        List<ParameterSymbol> parameters = CollectParameters(functionDecl.Parameters);
+        
+        FunctionSymbol functionSymbol = new FunctionSymbol(functionDecl.Name, EnterScope(), functionDecl.ReturnType, parameters, functionDecl.Modifiers, functionDecl.Span);
+        
+        parentScope.Declare(functionSymbol);
+        
+        CollectTypeParameters(functionDecl.TypeParameters);
+        CollectDeclarations(functionDecl.Body.Statements);
+        
+        ExitScope();
+    }
+
+    private List<ParameterSymbol> CollectParameters(List<Parameter> parameters)
+    {
+        List<ParameterSymbol> parameterSymbols = [];
+
+        foreach (Parameter parameter in parameters)
+        {
+            ParameterSymbol parameterSymbol = new ParameterSymbol(parameter.Identifier, parameter.Type, parameter.Span, parameter.Expression);
+            
+            parameterSymbols.Add(parameterSymbol);
+            _currentScope.Declare(parameterSymbol);
+        }
+        
+        return parameterSymbols;
+    }
+
+    private void CollectVariable(VariableDeclaration variableDecl)
+    {
+        VariableSymbol variableSymbol = new VariableSymbol(variableDecl.Name, variableDecl.VariableType, variableDecl.Modifiers, variableDecl.Expression, variableDecl.Span);
+        
+        _currentScope.Declare(variableSymbol);
+    }
+
+    private void CollectTypeParameters(List<TypeParameterType> typeParameters)
+    {
+        foreach (TypeParameterType typeParameter in typeParameters)
+        {
+            TypeParameterSymbol typeParameterSymbol = new(typeParameter.Name);
+
+            _currentScope.Declare(typeParameterSymbol);
+        }
     }
     
     #endregion
@@ -121,7 +206,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
     
     private Scope EnterScope() => _currentScope = new Scope(_currentScope, logger);
     
-    private Scope ExitScope() => _currentScope = _currentScope.Parent ?? throw new InvalidOperationException("Cannot exit root scope");
+    private void ExitScope() => _currentScope = _currentScope.Parent ?? throw new InvalidOperationException("Cannot exit root scope");
     
     #endregion
 }

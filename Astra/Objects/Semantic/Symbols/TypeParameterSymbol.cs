@@ -3,7 +3,7 @@ using Astra.Objects.Parser;
 
 namespace Astra.Objects.Semantic;
 
-public class TypeParameterSymbol(string name, SourceSpan span) : Symbol(name, SymbolKind.TypeParameter, span)
+public class TypeParameterSymbol(string name) : Symbol(name, SymbolKind.TypeParameter)
 {
     
 }

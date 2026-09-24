@@ -326,6 +326,8 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
 
         while (!Matches(TokenType.Punctuation, "}"))
         {
+            Token memberFirst = Current;
+
             string valueName = Expect(TokenType.Identifier).Value.ToString();
 
             int number = index++;
@@ -335,8 +337,10 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 Advance();
                 number = int.Parse(Expect(TokenType.Number).Value.ToString());
             }
+            
+            SourceSpan memberSpan = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
 
-            values.Add(new EnumMember(valueName, number));
+            values.Add(new EnumMember(valueName, number,  memberSpan));
 
             if (Matches(TokenType.Punctuation, ","))
                 Advance();
@@ -362,6 +366,8 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
 
         while (!Matches(TokenType.Punctuation, "}"))
         {
+            Token memberFirst = Current;
+
             string fieldName = Expect(TokenType.Identifier).Value.ToString();
 
             bool value = false;
@@ -371,7 +377,9 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 value = bool.Parse(Expect(TokenType.Number).Value.ToString());
             }
 
-            fields.Add(new BitsetMember(fieldName, value));
+            SourceSpan memberSpan = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
+
+            fields.Add(new BitsetMember(fieldName, value, memberSpan));
 
             if (Matches(TokenType.Punctuation, ","))
                 Advance();
