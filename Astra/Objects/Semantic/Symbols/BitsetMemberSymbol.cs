@@ -3,7 +3,7 @@ using Astra.Objects.Parser;
 
 namespace Astra.Objects.Semantic;
 
-public class BitsetMemberSymbol(string name, bool value, SourceSpan span) : Symbol(name, SymbolKind.EnumMember, span)
+public class BitsetMemberSymbol(string name, bool value, SourceSpan span) : SymbolBase(name, SymbolKind.EnumMember, span)
 {
     public bool Value = value;
 }

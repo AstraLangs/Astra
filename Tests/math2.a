@@ -1,5 +1,5 @@
 module Math;
 
-fn subtract(int32 a, int32 b) : int32 {
-    return a - b;
+fn subtract(int32 c, int32 d) : int32 {
+    return c - d;
 }

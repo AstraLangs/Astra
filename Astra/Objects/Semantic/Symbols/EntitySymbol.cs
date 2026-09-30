@@ -3,7 +3,7 @@ using Astra.Objects.Parser;
 
 namespace Astra.Objects.Semantic;
 
-public class EntitySymbol(string name, Scope scope, List<ModifierKind> modifiers, SourceSpan span) : Symbol(name, SymbolKind.Entity, span)
+public class EntitySymbol(string name, Scope scope, List<ModifierKind> modifiers, SourceSpan span) : SymbolBase(name, SymbolKind.Entity, span)
 {
     public Scope Scope = scope;
     public List<ModifierKind> Modifiers = modifiers;

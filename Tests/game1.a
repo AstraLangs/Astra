@@ -4,4 +4,10 @@ import Math;
 import Graphics;
 
 fn start() : void {
+    Player[]* newPlayer = alloc(Player);
+}
+
+entity Player
+{
+    int32 health = 100;
 }

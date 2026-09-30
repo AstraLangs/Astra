@@ -1,15 +1,17 @@
 using Astra.Objects.Enums;
 using Astra.Objects.Parser.Types;
+using Newtonsoft.Json;
 
 namespace Astra.Objects.Semantic;
 
 public class Scope(Scope? parent, ConsoleLogger logger)
 {
+    [JsonIgnore]
     public Scope? Parent = parent;
     
-    private Dictionary<string, SymbolGroup> _symbols = [];
+    public Dictionary<string, SymbolGroup> _symbols = [];
 
-    public void Declare(Symbol symbol)
+    public void Declare(SymbolBase symbol)
     {
         if (_symbols.TryGetValue(symbol.Name, out var group))
         {

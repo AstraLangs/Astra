@@ -5,7 +5,7 @@ using Astra.Objects.Parser.Types;
 
 namespace Astra.Objects.Semantic;
 
-public class ParameterSymbol(string name, TypeBase type, SourceSpan span, ExpressionBase expression = null) : Symbol(name, SymbolKind.Parameter, span)
+public class ParameterSymbol(string name, TypeBase type, SourceSpan span, ExpressionBase expression = null) : SymbolBase(name, SymbolKind.Parameter, span)
 {
     public TypeBase Type = type;
     public ExpressionBase Expression = expression;

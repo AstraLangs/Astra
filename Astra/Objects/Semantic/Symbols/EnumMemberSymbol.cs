@@ -4,7 +4,7 @@ using Astra.Objects.Parser.Types;
 
 namespace Astra.Objects.Semantic;
 
-public class EnumMemberSymbol(string name, int? value, SourceSpan span) : Symbol(name, SymbolKind.EnumMember, span)
+public class EnumMemberSymbol(string name, int? value, SourceSpan span) : SymbolBase(name, SymbolKind.EnumMember, span)
 {
     public int? Value = value;
 }

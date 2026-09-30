@@ -14,19 +14,7 @@
             "StartColumn": 1,
             "EndLine": 1,
             "EndColumn": 12,
-            "FileName": "global1.a"
-          }
-        },
-        {
-          "ModulePath": "IO",
-          "Imports": [],
-          "Modifiers": null,
-          "Span": {
-            "StartLine": 3,
-            "StartColumn": 1,
-            "EndLine": 3,
-            "EndColumn": 10,
-            "FileName": "global1.a"
+            "FileName": "global2.a"
           }
         },
         {
@@ -40,37 +28,21 @@
             "EndColumn": 16,
             "FileName": "global2.a"
           }
+        },
+        {
+          "ModulePath": "IO",
+          "Imports": [],
+          "Modifiers": null,
+          "Span": {
+            "StartLine": 3,
+            "StartColumn": 1,
+            "EndLine": 3,
+            "EndColumn": 10,
+            "FileName": "global1.a"
+          }
         }
       ],
       "Declarations": [
-        {
-          "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
-          "Name": "main",
-          "ReturnType": {
-            "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-            "TypeKind": 17
-          },
-          "Parameters": [],
-          "Body": {
-            "Statements": [],
-            "Span": {
-              "StartLine": 5,
-              "StartColumn": 18,
-              "EndLine": 7,
-              "EndColumn": 1,
-              "FileName": "global1.a"
-            }
-          },
-          "TypeParameters": [],
-          "Modifiers": [],
-          "Span": {
-            "StartLine": 5,
-            "StartColumn": 1,
-            "EndLine": 7,
-            "EndColumn": 1,
-            "FileName": "global1.a"
-          }
-        },
         {
           "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
           "Name": "test",
@@ -97,6 +69,34 @@
             "EndLine": 5,
             "EndColumn": 1,
             "FileName": "global2.a"
+          }
+        },
+        {
+          "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
+          "Name": "main",
+          "ReturnType": {
+            "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+            "TypeKind": 17
+          },
+          "Parameters": [],
+          "Body": {
+            "Statements": [],
+            "Span": {
+              "StartLine": 5,
+              "StartColumn": 18,
+              "EndLine": 7,
+              "EndColumn": 1,
+              "FileName": "global1.a"
+            }
+          },
+          "TypeParameters": [],
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 5,
+            "StartColumn": 1,
+            "EndLine": 7,
+            "EndColumn": 1,
+            "FileName": "global1.a"
           }
         },
         {
@@ -242,11 +242,120 @@
           },
           "Parameters": [],
           "Body": {
-            "Statements": [],
+            "Statements": [
+              {
+                "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
+                "Type": {
+                  "$type": "Astra.Objects.Parser.Types.PointerType, Astra",
+                  "BaseType": {
+                    "$type": "Astra.Objects.Parser.Types.ArrayType, Astra",
+                    "BaseType": {
+                      "$type": "Astra.Objects.Parser.Types.SemanticPhase.EntityType, Astra",
+                      "Symbol": {
+                        "Scope": {
+                          "_symbols": {
+                            "health": {
+                              "Symbols": [
+                                {
+                                  "$type": "Astra.Objects.Semantic.VariableSymbol, Astra",
+                                  "Type": {
+                                    "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+                                    "TypeKind": 3
+                                  },
+                                  "Modifiers": [],
+                                  "Expression": {
+                                    "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
+                                    "Value": "100",
+                                    "Kind": 0,
+                                    "Span": {
+                                      "StartLine": 12,
+                                      "StartColumn": 20,
+                                      "EndLine": 12,
+                                      "EndColumn": 23,
+                                      "FileName": "game1.a"
+                                    }
+                                  },
+                                  "Name": "health",
+                                  "Kind": 7,
+                                  "Span": {
+                                    "StartLine": 12,
+                                    "StartColumn": 5,
+                                    "EndLine": 12,
+                                    "EndColumn": 23,
+                                    "FileName": "game1.a"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "Modifiers": [],
+                        "Name": "Player",
+                        "Kind": 2,
+                        "Span": {
+                          "StartLine": 10,
+                          "StartColumn": 1,
+                          "EndLine": 13,
+                          "EndColumn": 2,
+                          "FileName": "game1.a"
+                        }
+                      }
+                    },
+                    "ArraySize": null
+                  }
+                },
+                "Name": "newPlayer",
+                "Expression": {
+                  "$type": "Astra.Objects.Parser.Expression.CallExpression, Astra",
+                  "Object": {
+                    "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
+                    "Name": "alloc",
+                    "Span": {
+                      "StartLine": 7,
+                      "StartColumn": 27,
+                      "EndLine": 7,
+                      "EndColumn": 32,
+                      "FileName": "game1.a"
+                    }
+                  },
+                  "Args": [
+                    {
+                      "$type": "Astra.Objects.Parser.Expression.TypeExpression, Astra",
+                      "Type": {
+                        "$type": "Astra.Objects.Parser.Types.NamedType, Astra",
+                        "Name": "Player"
+                      },
+                      "Span": {
+                        "StartLine": 7,
+                        "StartColumn": 33,
+                        "EndLine": 7,
+                        "EndColumn": 39,
+                        "FileName": "game1.a"
+                      }
+                    }
+                  ],
+                  "Span": {
+                    "StartLine": 7,
+                    "StartColumn": 32,
+                    "EndLine": 7,
+                    "EndColumn": 40,
+                    "FileName": "game1.a"
+                  }
+                },
+                "Modifiers": [],
+                "Span": {
+                  "StartLine": 7,
+                  "StartColumn": 5,
+                  "EndLine": 7,
+                  "EndColumn": 40,
+                  "FileName": "game1.a"
+                }
+              }
+            ],
             "Span": {
               "StartLine": 6,
               "StartColumn": 19,
-              "EndLine": 7,
+              "EndLine": 8,
               "EndColumn": 1,
               "FileName": "game1.a"
             }
@@ -256,8 +365,62 @@
           "Span": {
             "StartLine": 6,
             "StartColumn": 1,
-            "EndLine": 7,
+            "EndLine": 8,
             "EndColumn": 1,
+            "FileName": "game1.a"
+          }
+        },
+        {
+          "$type": "Astra.Objects.Parser.Statement.Declaration.EntityDeclaration, Astra",
+          "Name": "Player",
+          "Parameters": [],
+          "Body": {
+            "Statements": [
+              {
+                "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
+                "Type": {
+                  "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+                  "TypeKind": 3
+                },
+                "Name": "health",
+                "Expression": {
+                  "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
+                  "Value": "100",
+                  "Kind": 0,
+                  "Span": {
+                    "StartLine": 12,
+                    "StartColumn": 20,
+                    "EndLine": 12,
+                    "EndColumn": 23,
+                    "FileName": "game1.a"
+                  }
+                },
+                "Modifiers": [],
+                "Span": {
+                  "StartLine": 12,
+                  "StartColumn": 5,
+                  "EndLine": 12,
+                  "EndColumn": 23,
+                  "FileName": "game1.a"
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 11,
+              "StartColumn": 1,
+              "EndLine": 13,
+              "EndColumn": 1,
+              "FileName": "game1.a"
+            }
+          },
+          "Inherits": [],
+          "TypeParameters": [],
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 10,
+            "StartColumn": 1,
+            "EndLine": 13,
+            "EndColumn": 2,
             "FileName": "game1.a"
           }
         }
@@ -329,7 +492,7 @@
                 "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
                 "TypeKind": 3
               },
-              "Identifier": "a",
+              "Identifier": "c",
               "Expression": null,
               "Span": {
                 "StartLine": 3,
@@ -344,7 +507,7 @@
                 "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
                 "TypeKind": 3
               },
-              "Identifier": "b",
+              "Identifier": "d",
               "Expression": null,
               "Span": {
                 "StartLine": 3,
@@ -369,7 +532,7 @@
                   },
                   "Left": {
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
-                    "Name": "a",
+                    "Name": "c",
                     "Span": {
                       "StartLine": 4,
                       "StartColumn": 12,
@@ -380,7 +543,7 @@
                   },
                   "Right": {
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
-                    "Name": "b",
+                    "Name": "d",
                     "Span": {
                       "StartLine": 4,
                       "StartColumn": 16,

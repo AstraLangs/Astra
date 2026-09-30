@@ -663,7 +663,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             }
             Advance();
             
-            type = new GenericType(token.Value.ToString(), types);
+            type = new GenericType(ParseType(token), types);
         }
         
         while (type != null)

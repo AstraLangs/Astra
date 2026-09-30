@@ -80,7 +80,7 @@ class Program
         }    
         
         SemanticAnalyzer semantic = new SemanticAnalyzer(mergedAst, logger);
-        SemanticResult validatedAst;
+        ProgramNode validatedAst;
         using (logger.Measure("Semantic"))
             validatedAst = semantic.Analyze();     
         
