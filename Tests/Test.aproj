@@ -19,7 +19,7 @@
       "OperatingSystem": "Windows",
       "Architecture": "x86_64"
     },
-    "Emit": "Merged_AST",
+    "Emit": "Validated_AST",
     "Debug": false,
     "Verbose": false
   }

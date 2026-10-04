@@ -74,8 +74,10 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 "entity" => ParseEntityDeclaration(modifiers),
                 "struct" => ParseStructDeclaration(modifiers),
                 "interface" => ParseInterfaceDeclaration(modifiers),
-                "fn" => ParseFunctionDeclaration(modifiers, bodyless),
                 "enum" => ParseEnumDeclaration(modifiers),
+                "bitset" => ParseBitsetDeclaration(modifiers),
+                
+                "fn" => ParseFunctionDeclaration(modifiers, bodyless),
                 
                 "if" => ParseIfStatement(),
                 "while" => ParseWhileStatement(),
@@ -319,11 +321,13 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
 
         Expect(TokenType.Punctuation, "{");
 
-        List<EnumValue> values = [];
+        List<EnumMember> values = [];
         int index = 0;
 
         while (!Matches(TokenType.Punctuation, "}"))
         {
+            Token memberFirst = Current;
+
             string valueName = Expect(TokenType.Identifier).Value.ToString();
 
             int number = index++;
@@ -333,8 +337,10 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 Advance();
                 number = int.Parse(Expect(TokenType.Number).Value.ToString());
             }
+            
+            SourceSpan memberSpan = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
 
-            values.Add(new EnumValue(valueName, number));
+            values.Add(new EnumMember(valueName, number,  memberSpan));
 
             if (Matches(TokenType.Punctuation, ","))
                 Advance();
@@ -344,6 +350,45 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
 
         SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);
         return new EnumDeclaration(name, values, modifiers, span); 
+    }
+
+    private AstNode ParseBitsetDeclaration(List<ModifierKind> modifiers)
+    {
+        Token first = Current;
+        Advance();
+        
+        string name = Expect(TokenType.Identifier).Value.ToString();
+
+        Expect(TokenType.Punctuation, "{");
+
+        List<BitsetMember> fields = [];
+        int index = 0;
+
+        while (!Matches(TokenType.Punctuation, "}"))
+        {
+            Token memberFirst = Current;
+
+            string fieldName = Expect(TokenType.Identifier).Value.ToString();
+
+            bool value = false;
+            if (Matches(TokenType.Operator, "="))
+            {
+                Advance();
+                value = bool.Parse(Expect(TokenType.Number).Value.ToString());
+            }
+
+            SourceSpan memberSpan = new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
+
+            fields.Add(new BitsetMember(fieldName, value, memberSpan));
+
+            if (Matches(TokenType.Punctuation, ","))
+                Advance();
+        }
+
+        Advance();
+
+        SourceSpan span = new SourceSpan(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);
+        return new BitsetDeclaration(name, fields, modifiers, span); 
     }
 
     private BlockStatement ParseBlockStatement()
@@ -618,7 +663,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             }
             Advance();
             
-            type = new GenericType(token.Value.ToString(), types);
+            type = new GenericType(ParseType(token), types);
         }
         
         while (type != null)

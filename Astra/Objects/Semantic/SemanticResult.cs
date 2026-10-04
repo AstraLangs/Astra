@@ -2,8 +2,8 @@ using Astra.Objects.Parser;
 
 namespace Astra.Objects.Semantic;
 
-public class SemanticResult(ProgramNode program, List<Symbol> symbols)
+public class SemanticResult(ProgramNode program, List<SymbolBase> symbols)
 {
     public ProgramNode Program = program;
-    public List<Symbol> Symbols = symbols;
+    public List<SymbolBase> Symbols = symbols;
 }

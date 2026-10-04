@@ -6,83 +6,10 @@ using Astra.Objects.Parser;
 
 namespace Astra.Stages;
 
-public class LexerA(string input, ConsoleLogger logger)
+public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLanguage)
 {
     private readonly List<Token> _tokens = [];
-
-    private static readonly HashSet<string> Keywords =
-    [
-        "import",
-        "module",
-        
-        "entity",
-        "struct",
-        "enum",
-        "interface",
-        "fn",
-        
-        "public",
-        "private",
-        "internal",
-        "external",
-        "readonly",
-        "const",
-        "static",
-        "generic",
-        
-        "if",
-        "else",
-        "while",
-        "for",
-        "foreach",
-        "in",
-        
-        "return",
-        "break",
-        "continue",
-        
-        "int",
-        "int8",
-        "int16",
-        "int32",
-        "int64",
-        "int128",
-        
-        "uint",
-        "uint8",
-        "uint16",
-        "uint32",
-        "uint64",
-        "uint128",
-        
-        "float32",
-        "float64",
-        
-        "str",
-        "char",
-        
-        "byte",
-        "sbyte",
-        "bool",
-        "void",
-
-        "true",
-        "false",
-        "null"
-    ];
-
-    private static readonly HashSet<string> Operators =
-    [
-        "+",  "-",  "*",  "/",  "%", "**",
-        "=",  "+=", "-=", "*=", "/=",
-        "==", "!=", "<", ">", "<=", ">=",
-        "|", "^", "&", "<<", ">>",
-        "&&", "||", "!",
-        "++", "--",
-        "." 
-    ];
-    private static readonly int OperatorLength = Operators.Max(o => o.Length);
-
+    
     private int _currentIndex;
     private int _currentLine = 1;
     private int _currentColumn = 1;
@@ -143,7 +70,7 @@ public class LexerA(string input, ConsoleLogger logger)
 
         string buffer = input[startIndex.._currentIndex];
         
-        EmitToken(Keywords.Contains(buffer)
+        EmitToken(Keywords().Contains(buffer)
             ? new Token(TokenType.Keyword, _currentLine, startColumn, buffer)
             : new Token(TokenType.Identifier, _currentLine, startColumn, buffer));
     }
@@ -235,14 +162,14 @@ public class LexerA(string input, ConsoleLogger logger)
     {
         int startColumn = _currentColumn;
         
-        for (int i = OperatorLength; i > 0; i--)
+        for (int i = OperatorLength(); i > 0; i--)
         {
             if (_currentIndex + i > input.Length)
                 continue;
             
             string op = input.Substring(_currentIndex, i);
 
-            if (Operators.Contains(op))
+            if (Operators().Contains(op))
             {
                 Advance(i);
                 EmitToken(new Token(TokenType.Operator, _currentLine, startColumn, op));
@@ -256,22 +183,16 @@ public class LexerA(string input, ConsoleLogger logger)
     
     #region Helpers
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool IsDigit(char ch) => (uint)(ch - '0') <= 9;
     
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool IsLetter(char ch) => (uint)((ch | 32) - 'a') <= 25;
     
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool IsWhiteSpace(char ch) => ch == ' ' || (uint)(ch - '\t') <= 4;
     
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void EmitToken(Token token) => _tokens.Add(token);
     
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void ThrowError(int column, string message) => logger.Report(DiagnosticSeverity.Error, message, new SourceSpan(column, _currentLine, _currentColumn, 0, logger.CurrentFile.Value));
     
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private char Advance(int n = 1)
     {
         char c = '\0';
@@ -291,15 +212,12 @@ public class LexerA(string input, ConsoleLogger logger)
         return c;
     }
     
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private char Peek(int n = 0)
     {
         int index = _currentIndex + n;
         return index >= input.Length ? '\0' : input[index];
     }
     
-    
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private char HandleEscapeSequence(int start, string type)
     {
         if (_currentIndex + 1 >= input.Length)
@@ -331,6 +249,150 @@ public class LexerA(string input, ConsoleLogger logger)
         }
         return esc;
     }
+
+    private HashSet<string> Keywords()
+    {
+        if (sourceLanguage == SourceLanguage.A)
+            return _aKeywords;
+        return _aSharpKeywords;
+    }
+    
+    private HashSet<string> Operators()
+    {
+        if (sourceLanguage == SourceLanguage.A)
+            return _aOperators;
+        return _aSharpOperators;
+    }
+    
+    private int OperatorLength() => Operators().Max(o => o.Length);
+    
+    #endregion
+    
+    #region Definitions
+    
+    private readonly HashSet<string> _aKeywords =
+    [
+        "import",
+        "module",
+        
+        "entity",
+        "struct",
+        "interface",
+        "enum",
+        "bitset",
+        "fn",
+        
+        "public",
+        "private",
+        "internal",
+        "external",
+        "readonly",
+        "const",
+        "static",
+        "generic",
+        
+        "if",
+        "else",
+        "while",
+        "for",
+        "foreach",
+        "in",
+        
+        "return",
+        "break",
+        "continue",
+        
+        "int",
+        "int8",
+        "int16",
+        "int32",
+        "int64",
+        "int128",
+        
+        "uint",
+        "uint8",
+        "uint16",
+        "uint32",
+        "uint64",
+        "uint128",
+        
+        "float32",
+        "float64",
+        
+        "str",
+        "char",
+        
+        "byte",
+        "sbyte",
+        "bool",
+        "void",
+
+        "true",
+        "false",
+        "null"
+    ];
+    
+    private readonly HashSet<string> _aOperators =
+    [
+        "+",  "-",  "*",  "/",  "%",
+        "=",  "+=", "-=", "*=", "/=",
+        "==", "!=", "<", ">", "<=", ">=",
+        "|", "^", "&", "<<", ">>",
+        "&&", "||", "!",
+        "++", "--",
+        "." 
+    ];
+    
+    private readonly HashSet<string> _aSharpKeywords =
+    [
+        "import",
+        "module",
+        
+        "entity",
+        "struct",
+        "interface",
+        "enum",
+        "fn",
+        
+        "public",
+        "private",
+        
+        "if",
+        "else",
+        "while",
+        "for",
+        "foreach",
+        "in",
+        
+        "return",
+        "break",
+        "continue",
+        
+        "int",
+        "uint",
+        "float",
+        "str",
+        "char",
+        
+        "byte",
+        "sbyte",
+        "bool",
+        "void",
+
+        "true",
+        "false",
+        "null"
+    ];
+    
+    private readonly HashSet<string> _aSharpOperators =
+    [
+        "+",  "-",  "*",  "/",  "%",
+        "=",  "+=", "-=", "*=", "/=",
+        "==", "!=", "<", ">", "<=", ">=",
+        "&&", "||", "!",
+        "++", "--",
+        "." 
+    ];
     
     #endregion
 }
