@@ -12,7 +12,8 @@ namespace Astra;
 class Program
 {
     private static readonly Version Version = new("0.1.0");
-    
+
+    private static string OutputPath = "";
     private static async Task Main(string[] args)
     {
         try
@@ -57,7 +58,8 @@ class Program
             timer.Stop();
             
             logger.ResetFile();
-            logger.Info($"Compiled {sourceObjects.Count} source file/s in {timer.ElapsedMilliseconds}ms");
+            logger.Info($"Done in {timer.ElapsedMilliseconds}ms");
+            logger.Info($"Output: {OutputPath}");
             
             logger.PrintTimings();
             logger.PrintDiagnostics();
@@ -96,7 +98,7 @@ class Program
         string currentFile = Path.GetFileName(sourceObject.FilePath);
         logger.SetFile(currentFile);
         
-        logger.Info($"Compiling {currentFile}");
+        logger.Debug($"Compiling {currentFile}");
         logger.Debug($"Language: {sourceObject.Language}");
         logger.Debug($"Source path: {sourceObject.FilePath}");
         
@@ -250,11 +252,11 @@ class Program
         };
 
         string outputName = options.Emit == EmitKind.Exe ? options.OutputFile! : Path.GetFileNameWithoutExtension(fileName);
-
-        string outputPath = Path.Combine(options.OutputPath, outputName + extension);
+        
+        OutputPath = Path.Combine(options.OutputPath, outputName + extension);
 
         if (extension == ".json")
-            File.WriteAllText(outputPath, JsonConvert.SerializeObject(output, Formatting.Indented,             new JsonSerializerSettings
+            File.WriteAllText(OutputPath, JsonConvert.SerializeObject(output, Formatting.Indented,             new JsonSerializerSettings
             {
                 TypeNameHandling = TypeNameHandling.Auto
             }));

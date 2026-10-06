@@ -1,6 +1,7 @@
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
+using Astra.Objects.Parser.Statement;
 using Astra.Objects.Parser.Statement.Declaration;
 using Astra.Objects.Parser.Types;
 using Astra.Objects.Parser.Types.SemanticPhase;
@@ -30,7 +31,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
     {
         foreach (ModuleNode module in mergedAst.Modules)
         {
-            ModuleSymbol moduleSymbol = new ModuleSymbol(module.Name, EnterScope());
+            ModuleSymbol moduleSymbol = new ModuleSymbol(module.Name, EnterNewScope());
             _modules.Add(moduleSymbol);
             
             CollectDeclarations(module.Declarations);
@@ -72,7 +73,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
     {
         Scope parentScope = _currentScope;
         
-        EntitySymbol entitySymbol = new EntitySymbol(entityDecl.Name, EnterScope(), entityDecl.Modifiers, entityDecl.Span);
+        EntitySymbol entitySymbol = new EntitySymbol(entityDecl.Name, EnterNewScope(), entityDecl.Modifiers, entityDecl.Span);
         
         parentScope.Declare(entitySymbol);
         
@@ -86,7 +87,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
     {
         Scope parentScope = _currentScope;
         
-        StructSymbol structSymbol = new StructSymbol(structDecl.Name, EnterScope(), structDecl.Modifiers, structDecl.Span);
+        StructSymbol structSymbol = new StructSymbol(structDecl.Name, EnterNewScope(), structDecl.Modifiers, structDecl.Span);
         
         parentScope.Declare(structSymbol);
         
@@ -100,7 +101,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
     {
         Scope parentScope = _currentScope;
         
-        InterfaceSymbol interfaceSymbol = new InterfaceSymbol(interfaceDecl.Name, EnterScope(), interfaceDecl.Modifiers, interfaceDecl.Span);
+        InterfaceSymbol interfaceSymbol = new InterfaceSymbol(interfaceDecl.Name, EnterNewScope(), interfaceDecl.Modifiers, interfaceDecl.Span);
         
         parentScope.Declare(interfaceSymbol);
         
@@ -114,7 +115,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
     {
         Scope parentScope = _currentScope;
         
-        EnumSymbol enumSymbol = new EnumSymbol(enumDecl.Name, EnterScope(), enumDecl.Modifiers, enumDecl.Span);
+        EnumSymbol enumSymbol = new EnumSymbol(enumDecl.Name, EnterNewScope(), enumDecl.Modifiers, enumDecl.Span);
         
         parentScope.Declare(enumSymbol);
         
@@ -137,7 +138,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
     {
         Scope parentScope = _currentScope;
         
-        BitsetSymbol bitsetSymbol = new BitsetSymbol(bitsetDecl.Name, EnterScope(), bitsetDecl.Modifiers, bitsetDecl.Span);
+        BitsetSymbol bitsetSymbol = new BitsetSymbol(bitsetDecl.Name, EnterNewScope(), bitsetDecl.Modifiers, bitsetDecl.Span);
         
         parentScope.Declare(bitsetSymbol);
         
@@ -159,7 +160,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
     private void CollectFunction(FunctionDeclaration functionDecl)
     {
         Scope parentScope = _currentScope;
-        Scope newScope = EnterScope();
+        Scope newScope = EnterNewScope();
         
         List<ParameterSymbol> parameters = CollectParameters(functionDecl.Parameters);
         
@@ -255,24 +256,38 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
 
     private void ResolveEntity(EntityDeclaration entityDecl)
     {
-        SymbolGroup? group = _currentScope.Lookup(entityDecl.Name);
-        
-        EntitySymbol symbol = group?.Symbols.OfType<EntitySymbol>().FirstOrDefault() 
-                              ?? throw new ResolvingException(DiagnosticSeverity.Error, "EntitySymbol not found");
+        EntitySymbol symbol = GetSymbol<EntitySymbol>(entityDecl.Name);
         
         _currentScope = symbol.Scope;
         
         ResolveDeclarations(entityDecl.Body.Statements);
+        ResolveInheritance(entityDecl);
+        ResolveParameters(entityDecl.Parameters);
         
         ExitScope();
     }
 
+    private void ResolveInheritance(EntityDeclaration entityDecl)
+    {
+        List<TypeBase> inheritance = [];
+        foreach (TypeBase type in entityDecl.Inherits)
+            inheritance.Add(ResolveType(type));
+        
+        entityDecl.Inherits = inheritance;
+    }
+
+    private void ResolveParameters(List<Parameter> parameters)
+    {
+        foreach (Parameter parameter in parameters)
+        {
+            TypeBase parameterType = ResolveType(parameter.Type);
+            parameter.Type = parameterType;
+        }
+    }
+
     private void ResolveStruct(StructDeclaration structDecl)
     {
-        SymbolGroup? group = _currentScope.Lookup(structDecl.Name);
-        
-        StructSymbol symbol = group?.Symbols.OfType<StructSymbol>().FirstOrDefault() 
-                              ?? throw new ResolvingException(DiagnosticSeverity.Error, "StructSymbol not found");
+        StructSymbol symbol = GetSymbol<StructSymbol>(structDecl.Name);
         
         _currentScope = symbol.Scope;
         
@@ -283,10 +298,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
 
     private void ResolveInterface(InterfaceDeclaration interfaceDecl)
     {
-        SymbolGroup? group = _currentScope.Lookup(interfaceDecl.Name);
-        
-        InterfaceSymbol symbol = group?.Symbols.OfType<InterfaceSymbol>().FirstOrDefault() 
-                                 ?? throw new ResolvingException(DiagnosticSeverity.Error, "InterfaceSymbol not found");
+        InterfaceSymbol symbol = GetSymbol<InterfaceSymbol>(interfaceDecl.Name);
         
         _currentScope = symbol.Scope;
         
@@ -297,34 +309,23 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
 
     private void ResolveFunction(FunctionDeclaration functionDecl)
     {
-        SymbolGroup? group = _currentScope.Lookup(functionDecl.Name);
-        
-        FunctionSymbol symbol = group?.Symbols.OfType<FunctionSymbol>().FirstOrDefault() 
-                                ?? throw new ResolvingException(DiagnosticSeverity.Error, $"FunctionSymbol {functionDecl.Name} not found");
+        FunctionSymbol symbol = GetSymbol<FunctionSymbol>(functionDecl.Name);
         
         TypeBase returnType = ResolveType(functionDecl.ReturnType);
         functionDecl.ReturnType = returnType;
         symbol.ReturnType = returnType;
-
-        foreach (Parameter parameter in functionDecl.Parameters)
-        {
-            TypeBase parameterType = ResolveType(parameter.Type);
-            parameter.Type = parameterType;
-        }
         
         _currentScope = symbol.Scope;
         
         ResolveDeclarations(functionDecl.Body.Statements);
+        ResolveParameters(functionDecl.Parameters);
         
         ExitScope();
     }
 
     private void ResolveVariable(VariableDeclaration variableDecl)
     {
-        SymbolGroup? group = _currentScope.Lookup(variableDecl.Name);
-        
-        VariableSymbol symbol = group?.Symbols.OfType<VariableSymbol>().FirstOrDefault() 
-                                ?? throw new  ResolvingException(DiagnosticSeverity.Error, "VariableSymbol not found");
+        VariableSymbol symbol = GetSymbol<VariableSymbol>(variableDecl.Name);
         
         variableDecl.Type = ResolveType(variableDecl.Type);
     }
@@ -355,16 +356,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
 
     private TypeBase ResolveNamedType(NamedType namedType)
     {
-        SymbolGroup? group = _currentScope.Lookup(namedType.Name);
-        
-        if (group == null)
-            throw new ResolvingException(DiagnosticSeverity.Error, "NamedType not found");
-
-        SymbolBase? symbol = group.Symbols.OfType<SymbolBase>().FirstOrDefault(s =>
-            s is EntitySymbol or StructSymbol or EnumSymbol or BitsetSymbol);
-        
-        if (symbol == null)
-            throw new ResolvingException(DiagnosticSeverity.Error, "Symbol not found");
+        SymbolBase symbol = GetSymbol<SymbolBase>(namedType.Name);
         
         return symbol switch
         {
@@ -382,6 +374,74 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
 
     private void AnalyzeBodies(ProgramNode program)
     {
+        foreach (ModuleNode module in program.Modules)
+        {
+            ModuleSymbol symbol = _modules.GetModule(module.Name);
+
+            _currentScope = symbol.Scope;
+
+            AnalyzeDeclarations(module.Declarations);
+        }
+    }
+
+    private void AnalyzeDeclarations(List<AstNode> nodes)
+    {
+        foreach (AstNode node in nodes)
+        {
+            try
+            {
+                switch (node)
+                {
+                    case EntityDeclaration entityDecl:
+                        AnalyzeEntity(entityDecl);
+                        break;
+                    case StructDeclaration structDecl:
+                        AnalyzeStruct(structDecl);
+                        break;
+                    case InterfaceDeclaration interfaceDecl:
+                        AnalyzeInterface();
+                        break;
+                    case FunctionDeclaration functionDecl:
+                        AnalyzeFunction(functionDecl);
+                        break;
+                    case VariableDeclaration variableDecl:
+                        AnalyzeVariable(variableDecl);
+                        break;
+                    case ExpressionStatement expressionStatement:
+                        AnalyzeExpression(expressionStatement);
+                        break;
+                }
+            }
+            catch (ResolvingException e)
+            {
+                logger.Report(e.Severity, e.Message, new SourceSpan(0, 0, 0, 0, logger.CurrentFile.Value));
+            }
+        }
+    }
+
+    private void AnalyzeEntity(EntityDeclaration entityDecl)
+    {
+        EntitySymbol symbol = GetSymbol<EntitySymbol>(entityDecl.Name);
+        
+        _currentScope = symbol.Scope;
+        
+        AnalyzeInheritance(entityDecl.Inherits);
+        AnalyzeParameters(entityDecl.Parameters);
+        AnalyzeDeclarations(entityDecl.Body.Statements);
+        
+        ExitScope();
+    }
+
+    private void AnalyzeInheritance(List<TypeBase> inherits)
+    {
+        foreach (EntityType type in inherits)
+        {
+            SymbolGroup symbol = _currentScope.Lookup(type.Symbol.Name);
+        }
+    }
+
+    private void AnalyzeParameters(List<Parameter> parameters)
+    {
         
     }
     
@@ -389,7 +449,22 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
     
     #region Helpers
     
-    private Scope EnterScope() => _currentScope = new Scope(_currentScope, logger);
+    private T GetSymbol<T>(string name)
+    {
+        SymbolGroup? group = _currentScope.Lookup(name);
+        
+        if (group == null)
+            throw new ResolvingException(DiagnosticSeverity.Error, "SymbolGroup not found");
+
+        T? symbol = group.Symbols.OfType<T>().FirstOrDefault();
+        
+        if (symbol == null)
+            throw new  ResolvingException(DiagnosticSeverity.Error, $"{typeof(T)} not found");
+        
+        return symbol;
+    }
+    
+    private Scope EnterNewScope() => _currentScope = new Scope(_currentScope, logger);
     
     private void ExitScope() => _currentScope = _currentScope.Parent ?? throw new InvalidOperationException("Cannot exit root scope");
     
