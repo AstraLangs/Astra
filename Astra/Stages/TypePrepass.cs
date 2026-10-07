@@ -13,12 +13,8 @@ public class TypePrepass(List<Token> tokens)
         {
             Token token = tokens[i];
             
-            Console.WriteLine($"{token.Type}: '{token.Value}'");
-            
             if (token.Type != TokenType.Keyword)
                 continue;
-            
-            Console.WriteLine($"Found keyword: '{token.Value}'");
             
             if (token.Value.ToString() is not ("entity" or "struct" or "interface" or "enum" or "bitset"))
                 continue;
@@ -28,14 +24,9 @@ public class TypePrepass(List<Token> tokens)
             
             Token name = tokens[i + 1];
             
-            Console.WriteLine($"Name token: {name.Type} '{name.Value}'");
 
             if (name.Type == TokenType.Identifier)
-            {
                 types.Add(name.Value.ToString());
-                Console.WriteLine($"ADDED TYPE: '{name.Value}'");
-            }
-            
         }
         
         return types;

@@ -7,7 +7,12 @@ fn start() : void {
     Player[]* newPlayer = alloc(Player);
 }
 
-entity Player : Character
+entity Player : Character, INetPlayer
 {
     int32 health = 100;
+}
+
+interface INetPlayer
+{
+
 }

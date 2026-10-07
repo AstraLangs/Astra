@@ -23,7 +23,7 @@ class Program
         }
         catch (Exception ex)
         {
-            await Console.Error.WriteLineAsync($"error: {ex.Message}");
+            await Console.Error.WriteLineAsync($"ERROR: {ex.Message}");
             Environment.Exit(1);
         }
     }
@@ -139,7 +139,8 @@ class Program
         }
         
         TypePrepass prepass = new TypePrepass(tokens);
-        knownTypes = prepass.Run();
+        using (logger.Measure("Type Prepass"))
+            knownTypes = prepass.Run();
         return tokens;
     }
 
@@ -291,7 +292,7 @@ class Program
 
         project.CompilerOptions.OutputFile = project.Name;
         compilerOptions = project.CompilerOptions;
-
+        
         foreach (string source in project.Sources)
         {
             string path = Path.Combine(Path.GetDirectoryName(arg), source);

@@ -7,4 +7,6 @@ public class EntitySymbol(string name, Scope scope, List<ModifierKind> modifiers
 {
     public Scope Scope = scope;
     public List<ModifierKind> Modifiers = modifiers;
+    public EntitySymbol? BaseEntity = null;
+    public List<InterfaceSymbol> Interfaces { get; } = [];
 }

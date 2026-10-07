@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
@@ -396,6 +397,21 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
                     case EntityDeclaration entityDecl:
                         AnalyzeEntity(entityDecl);
                         break;
+                    case StructDeclaration structDecl:
+                        AnalyzeStruct(structDecl);
+                        break;
+                    case InterfaceDeclaration interfaceDecl:
+                        AnalyzeInterface();
+                        break;
+                    case FunctionDeclaration functionDecl:
+                        AnalyzeFunction(functionDecl);
+                        break;
+                    case VariableDeclaration variableDecl:
+                        AnalyzeVariable(variableDecl);
+                        break;
+                    case ExpressionStatement expressionStatement:
+                        AnalyzeExpression(expressionStatement);
+                        break;
                 }
             }
             catch (ResolvingException e)
@@ -411,18 +427,32 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
         
         _currentScope = symbol.Scope;
         
-        AnalyzeInheritance(entityDecl.Inherits);
+        AnalyzeInheritance(entityDecl);
         AnalyzeParameters(entityDecl.Parameters);
         AnalyzeDeclarations(entityDecl.Body.Statements);
         
         ExitScope();
     }
-
-    private void AnalyzeInheritance(List<TypeBase> inherits)
+    
+    private void AnalyzeStruct(StructDeclaration structDecl)
     {
-        if (inherits.Count == 0) return;
-        Console.Write(inherits.Count + " inheritance");
-        foreach (TypeBase inherit in inherits)
+        StructSymbol symbol = GetSymbol<StructSymbol>(structDecl.Name);
+        
+        _currentScope = symbol.Scope;
+        
+        AnalyzeFields(structDecl.Fields);
+        
+        ExitScope();
+    }
+
+    private void AnalyzeInheritance(EntityDeclaration entityDecl)
+    {
+        if (entityDecl.Inherits.Count == 0) return;
+        
+        List<EntityType> baseEntities = [];
+        HashSet<InterfaceSymbol> interfaces = [];
+        
+        foreach (TypeBase inherit in entityDecl.Inherits)
         {
             if (inherit == null)
                 throw new ResolvingException(DiagnosticSeverity.Error, "Cannot inherit from null");
@@ -430,31 +460,125 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
             
             if (type != typeof(EntityType) && type != typeof(InterfaceType))
                 throw new ResolvingException(DiagnosticSeverity.Error, $"Cannot inherit from a {type.Name}");
+
+            switch (inherit)
+            {
+                case EntityType entityType:
+                    baseEntities.Add(entityType);
+                    break;
+                case InterfaceType interfaceType:
+                    if (!interfaces.Add(interfaceType.Symbol))
+                        logger.Report(DiagnosticSeverity.Error, $"Interface '{interfaceType.Symbol.Name}' is inherited more than once.", entityDecl.Span);
+                    break;
+            }
         }
+        
+        EntitySymbol symbol = GetSymbol<EntitySymbol>(entityDecl.Name);
+        switch (baseEntities.Count)
+        {
+            case > 1:
+                logger.Report(DiagnosticSeverity.Warning, $"Entity '{entityDecl.Name}' cannot inherit from multiple entities.", entityDecl.Span);
+                break;
+            case 1:
+            {
+                symbol.BaseEntity = baseEntities[0].Symbol;
+                break;
+            }
+        }
+        
+        symbol.Interfaces.AddRange(interfaces);
     }
 
     private void AnalyzeParameters(List<Parameter> parameters)
+    {
+        foreach (Parameter parameter in parameters)
+        {
+            if (parameter.Expression == null)
+                continue;
+            
+            TypeBase expectedType = ResolveType(parameter.Type);
+            TypeBase actualType = AnalyzeExpression(parameter.Expression);
+            
+            if (!AreTypesCompatible(expectedType, actualType))
+                logger.Report(DiagnosticSeverity.Error, $"Cannot assign {actualType} to parameter '{parameter.Identifier}' of type {expectedType}.", parameter.Span);
+        }
+    }
+
+    private void AnalyzeFields(List<AstNode> fields)
     {
         
     }
     
     #endregion
     
-    #region Helpers
+    #region Validation
     
-    private T GetSymbol<T>(string name)
+    private void ValidateInheritanceCycle(EntityDeclaration entityDecl)
+    {
+        HashSet<EntityType> visited = [];
+        
+        
+    }
+    
+    #endregion
+    
+    #region Helpers
+
+    private SymbolGroup GetSymbolGroup(string name)
     {
         SymbolGroup? group = _currentScope.Lookup(name);
         
         if (group == null)
             throw new ResolvingException(DiagnosticSeverity.Error, "SymbolGroup not found");
-
+        
+        return group;
+    }
+    
+    private T GetSymbol<T>(string name)
+    {
+        SymbolGroup group = GetSymbolGroup(name);
         T? symbol = group.Symbols.OfType<T>().FirstOrDefault();
         
         if (symbol == null)
             throw new  ResolvingException(DiagnosticSeverity.Error, $"{typeof(T)} not found");
         
         return symbol;
+    }
+
+    private bool AreTypesCompatible(TypeBase expectedType, TypeBase actualType)
+    {
+        if (expectedType == actualType)
+            return true;
+        
+        if (actualType is EntityType actualEntity1 && expectedType is EntityType expectedEntity)
+            return IsDerivedFrom(actualEntity1.Symbol, expectedEntity.Symbol);
+        
+        if (actualType is EntityType actualEntity2 && expectedType is InterfaceType expectedInterface)
+            return ImplementsInterface(actualEntity2.Symbol, expectedInterface.Symbol);
+        
+        return false;
+    }
+
+    private bool IsDerivedFrom(EntitySymbol symbol, EntitySymbol baseEntity)
+    {
+        EntitySymbol? current = symbol.BaseEntity;
+
+        while (current != null)
+        {
+            if (current == baseEntity)
+                return true;
+            current = current.BaseEntity;
+        }
+        
+        return false;
+    }
+
+    private bool ImplementsInterface(EntitySymbol entitySymbol, InterfaceSymbol interfaceSymbol)
+    {
+        if (entitySymbol.Interfaces.Contains(interfaceSymbol))
+            return true;
+
+        return entitySymbol.BaseEntity != null && ImplementsInterface(entitySymbol.BaseEntity, interfaceSymbol);
     }
     
     private Scope EnterNewScope() => _currentScope = new Scope(_currentScope, logger);
