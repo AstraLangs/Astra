@@ -36,24 +36,38 @@ class Program
         
         Stopwatch timer = Stopwatch.StartNew();
 
-        List<List<AstNode>> asts = [];
-        
-        List<Task> tasks = [];
-        tasks.AddRange(sourceObjects.Select(sourceObject =>
-            Task.Run(() =>
-            {
-                ParseSources(sourceObject, options, logger, out List<AstNode> ast);
-                asts.Add(ast);
-            }))
-        );
+        List<List<AstNode>> parseResult = [];
         
         try
         {
-            await Task.WhenAll(tasks);
+            List<Task<TokenizedSource>> TokenizeTasks = sourceObjects.Select(sourceObject =>
+                Task.Run(() =>
+                {
+                    List<Token> tokens = TokenizeSource(sourceObject, options, logger, out HashSet<string> knownTypes);
+                
+                    return new TokenizedSource(sourceObject, tokens, knownTypes);
+                })).ToList();
+            
+            TokenizedSource[] tokenizeResult = await Task.WhenAll(TokenizeTasks);
+
+            HashSet<string> knownTypes = [];
+            
+            foreach (TokenizedSource tokenizedSource in tokenizeResult)
+                knownTypes.UnionWith(tokenizedSource.KnownTypes);
+            
+            List<Task<List<AstNode>>> ParseTasks = tokenizeResult.Select(source =>
+                Task.Run(() =>
+                {
+                    ParseSources(source, knownTypes, options, logger, out List<AstNode> ast);
+
+                    return ast;
+                })).ToList();
+            
+            parseResult = (await Task.WhenAll(ParseTasks)).ToList();
         }
         finally
         {
-            Compile(asts, options, logger);
+            Compile(parseResult, options, logger);
             
             timer.Stop();
             
@@ -93,7 +107,7 @@ class Program
         }   
     }
 
-    private static void ParseSources(SourceObject sourceObject, CompilerOptions options, ConsoleLogger logger, out List<AstNode> ast)
+    private static List<Token> TokenizeSource(SourceObject sourceObject, CompilerOptions options, ConsoleLogger logger, out HashSet<string> knownTypes)
     {
         string currentFile = Path.GetFileName(sourceObject.FilePath);
         logger.SetFile(currentFile);
@@ -106,7 +120,7 @@ class Program
         
         logger.Debug($"Read {fileContent.Length} characters");
         
-        ast = [];
+        knownTypes = [];
         
         List<Token> tokens = [];
         Lexer lexer = new Lexer(fileContent, logger, sourceObject.Language);
@@ -121,16 +135,25 @@ class Program
         if (options.Emit == EmitKind.Tokens)
         {
             Emit(tokens, options, currentFile);
-            return;
+            return tokens;
         }
         
         TypePrepass prepass = new TypePrepass(tokens);
-        HashSet<string> knownTypes = prepass.Run();
+        knownTypes = prepass.Run();
+        return tokens;
+    }
 
-        switch (sourceObject.Language)
+    private static void ParseSources(TokenizedSource source, HashSet<string> knownTypes, CompilerOptions options, ConsoleLogger logger, out List<AstNode> ast)
+    {
+        string currentFile = Path.GetFileName(source.SourceObject.FilePath);
+        logger.SetFile(currentFile);
+        
+        ast = [];
+        
+        switch (source.SourceObject.Language)
         {
             case SourceLanguage.A:
-                ParserA parserA = new ParserA(tokens, knownTypes, logger);
+                ParserA parserA = new ParserA(source.Tokens, knownTypes, logger);
                 
                 logger.Debug("Starting parsing");
 
@@ -153,7 +176,6 @@ class Program
         
         if (options.Emit == EmitKind.AST)
             Emit(ast, options, currentFile);
-
     }
 
     private static void ParseArgs(string[] args, out List<SourceObject> sourceObjects, out CompilerOptions options)
