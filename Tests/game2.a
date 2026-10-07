@@ -5,3 +5,13 @@ import Audio;
 
 fn update() : void {
 }
+
+entity Character
+{
+    
+}
+
+struct Vector
+{
+
+}

@@ -7,7 +7,7 @@ fn start() : void {
     Player[]* newPlayer = alloc(Player);
 }
 
-entity Player
+entity Player : Character
 {
     int32 health = 100;
 }

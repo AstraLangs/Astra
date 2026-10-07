@@ -272,7 +272,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
         List<TypeBase> inheritance = [];
         foreach (TypeBase type in entityDecl.Inherits)
             inheritance.Add(ResolveType(type));
-        
+
         entityDecl.Inherits = inheritance;
     }
 
@@ -362,6 +362,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
         {
             EntitySymbol entitySymbol => new EntityType(entitySymbol),
             StructSymbol structSymbol => new StructType(structSymbol),
+            InterfaceSymbol interfaceSymbol => new InterfaceType(interfaceSymbol),
             EnumSymbol enumSymbol => new EnumType(enumSymbol),
             BitsetSymbol bitsetSymbol => new BitsetType(bitsetSymbol),
             _ => throw new ResolvingException(DiagnosticSeverity.Error, "Symbol not found")
@@ -395,21 +396,6 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
                     case EntityDeclaration entityDecl:
                         AnalyzeEntity(entityDecl);
                         break;
-                    case StructDeclaration structDecl:
-                        AnalyzeStruct(structDecl);
-                        break;
-                    case InterfaceDeclaration interfaceDecl:
-                        AnalyzeInterface();
-                        break;
-                    case FunctionDeclaration functionDecl:
-                        AnalyzeFunction(functionDecl);
-                        break;
-                    case VariableDeclaration variableDecl:
-                        AnalyzeVariable(variableDecl);
-                        break;
-                    case ExpressionStatement expressionStatement:
-                        AnalyzeExpression(expressionStatement);
-                        break;
                 }
             }
             catch (ResolvingException e)
@@ -434,9 +420,16 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger)
 
     private void AnalyzeInheritance(List<TypeBase> inherits)
     {
-        foreach (EntityType type in inherits)
+        if (inherits.Count == 0) return;
+        Console.Write(inherits.Count + " inheritance");
+        foreach (TypeBase inherit in inherits)
         {
-            SymbolGroup symbol = _currentScope.Lookup(type.Symbol.Name);
+            if (inherit == null)
+                throw new ResolvingException(DiagnosticSeverity.Error, "Cannot inherit from null");
+            Type type = inherit.GetType();
+            
+            if (type != typeof(EntityType) && type != typeof(InterfaceType))
+                throw new ResolvingException(DiagnosticSeverity.Error, $"Cannot inherit from a {type.Name}");
         }
     }
 
