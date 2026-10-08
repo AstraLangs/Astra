@@ -1,6 +1,6 @@
 namespace Astra.Objects.Enums;
 
-public enum DiagnosticSeverity
+public enum DiagnosticSeverity : byte
 {
     Info,
     Warning,

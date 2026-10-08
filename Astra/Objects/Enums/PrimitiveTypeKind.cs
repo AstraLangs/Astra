@@ -16,6 +16,8 @@ public enum PrimitiveTypeKind : byte
     UInt64,
     UInt128,
     
+    Float,
+    Float16,
     Float32,
     Float64,
     

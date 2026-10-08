@@ -234,6 +234,23 @@
                           }
                         },
                         "Modifiers": [],
+                        "BaseEntity": {
+                          "Scope": {
+                            "_symbols": {}
+                          },
+                          "Modifiers": [],
+                          "BaseEntity": null,
+                          "Name": "Character",
+                          "Kind": 2,
+                          "Span": {
+                            "StartLine": 9,
+                            "StartColumn": 1,
+                            "EndLine": 14,
+                            "EndColumn": 1,
+                            "FileName": "game2.a"
+                          },
+                          "Interfaces": []
+                        },
                         "Name": "Player",
                         "Kind": 2,
                         "Span": {
@@ -242,7 +259,24 @@
                           "EndLine": 15,
                           "EndColumn": 1,
                           "FileName": "game1.a"
-                        }
+                        },
+                        "Interfaces": [
+                          {
+                            "Scope": {
+                              "_symbols": {}
+                            },
+                            "Modifiers": [],
+                            "Name": "INetPlayer",
+                            "Kind": 3,
+                            "Span": {
+                              "StartLine": 15,
+                              "StartColumn": 1,
+                              "EndLine": 18,
+                              "EndColumn": 1,
+                              "FileName": "game1.a"
+                            }
+                          }
+                        ]
                       }
                     },
                     "ArraySize": null
@@ -365,6 +399,7 @@
                   "_symbols": {}
                 },
                 "Modifiers": [],
+                "BaseEntity": null,
                 "Name": "Character",
                 "Kind": 2,
                 "Span": {
@@ -373,7 +408,8 @@
                   "EndLine": 14,
                   "EndColumn": 1,
                   "FileName": "game2.a"
-                }
+                },
+                "Interfaces": []
               }
             },
             {

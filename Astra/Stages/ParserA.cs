@@ -626,6 +626,8 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 "uint64" => new PrimitiveType(PrimitiveTypeKind.UInt64),
                 "uint128" => new PrimitiveType(PrimitiveTypeKind.UInt128),
                 
+                "float" => new PrimitiveType(PrimitiveTypeKind.Float),
+                "float16" => new PrimitiveType(PrimitiveTypeKind.Float16),
                 "float32" => new PrimitiveType(PrimitiveTypeKind.Float32),
                 "float64" => new PrimitiveType(PrimitiveTypeKind.Float64),
                 
@@ -752,7 +754,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         Advance();
         
         SourceSpan span = new SourceSpan(token.Line, token.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
-        return new UnaryExpression(token, left, UnaryPosition.Postfix, span);
+        return new UnaryExpression(ParseUnaryOperator(token), left, UnaryPosition.Postfix, span);
     }
     
     private ExpressionBase ParseMember(ExpressionBase left, Token token)
@@ -827,7 +829,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 break;
             case TokenType.Operator:
                 if (token.Value is "-" or "!" or "++" or "--" or "&" or "*")
-                    return new UnaryExpression(token, ParseExpression(100), UnaryPosition.Prefix, span);
+                    return new UnaryExpression(ParseUnaryOperator(token), ParseExpression(100), UnaryPosition.Prefix, span);
                 break;
             case TokenType.Punctuation:
                 if (token.Value.ToString() == "(")
@@ -915,9 +917,60 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         SourceSpan span = new SourceSpan(op.Line, op.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
 
         if (IsAssignmentOperator(op))
-            return new AssignmentExpression(left, right, op.Value.ToString(), span);
+            return new AssignmentExpression(left, right, ParseBinaryOperator(op), span);
 
-        return new BinaryExpression(op, left, right, span);
+        return new BinaryExpression(ParseBinaryOperator(op), left, right, span);
+    }
+    
+    private BinaryOperator ParseBinaryOperator(Token token)
+    {
+        return token.Value.ToString() switch
+        {
+            "+" => BinaryOperator.Add,
+            "-" => BinaryOperator.Subtract,
+            "*" => BinaryOperator.Multiply,
+            "/" => BinaryOperator.Divide,
+            "%" => BinaryOperator.Modulo,
+
+            "=" => BinaryOperator.Assign,
+            "+=" => BinaryOperator.AddAssign,
+            "-=" => BinaryOperator.SubtractAssign,
+            "*=" => BinaryOperator.MultiplyAssign,
+            "/=" => BinaryOperator.DivideAssign,
+
+            "==" => BinaryOperator.Equal,
+            "!=" => BinaryOperator.NotEqual,
+            "<" => BinaryOperator.Less,
+            ">" => BinaryOperator.Greater,
+            "<=" => BinaryOperator.LessOrEqual,
+            ">=" => BinaryOperator.GreaterOrEqual,
+
+            "|" => BinaryOperator.BitwiseOr,
+            "^" => BinaryOperator.BitwiseXor,
+            "&" => BinaryOperator.BitwiseAnd,
+            "<<" => BinaryOperator.ShiftLeft,
+            ">>" => BinaryOperator.ShiftRight,
+
+            "&&" => BinaryOperator.LogicalAnd,
+            "||" => BinaryOperator.LogicalOr,
+            
+            _ => throw new InvalidOperationException($"Token '{token.Value}' is not a binary operator.")
+        };
+    }
+
+    private UnaryOperator ParseUnaryOperator(Token token)
+    {
+        return token.Value switch
+        {
+            "-" => UnaryOperator.Negate,
+            "!" => UnaryOperator.Not,
+            "++" => UnaryOperator.Increment,
+            "--" => UnaryOperator.Decrement,
+            "&" => UnaryOperator.AddressOf,
+            "*" => UnaryOperator.Dereference,
+            
+            _ => throw new InvalidOperationException($"Token '{token.Value}' is not an unary operator.")
+        };
     }
     
     #endregion

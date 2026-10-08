@@ -7,6 +7,7 @@ public class Target
 {
     public OperatingSystem OS;
     public Architecture Arch;
+    public int IntSize;
 
     public Target(string target)
     {
@@ -30,6 +31,15 @@ public class Target
             "arm32" => Architecture.Arm32,
             "arm64" => Architecture.Arm64,
             _ => throw new ArgumentException($"Unknown architecture '{parts[1]}'.")
+        };
+
+        IntSize = Arch switch
+        {
+            Architecture.x86 => 32,
+            Architecture.x86_64 => 64,
+            Architecture.Arm32 => 32,
+            Architecture.Arm64 => 64,
+            _ => throw new ArgumentException($"Unknown architecture '{parts[1]}'."),
         };
     }
     

@@ -54,7 +54,7 @@ public class ConsoleLogger (bool verbose)
         foreach (var diagnostic in diagnostics)
         {
             Console.WriteLine(
-                $"{diagnostic.File}:" +
+                $"{diagnostic.Span.FileName}:" +
                 $"{diagnostic.Span.StartLine}:" +
                 $"{diagnostic.Span.StartColumn}: " +
                 $"[{diagnostic.Severity.ToString().ToLower()}] " +
