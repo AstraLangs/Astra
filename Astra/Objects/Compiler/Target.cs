@@ -7,7 +7,7 @@ public class Target
 {
     public OperatingSystem OS;
     public Architecture Arch;
-    public int IntSize;
+    public int IntWidth;
 
     public Target(string target)
     {
@@ -24,6 +24,7 @@ public class Target
             "embedded" => OperatingSystem.Embedded,
             _ => throw new ArgumentException($"Unknown operating system '{parts[0]}'.")
         };
+        
         Arch = parts[1] switch
         {
             "x86"   => Architecture.x86,
@@ -33,7 +34,7 @@ public class Target
             _ => throw new ArgumentException($"Unknown architecture '{parts[1]}'.")
         };
 
-        IntSize = Arch switch
+        IntWidth = Arch switch
         {
             Architecture.x86 => 32,
             Architecture.x86_64 => 64,

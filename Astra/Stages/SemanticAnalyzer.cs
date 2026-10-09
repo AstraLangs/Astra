@@ -19,7 +19,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     private Scope _currentScope;
     private FunctionSymbol _currentFunction;
 
-    private int _intSize = options.Target.IntSize;
+    private int _intWidth = options.Target.IntWidth;
 
     public ProgramNode Analyze()
     {
@@ -354,9 +354,34 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                     genericType.TypeArguments[i] = ResolveType(genericType.TypeArguments[i]);
                 
                 return genericType;
+            case PrimitiveType primitiveType:
+                return ResolveSizedType(primitiveType);
             default:
                 return type;
         }
+    }
+
+    private TypeBase ResolveSizedType(PrimitiveType primitiveType)
+    {
+        switch (_intWidth)
+        {
+            case 32:
+                return primitiveType.TypeKind switch
+                {
+                    PrimitiveTypeKind.Int => new PrimitiveType(PrimitiveTypeKind.Int32),
+                    PrimitiveTypeKind.UInt => new PrimitiveType(PrimitiveTypeKind.UInt32),
+                    PrimitiveTypeKind.Float32 => new PrimitiveType(PrimitiveTypeKind.Float32),
+                };
+            case 64:
+                return primitiveType.TypeKind switch
+                {
+                    PrimitiveTypeKind.Int => new PrimitiveType(PrimitiveTypeKind.Int64),
+                    PrimitiveTypeKind.UInt => new PrimitiveType(PrimitiveTypeKind.UInt64),
+                    PrimitiveTypeKind.Float32 => new PrimitiveType(PrimitiveTypeKind.Float64),
+                };
+        }
+        
+        return primitiveType;
     }
 
     private TypeBase ResolveNamedType(NamedType namedType)
@@ -517,8 +542,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         return literal.Kind switch
         {
-            LiteralKind.Integer => new PrimitiveType(PrimitiveTypeKind.Int),
-            LiteralKind.Float => new PrimitiveType(PrimitiveTypeKind.Float),
+            LiteralKind.Integer => ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Int)),
+            LiteralKind.Float => ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Float)),
             LiteralKind.String => new PrimitiveType(PrimitiveTypeKind.String),
             LiteralKind.Character => new PrimitiveType(PrimitiveTypeKind.Character),
             LiteralKind.Boolean => new PrimitiveType(PrimitiveTypeKind.Boolean),
@@ -701,7 +726,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     
     #endregion
     
-    #region Helpers
+    #region Promotion
 
     private TypeBase PromoteNumericTypes(TypeBase leftType,  TypeBase rightType, ExpressionBase expression)
     {
@@ -718,50 +743,88 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private PrimitiveTypeKind PromoteNumericKinds(PrimitiveTypeKind leftKind, PrimitiveTypeKind rightKind)
     {
+        if (leftKind == rightKind)
+            return leftKind;
+
+        if (IsFloatingType(leftKind) && IsFloatingType(rightKind))
+            return PromoteFloatingKinds(leftKind, rightKind);
+        if (IsFloatingType(leftKind) || IsFloatingType(rightKind))
+            return PromoteIntToFloat(leftKind, rightKind);
+            
+        return PromoteIntegerKinds(leftKind, rightKind);
+    }
+
+    private PrimitiveTypeKind PromoteFloatingKinds(PrimitiveTypeKind left, PrimitiveTypeKind right)
+    {
         
     }
 
-    private bool IsNumericType(TypeBase typeBase) => IsIntegerType(typeBase) || IsFloatingType(typeBase);
-    
-    private bool IsIntegerType(TypeBase type)
+    private PrimitiveTypeKind PromoteIntToFloat(PrimitiveTypeKind left, PrimitiveTypeKind right)
     {
-        return type is PrimitiveType
+        
+    }
+
+    private PrimitiveTypeKind PromoteIntegerKinds(PrimitiveTypeKind left, PrimitiveTypeKind right)
+    {
+        
+    }
+    
+    #endregion
+
+    #region Helpers
+    
+    private int GetWidth(PrimitiveTypeKind type)
+    {
+        return type switch
         {
-            TypeKind:
+            PrimitiveTypeKind.Int or PrimitiveTypeKind.UInt or PrimitiveTypeKind.Float => _intWidth,
+            PrimitiveTypeKind.Int8 or PrimitiveTypeKind.UInt8  => 8,
+            PrimitiveTypeKind.Int16 or PrimitiveTypeKind.UInt16 or PrimitiveTypeKind.Float16 => 16,
+            PrimitiveTypeKind.Int32 or PrimitiveTypeKind.UInt32 or PrimitiveTypeKind.Float32 => 32,
+            PrimitiveTypeKind.Int64 or PrimitiveTypeKind.UInt64 or PrimitiveTypeKind.Float64 => 64,
+            PrimitiveTypeKind.Int128 or PrimitiveTypeKind.UInt128 => 128
+        };
+    }
+
+    private bool IsNumericType(TypeBase typeBase)
+    {
+        PrimitiveTypeKind kind = GetPrimitiveKind(typeBase);
+        
+        return IsSignedIntegerType(kind) || IsUnsignedIntegerType(kind) || IsFloatingType(kind);
+    }
+
+    private bool IsSignedIntegerType(PrimitiveTypeKind kind)
+    {
+        return kind is 
             PrimitiveTypeKind.Int or
             PrimitiveTypeKind.Int8 or
             PrimitiveTypeKind.Int16 or
             PrimitiveTypeKind.Int32 or
             PrimitiveTypeKind.Int64 or
-            PrimitiveTypeKind.Int128 or
+            PrimitiveTypeKind.Int128;
+    }
+
+    private bool IsUnsignedIntegerType(PrimitiveTypeKind kind)
+    {
+        return kind is 
             PrimitiveTypeKind.UInt or
             PrimitiveTypeKind.UInt8 or
             PrimitiveTypeKind.UInt16 or
             PrimitiveTypeKind.UInt32 or
             PrimitiveTypeKind.UInt64 or
-            PrimitiveTypeKind.UInt128
-        };
+            PrimitiveTypeKind.UInt128;
     }
 
-    private bool IsFloatingType(TypeBase type)
+    private bool IsFloatingType(PrimitiveTypeKind kind)
     {
-        return type is PrimitiveType
-        {
-            TypeKind:
+        return kind is
             PrimitiveTypeKind.Float or
             PrimitiveTypeKind.Float16 or
             PrimitiveTypeKind.Float32 or
-            PrimitiveTypeKind.Float64
-        };
+            PrimitiveTypeKind.Float64;
     }
 
-    private bool IsBoolean(TypeBase type)
-    {
-        return type is PrimitiveType
-        {
-            TypeKind: PrimitiveTypeKind.Boolean
-        };
-    }
+    private bool IsBoolean(PrimitiveTypeKind kind) => kind == PrimitiveTypeKind.Boolean;
 
     private string TypeToText(TypeBase type)
     {
