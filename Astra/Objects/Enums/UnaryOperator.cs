@@ -4,6 +4,7 @@ public enum UnaryOperator : byte
 {
     Negate,
     Not,
+    BitwiseNot,
     Increment,
     Decrement,
     AddressOf,

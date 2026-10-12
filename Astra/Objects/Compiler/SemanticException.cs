@@ -3,7 +3,7 @@ using Astra.Objects.Parser;
 
 namespace Astra.Objects.Compiler;
 
-public class ResolvingException(DiagnosticSeverity severity, string message, SourceSpan span = null) : Exception(message)
+public class SemanticException(DiagnosticSeverity severity, string message, SourceSpan span = null) : Exception(message)
 {
     public DiagnosticSeverity Severity = severity;
     public SourceSpan Span = span;
