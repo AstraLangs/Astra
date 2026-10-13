@@ -18,11 +18,13 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private Scope _currentScope;
     private FunctionSymbol _currentFunction;
-
-    private int _intWidth = options.Target.IntWidth;
-
+    
+    private TypeSystem _typeSystem;
+    
     public ProgramNode Analyze()
     {
+        _typeSystem = new TypeSystem(options);
+        
         Collect(mergedAst);
         ResolveTypes(mergedAst);
         AnalyzeBodies(mergedAst);
@@ -30,7 +32,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         return mergedAst;
     }
 
-    #region Collection
+    #region Declaration Collection
 
     private void Collect(ProgramNode mergedAst)
     {
@@ -213,7 +215,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     
     #endregion
     
-    #region Resolving
+    #region Type Resolution
 
     private void ResolveTypes(ProgramNode program)
     {
@@ -355,35 +357,10 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 
                 return genericType;
             case PrimitiveType primitiveType:
-                return ResolveSizedType(primitiveType);
+                return _typeSystem.ResolveSizedType(primitiveType);
             default:
                 return type;
         }
-    }
-
-    private TypeBase ResolveSizedType(PrimitiveType primitiveType)
-    {
-        switch (_intWidth)
-        {
-            case 32:
-                return primitiveType.TypeKind switch
-                {
-                    PrimitiveTypeKind.Int => new PrimitiveType(PrimitiveTypeKind.Int32),
-                    PrimitiveTypeKind.UInt => new PrimitiveType(PrimitiveTypeKind.UInt32),
-                    PrimitiveTypeKind.Float => new PrimitiveType(PrimitiveTypeKind.Float32),
-                    _ => primitiveType
-                };
-            case 64:
-                return primitiveType.TypeKind switch
-                {
-                    PrimitiveTypeKind.Int => new PrimitiveType(PrimitiveTypeKind.Int64),
-                    PrimitiveTypeKind.UInt => new PrimitiveType(PrimitiveTypeKind.UInt64),
-                    PrimitiveTypeKind.Float => new PrimitiveType(PrimitiveTypeKind.Float64),
-                    _ => primitiveType
-                };
-        }
-        
-        return primitiveType;
     }
 
     private TypeBase ResolveNamedType(NamedType namedType)
@@ -403,7 +380,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     
     #endregion
     
-    #region Analysis
+    #region Body Analysis
 
     private void AnalyzeBodies(ProgramNode program)
     {
@@ -529,6 +506,115 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             }
         }
     }
+
+    private void AnalyzeReturnStatement(ReturnStatement returnStatement)
+    {
+        FunctionSymbol function = _currentFunction;
+
+        if (returnStatement.Expression == null && !TypeSystem.IsVoid(function.ReturnType))
+        {
+            logger.Report(DiagnosticSeverity.Error, $"Function {function.Name} must return a value.", returnStatement.Span);
+            return;
+        }
+
+        if (returnStatement.Expression != null && TypeSystem.IsVoid(function.ReturnType))
+        {
+            logger.Report(DiagnosticSeverity.Error, $"Void function {function.Name} cannot return a value.", returnStatement.Span);
+            return;
+        }
+        
+        if (returnStatement.Expression == null)
+            return;
+
+        TypeBase expectedType = ResolveType(function.ReturnType);
+        TypeBase actualType = AnalyzeExpression(returnStatement.Expression, returnStatement.Span);
+        
+        if (!TypeSystem.AreTypesCompatible(expectedType, actualType))
+            logger.Report(DiagnosticSeverity.Error, $"Cannot return {TypeSystem.GetTypeName(actualType)} from a function returning {TypeSystem.GetTypeName(expectedType)}.", returnStatement.Span);
+    }
+
+    private void AnalyzeInheritance(EntityDeclaration entityDecl)
+    {
+        if (entityDecl.Inherits.Count == 0) return;
+        
+        List<EntityType> baseEntities = [];
+        HashSet<InterfaceSymbol> interfaces = [];
+        
+        foreach (TypeBase inherit in entityDecl.Inherits)
+        {
+            if (inherit == null)
+                throw new SemanticException(DiagnosticSeverity.Error, "Cannot inherit from null", entityDecl.Span);
+            Type type = inherit.GetType();
+            
+            if (type != typeof(EntityType) && type != typeof(InterfaceType))
+                throw new SemanticException(DiagnosticSeverity.Error, $"Cannot inherit from a {type.Name}", entityDecl.Span);
+
+            switch (inherit)
+            {
+                case EntityType entityType:
+                    baseEntities.Add(entityType);
+                    break;
+                case InterfaceType interfaceType:
+                    if (!interfaces.Add(interfaceType.Symbol))
+                        logger.Report(DiagnosticSeverity.Error, $"Interface '{interfaceType.Symbol.Name}' is inherited more than once.", entityDecl.Span);
+                    break;
+            }
+        }
+        
+        EntitySymbol symbol = GetSymbol<EntitySymbol>(entityDecl.Name);
+        switch (baseEntities.Count)
+        {
+            case > 1:
+                logger.Report(DiagnosticSeverity.Warning, $"Entity '{entityDecl.Name}' cannot inherit from multiple entities.", entityDecl.Span);
+                break;
+            case 1:
+            {
+                symbol.BaseEntity = baseEntities[0].Symbol;
+                break;
+            }
+        }
+        
+        symbol.Interfaces.AddRange(interfaces);
+    }
+
+    private void AnalyzeParameters(List<Parameter> parameters)
+    {
+        foreach (Parameter parameter in parameters)
+        {
+            if (parameter.Expression == null)
+                continue;
+            
+            TypeBase expectedType = ResolveType(parameter.Type);
+            TypeBase actualType = AnalyzeExpression(parameter.Expression);
+            
+            if (!TypeSystem.AreTypesCompatible(expectedType, actualType))
+                logger.Report(DiagnosticSeverity.Error, $"Cannot assign {TypeSystem.GetTypeName(actualType)} to parameter '{parameter.Identifier}' of type {TypeSystem.GetTypeName(expectedType)}.", parameter.Span);
+        }
+    }
+
+    private void AnalyzeFields(List<AstNode> fields, bool isInterface = false)
+    {
+        foreach (AstNode field in fields)
+        {
+            if (field is VariableDeclaration variableDecl)
+            {
+                if (variableDecl.Expression == null)
+                    continue;
+            
+                TypeBase expectedType = ResolveType(variableDecl.Type);
+                TypeBase actualType = AnalyzeExpression(variableDecl.Expression);
+            
+                if (!TypeSystem.AreTypesCompatible(expectedType, actualType))
+                    logger.Report(DiagnosticSeverity.Error, $"Cannot assign {TypeSystem.GetTypeName(actualType)} to parameter '{variableDecl.Name}' of type {TypeSystem.GetTypeName(expectedType)}.", variableDecl.Span);
+            }
+            else if (field is not FunctionDeclaration || !isInterface)
+                logger.Report(DiagnosticSeverity.Error, $"Struct cannot contain a {field.GetType().Name}", field.Span);
+        }
+    }
+    
+    #endregion
+    
+    #region Expression Analysis
     
     private TypeBase AnalyzeExpression(ExpressionBase expression, SourceSpan span = null)
     {
@@ -632,13 +718,13 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeArithmetic(TypeBase leftType, TypeBase rightType, BinaryExpression expression)
     {
-        if (!IsNumericType(leftType) || !IsNumericType(rightType))
+        if (!TypeSystem.IsNumericType(leftType) || !TypeSystem.IsNumericType(rightType))
             throw new SemanticException(DiagnosticSeverity.Error, "Arithmetic requires numeric operands.",  expression.Span);
         
-        if (!AreTypesCompatible(leftType, rightType))
+        if (!TypeSystem.AreTypesCompatible(leftType, rightType))
             throw new SemanticException(DiagnosticSeverity.Error, "Incompatible numeric types.",  expression.Span);
         
-        return PromoteNumericTypes(leftType, rightType, expression);
+        return _typeSystem.PromoteNumericTypes(leftType, rightType, expression);
     }
 
     private TypeBase AnalyzeComparison(TypeBase leftType, TypeBase rightType, BinaryExpression expression)
@@ -664,35 +750,35 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private void AnalyzeEquality(TypeBase leftType, TypeBase rightType, ExpressionBase expression)
     {
-        if (!AreTypesCompatible(leftType, rightType))
-            throw new SemanticException(DiagnosticSeverity.Error, $"Types {GetTypeName(leftType)} and {GetTypeName(rightType)} are not compatible.", expression.Span);
+        if (!TypeSystem.AreTypesCompatible(leftType, rightType))
+            throw new SemanticException(DiagnosticSeverity.Error, $"Types {TypeSystem.GetTypeName(leftType)} and {TypeSystem.GetTypeName(rightType)} are not compatible.", expression.Span);
     }
 
     private void AnalyzeOrdering(TypeBase leftType, TypeBase rightType, ExpressionBase expression)
     {
-        if (!IsNumericType(leftType) || !IsNumericType(rightType))
+        if (!TypeSystem.IsNumericType(leftType) || !TypeSystem.IsNumericType(rightType))
             throw new SemanticException(DiagnosticSeverity.Error, "Ordering requires numeric operands.", expression.Span);
         
-        PromoteNumericTypes(leftType, rightType, expression);
+        _typeSystem.PromoteNumericTypes(leftType, rightType, expression);
     }
 
     private TypeBase AnalyzeBitwise(TypeBase leftType, TypeBase rightType, BinaryExpression expression)
     {
-        if (!IsIntegerType(GetPrimitiveKind(leftType)) || !IsIntegerType(GetPrimitiveKind(rightType)))
+        if (!TypeSystem.IsIntegerType(leftType) || !TypeSystem.IsIntegerType(rightType))
             throw new SemanticException(DiagnosticSeverity.Error, "Bitwise operators require integer operands.", expression.Span);
-        return PromoteNumericTypes(leftType, rightType, expression);
+        return _typeSystem.PromoteNumericTypes(leftType, rightType, expression);
     }
 
     private TypeBase AnalyzeShift(TypeBase leftType, TypeBase rightType, BinaryExpression expression)
     {
-        if (!IsIntegerType(GetPrimitiveKind(leftType)) || !IsIntegerType(GetPrimitiveKind(rightType)))
+        if (!TypeSystem.IsIntegerType(leftType) || !TypeSystem.IsIntegerType(rightType))
             throw new SemanticException(DiagnosticSeverity.Error, "Bitwise operators require integer operands.", expression.Span);
         return leftType;
     }
 
     private TypeBase AnalyzeLogical(TypeBase leftType, TypeBase rightType, BinaryExpression expression)
     {
-        if (!IsBoolean(GetPrimitiveKind(leftType)) ||  !IsBoolean(GetPrimitiveKind(rightType)))
+        if (!TypeSystem.IsBoolean(leftType) ||  !TypeSystem.IsBoolean(rightType))
             throw new SemanticException(DiagnosticSeverity.Error, $"Logical operation requires boolean operands.", expression.Span);
         
         return new PrimitiveType(PrimitiveTypeKind.Boolean);
@@ -700,7 +786,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeNegate(TypeBase operand, UnaryExpression expression)
     {
-        if (IsIntegerType(GetPrimitiveKind(operand)))
+        if (TypeSystem.IsIntegerType(operand))
             return operand;
         
         throw new SemanticException(DiagnosticSeverity.Error, $"{expression.Operator} requires numeric operands.", expression.Span);
@@ -708,7 +794,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeNot(TypeBase operand, UnaryExpression expression)
     {
-        if (IsBoolean(GetPrimitiveKind(operand)))
+        if (TypeSystem.IsBoolean(operand))
             return operand;
         
         throw new SemanticException(DiagnosticSeverity.Error,  $"{expression.Operator} requires boolean operands.", expression.Span);
@@ -716,8 +802,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeBitwiseNot(TypeBase operand, UnaryExpression expression)
     {
-        PrimitiveTypeKind operandKind = GetPrimitiveKind(operand);
-        if (IsIntegerType(operandKind) || IsBitsetType(operand))
+        if (TypeSystem.IsIntegerType(operand) || TypeSystem.IsBitsetType(operand))
             return operand;
             
         throw new SemanticException(DiagnosticSeverity.Error, $"{expression.Operator} requires integer or bitset operand.", expression.Span);
@@ -742,111 +827,6 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         
     }
-
-    private void AnalyzeReturnStatement(ReturnStatement returnStatement)
-    {
-        FunctionSymbol function = _currentFunction;
-
-        if (returnStatement.Expression == null && !IsVoid(function.ReturnType))
-        {
-            logger.Report(DiagnosticSeverity.Error, $"Function {function.Name} must return a value.", returnStatement.Span);
-            return;
-        }
-
-        if (returnStatement.Expression != null && IsVoid(function.ReturnType))
-        {
-            logger.Report(DiagnosticSeverity.Error, $"Void function {function.Name} cannot return a value.", returnStatement.Span);
-            return;
-        }
-        
-        if (returnStatement.Expression == null)
-            return;
-
-        TypeBase expectedType = ResolveType(function.ReturnType);
-        TypeBase actualType = AnalyzeExpression(returnStatement.Expression, returnStatement.Span);
-        
-        if (!AreTypesCompatible(expectedType, actualType))
-            logger.Report(DiagnosticSeverity.Error, $"Cannot return {GetTypeName(actualType)} from a function returning {GetTypeName(expectedType)}.", returnStatement.Span);
-    }
-
-    private void AnalyzeInheritance(EntityDeclaration entityDecl)
-    {
-        if (entityDecl.Inherits.Count == 0) return;
-        
-        List<EntityType> baseEntities = [];
-        HashSet<InterfaceSymbol> interfaces = [];
-        
-        foreach (TypeBase inherit in entityDecl.Inherits)
-        {
-            if (inherit == null)
-                throw new SemanticException(DiagnosticSeverity.Error, "Cannot inherit from null", entityDecl.Span);
-            Type type = inherit.GetType();
-            
-            if (type != typeof(EntityType) && type != typeof(InterfaceType))
-                throw new SemanticException(DiagnosticSeverity.Error, $"Cannot inherit from a {type.Name}", entityDecl.Span);
-
-            switch (inherit)
-            {
-                case EntityType entityType:
-                    baseEntities.Add(entityType);
-                    break;
-                case InterfaceType interfaceType:
-                    if (!interfaces.Add(interfaceType.Symbol))
-                        logger.Report(DiagnosticSeverity.Error, $"Interface '{interfaceType.Symbol.Name}' is inherited more than once.", entityDecl.Span);
-                    break;
-            }
-        }
-        
-        EntitySymbol symbol = GetSymbol<EntitySymbol>(entityDecl.Name);
-        switch (baseEntities.Count)
-        {
-            case > 1:
-                logger.Report(DiagnosticSeverity.Warning, $"Entity '{entityDecl.Name}' cannot inherit from multiple entities.", entityDecl.Span);
-                break;
-            case 1:
-            {
-                symbol.BaseEntity = baseEntities[0].Symbol;
-                break;
-            }
-        }
-        
-        symbol.Interfaces.AddRange(interfaces);
-    }
-
-    private void AnalyzeParameters(List<Parameter> parameters)
-    {
-        foreach (Parameter parameter in parameters)
-        {
-            if (parameter.Expression == null)
-                continue;
-            
-            TypeBase expectedType = ResolveType(parameter.Type);
-            TypeBase actualType = AnalyzeExpression(parameter.Expression);
-            
-            if (!AreTypesCompatible(expectedType, actualType))
-                logger.Report(DiagnosticSeverity.Error, $"Cannot assign {GetTypeName(actualType)} to parameter '{parameter.Identifier}' of type {GetTypeName(expectedType)}.", parameter.Span);
-        }
-    }
-
-    private void AnalyzeFields(List<AstNode> fields, bool isInterface = false)
-    {
-        foreach (AstNode field in fields)
-        {
-            if (field is VariableDeclaration variableDecl)
-            {
-                if (variableDecl.Expression == null)
-                    continue;
-            
-                TypeBase expectedType = ResolveType(variableDecl.Type);
-                TypeBase actualType = AnalyzeExpression(variableDecl.Expression);
-            
-                if (!AreTypesCompatible(expectedType, actualType))
-                    logger.Report(DiagnosticSeverity.Error, $"Cannot assign {GetTypeName(actualType)} to parameter '{variableDecl.Name}' of type {GetTypeName(expectedType)}.", variableDecl.Span);
-            }
-            else if (field is not FunctionDeclaration || !isInterface)
-                logger.Report(DiagnosticSeverity.Error, $"Struct cannot contain a {field.GetType().Name}", field.Span);
-        }
-    }
     
     #endregion
     
@@ -860,165 +840,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     }
     
     #endregion
-    
-    #region Promotion
-
-    private TypeBase PromoteNumericTypes(TypeBase leftType,  TypeBase rightType, ExpressionBase expression)
-    {
-        if (!IsNumericType(leftType) || !IsNumericType(rightType))
-            throw new SemanticException(DiagnosticSeverity.Error, "Types are not numeric.", expression.Span);
-
-        PrimitiveTypeKind promoted = PromoteNumericKinds(GetPrimitiveKind(leftType), GetPrimitiveKind(rightType));
-
-        return new PrimitiveType(promoted);
-    }
-
-    private PrimitiveTypeKind PromoteNumericKinds(PrimitiveTypeKind leftKind, PrimitiveTypeKind rightKind)
-    {
-        if (leftKind == rightKind)
-            return leftKind;
-
-        if (IsFloatingType(leftKind) && IsFloatingType(rightKind))
-            return PromoteFloatingKinds(leftKind, rightKind);
-        if (IsFloatingType(leftKind) || IsFloatingType(rightKind))
-            return PromoteMixedKinds(leftKind, rightKind);
-            
-        return PromoteIntegerKinds(leftKind, rightKind);
-    }
-
-    private PrimitiveTypeKind PromoteFloatingKinds(PrimitiveTypeKind left, PrimitiveTypeKind right) => GetWidth(left) >= GetWidth(right) ? left : right;
-
-    private PrimitiveTypeKind PromoteMixedKinds(PrimitiveTypeKind left, PrimitiveTypeKind right)
-    {
-        PrimitiveTypeKind integer = IsFloatingType(left) ? right : left;
-        PrimitiveTypeKind floating = IsFloatingType(left) ? left : right;
-            
-        int intBits = GetWidth(integer);
-
-        if (IsSignedIntegerType(integer))
-            intBits--;
-        
-        if (intBits <= GetWidth(floating))
-            return floating;
-        
-        if (floating == PrimitiveTypeKind.Float16)
-            return PrimitiveTypeKind.Float32;
-        
-        if (floating == PrimitiveTypeKind.Float32)
-            return PrimitiveTypeKind.Float64;
-        
-        return floating;
-    }
-
-    private PrimitiveTypeKind PromoteIntegerKinds(PrimitiveTypeKind left, PrimitiveTypeKind right) => GetWidth(left) >= GetWidth(right) ? left : right;
-    
-    #endregion
 
     #region Helpers
-    
-    private int GetWidth(PrimitiveTypeKind type)
-    {
-        return type switch
-        {
-            PrimitiveTypeKind.Int or PrimitiveTypeKind.UInt or PrimitiveTypeKind.Float => _intWidth,
-            PrimitiveTypeKind.Int8 or PrimitiveTypeKind.UInt8  => 8,
-            PrimitiveTypeKind.Int16 or PrimitiveTypeKind.UInt16 or PrimitiveTypeKind.Float16 => 16,
-            PrimitiveTypeKind.Int32 or PrimitiveTypeKind.UInt32 or PrimitiveTypeKind.Float32 => 32,
-            PrimitiveTypeKind.Int64 or PrimitiveTypeKind.UInt64 or PrimitiveTypeKind.Float64 => 64,
-            PrimitiveTypeKind.Int128 or PrimitiveTypeKind.UInt128 => 128
-        };
-    }
-
-    private bool IsNumericType(TypeBase typeBase)
-    {
-        PrimitiveTypeKind kind = GetPrimitiveKind(typeBase);
-        
-        return IsIntegerType(kind) || IsFloatingType(kind);
-    }
-
-    private bool IsIntegerType(PrimitiveTypeKind kind) => IsSignedIntegerType(kind) || IsUnsignedIntegerType(kind);
-
-    private bool IsSignedIntegerType(PrimitiveTypeKind kind)
-    {
-        return kind is 
-            PrimitiveTypeKind.Int or
-            PrimitiveTypeKind.Int8 or
-            PrimitiveTypeKind.Int16 or
-            PrimitiveTypeKind.Int32 or
-            PrimitiveTypeKind.Int64 or
-            PrimitiveTypeKind.Int128;
-    }
-
-    private bool IsUnsignedIntegerType(PrimitiveTypeKind kind)
-    {
-        return kind is 
-            PrimitiveTypeKind.UInt or
-            PrimitiveTypeKind.UInt8 or
-            PrimitiveTypeKind.UInt16 or
-            PrimitiveTypeKind.UInt32 or
-            PrimitiveTypeKind.UInt64 or
-            PrimitiveTypeKind.UInt128;
-    }
-
-    private bool IsFloatingType(PrimitiveTypeKind kind)
-    {
-        return kind is
-            PrimitiveTypeKind.Float or
-            PrimitiveTypeKind.Float16 or
-            PrimitiveTypeKind.Float32 or
-            PrimitiveTypeKind.Float64;
-    }
-
-    private bool IsBitsetType(TypeBase typeBase) => typeBase is BitsetType;
-
-    private bool IsBoolean(PrimitiveTypeKind kind) => kind == PrimitiveTypeKind.Boolean;
-
-    private string GetTypeName(TypeBase type)
-    {
-        switch (type)
-        {
-            case PrimitiveType primitiveType:
-                return primitiveType.TypeKind.ToString().ToLower();
-            case NamedType namedType:
-                return namedType.Name;
-            case EntityType entityType:
-                return entityType.Symbol.Name;
-            case StructType structType:
-                return structType.Symbol.Name;
-            case InterfaceType interfaceType:
-                return interfaceType.Symbol.Name;
-            case EnumType enumType:
-                return enumType.Symbol.Name;
-            case BitsetType bitsetType:
-                return bitsetType.Symbol.Name;
-            case ArrayType arrayType:
-                return $"Array({GetTypeName(arrayType.BaseType)})";
-            case PointerType pointerType:
-                return $"Array({GetTypeName(pointerType.BaseType)})";
-            default:
-                return "null";
-        }
-    }
-    
-    private bool IsVoid(TypeBase type) => IsPrimitiveKind(type, out PrimitiveTypeKind primitiveType) && primitiveType == PrimitiveTypeKind.Void;
-
-    private PrimitiveTypeKind GetPrimitiveKind(TypeBase type)
-    {
-        IsPrimitiveKind(type, out PrimitiveTypeKind primitiveType);
-        return primitiveType;
-    }
-
-    private bool IsPrimitiveKind(TypeBase type, out PrimitiveTypeKind kind)
-    {
-        if (type is PrimitiveType primitiveType)
-        {
-            kind = primitiveType.TypeKind;
-            return true;
-        }
-        
-        kind = PrimitiveTypeKind.Undefined;
-        return false;
-    }
 
     private SymbolGroup GetSymbolGroup(string name)
     {
@@ -1039,49 +862,6 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             throw new  SemanticException(DiagnosticSeverity.Error, $"{typeof(T).Name} {name} not found");
         
         return symbol;
-    }
-
-    private bool AreTypesCompatible(TypeBase expectedType, TypeBase actualType)
-    {
-        if (expectedType is PrimitiveType expectedPrimitive && actualType is PrimitiveType actualPrimitive &&
-            expectedPrimitive.TypeKind == actualPrimitive.TypeKind)
-            return true;
-        
-        if (IsNumericType(expectedType) && IsNumericType(actualType))
-            return true;
-        
-        if (actualType is NullType)
-            return expectedType is PointerType or ArrayType or EntityType or InterfaceType;
-        
-        if (actualType is EntityType actualEntity1 && expectedType is EntityType expectedEntity)
-            return IsDerivedFrom(actualEntity1.Symbol, expectedEntity.Symbol);
-        
-        if (actualType is EntityType actualEntity2 && expectedType is InterfaceType expectedInterface)
-            return ImplementsInterface(actualEntity2.Symbol, expectedInterface.Symbol);
-        
-        return false;
-    }
-
-    private bool IsDerivedFrom(EntitySymbol symbol, EntitySymbol baseEntity)
-    {
-        EntitySymbol? current = symbol.BaseEntity;
-
-        while (current != null)
-        {
-            if (current == baseEntity)
-                return true;
-            current = current.BaseEntity;
-        }
-        
-        return false;
-    }
-
-    private bool ImplementsInterface(EntitySymbol entitySymbol, InterfaceSymbol interfaceSymbol)
-    {
-        if (entitySymbol.Interfaces.Contains(interfaceSymbol))
-            return true;
-
-        return entitySymbol.BaseEntity != null && ImplementsInterface(entitySymbol.BaseEntity, interfaceSymbol);
     }
     
     private Scope EnterNewScope() => _currentScope = new Scope(_currentScope, logger);

@@ -1,0 +1,257 @@
+using Astra.Objects.Compiler;
+using Astra.Objects.Enums;
+using Astra.Objects.Parser.Expression;
+using Astra.Objects.Parser.Types.SemanticPhase;
+using Astra.Objects.Semantic;
+
+namespace Astra.Objects.Parser.Types;
+
+public class TypeSystem(CompilerOptions options)
+{
+    private int _intWidth = options.Target.IntWidth;
+    
+    #region Type Resolution
+    
+    public TypeBase ResolveSizedType(PrimitiveType primitiveType)
+    {
+        switch (_intWidth)
+        {
+            case 32:
+                return primitiveType.TypeKind switch
+                {
+                    PrimitiveTypeKind.Int => new PrimitiveType(PrimitiveTypeKind.Int32),
+                    PrimitiveTypeKind.UInt => new PrimitiveType(PrimitiveTypeKind.UInt32),
+                    PrimitiveTypeKind.Float => new PrimitiveType(PrimitiveTypeKind.Float32),
+                    _ => primitiveType
+                };
+            case 64:
+                return primitiveType.TypeKind switch
+                {
+                    PrimitiveTypeKind.Int => new PrimitiveType(PrimitiveTypeKind.Int64),
+                    PrimitiveTypeKind.UInt => new PrimitiveType(PrimitiveTypeKind.UInt64),
+                    PrimitiveTypeKind.Float => new PrimitiveType(PrimitiveTypeKind.Float64),
+                    _ => primitiveType
+                };
+        }
+        
+        return primitiveType;
+    }
+    
+    #endregion
+    
+    #region Type Information
+    
+    public int GetWidth(PrimitiveTypeKind type)
+    {
+        return type switch
+        {
+            PrimitiveTypeKind.Int or PrimitiveTypeKind.UInt or PrimitiveTypeKind.Float => _intWidth,
+            PrimitiveTypeKind.Int8 or PrimitiveTypeKind.UInt8  => 8,
+            PrimitiveTypeKind.Int16 or PrimitiveTypeKind.UInt16 or PrimitiveTypeKind.Float16 => 16,
+            PrimitiveTypeKind.Int32 or PrimitiveTypeKind.UInt32 or PrimitiveTypeKind.Float32 => 32,
+            PrimitiveTypeKind.Int64 or PrimitiveTypeKind.UInt64 or PrimitiveTypeKind.Float64 => 64,
+            PrimitiveTypeKind.Int128 or PrimitiveTypeKind.UInt128 => 128
+        };
+    }
+    
+    public static string GetTypeName(TypeBase type)
+    {
+        switch (type)
+        {
+            case PrimitiveType primitiveType:
+                return primitiveType.TypeKind.ToString().ToLower();
+            case NamedType namedType:
+                return namedType.Name;
+            case EntityType entityType:
+                return entityType.Symbol.Name;
+            case StructType structType:
+                return structType.Symbol.Name;
+            case InterfaceType interfaceType:
+                return interfaceType.Symbol.Name;
+            case EnumType enumType:
+                return enumType.Symbol.Name;
+            case BitsetType bitsetType:
+                return bitsetType.Symbol.Name;
+            case ArrayType arrayType:
+                return $"Array({GetTypeName(arrayType.BaseType)})";
+            case PointerType pointerType:
+                return $"Array({GetTypeName(pointerType.BaseType)})";
+            default:
+                return "null";
+        }
+    }
+    
+    public static PrimitiveTypeKind GetPrimitiveKind(TypeBase type)
+    {
+        IsPrimitiveKind(type, out PrimitiveTypeKind primitiveType);
+        return primitiveType;
+    }
+    
+    public static bool IsPrimitiveKind(TypeBase type, out PrimitiveTypeKind kind)
+    {
+        if (type is PrimitiveType primitiveType)
+        {
+            kind = primitiveType.TypeKind;
+            return true;
+        }
+        
+        kind = PrimitiveTypeKind.Undefined;
+        return false;
+    }
+
+    public static bool IsNumericType(TypeBase typeBase)
+    {
+        PrimitiveTypeKind kind = GetPrimitiveKind(typeBase);
+        
+        return IsIntegerType(kind) || IsFloatingType(kind);
+    }
+    
+    public static bool IsIntegerType(TypeBase typeBase) => IsIntegerType(GetPrimitiveKind(typeBase));
+
+    public static bool IsIntegerType(PrimitiveTypeKind kind) => IsSignedIntegerType(kind) || IsUnsignedIntegerType(kind);
+
+    public static bool IsSignedIntegerType(TypeBase typeBase) => IsSignedIntegerType(GetPrimitiveKind(typeBase));
+        
+    public static bool IsSignedIntegerType(PrimitiveTypeKind kind)
+    {
+        return kind is 
+            PrimitiveTypeKind.Int or
+            PrimitiveTypeKind.Int8 or
+            PrimitiveTypeKind.Int16 or
+            PrimitiveTypeKind.Int32 or
+            PrimitiveTypeKind.Int64 or
+            PrimitiveTypeKind.Int128;
+    }
+    
+    public static bool IsUnsignedIntegerType(TypeBase typeBase) => IsUnsignedIntegerType(GetPrimitiveKind(typeBase));
+
+    public static bool IsUnsignedIntegerType(PrimitiveTypeKind kind)
+    {
+        return kind is 
+            PrimitiveTypeKind.UInt or
+            PrimitiveTypeKind.UInt8 or
+            PrimitiveTypeKind.UInt16 or
+            PrimitiveTypeKind.UInt32 or
+            PrimitiveTypeKind.UInt64 or
+            PrimitiveTypeKind.UInt128;
+    }
+
+    public static bool IsFloatingType(PrimitiveTypeKind kind)
+    {
+        return kind is
+            PrimitiveTypeKind.Float or
+            PrimitiveTypeKind.Float16 or
+            PrimitiveTypeKind.Float32 or
+            PrimitiveTypeKind.Float64;
+    }
+
+    public static bool IsBitsetType(TypeBase typeBase) => typeBase is BitsetType;
+
+    public static bool IsBoolean(TypeBase type) => GetPrimitiveKind(type) == PrimitiveTypeKind.Boolean;
+    
+    public static bool IsBoolean(PrimitiveTypeKind kind) => kind == PrimitiveTypeKind.Boolean;
+    
+    public static bool IsVoid(TypeBase type) => IsPrimitiveKind(type, out PrimitiveTypeKind primitiveType) && primitiveType == PrimitiveTypeKind.Void;
+    
+    #endregion
+    
+    #region Type Promotion
+
+    public TypeBase PromoteNumericTypes(TypeBase leftType,  TypeBase rightType, ExpressionBase expression)
+    {
+        if (!IsNumericType(leftType) || !IsNumericType(rightType))
+            throw new SemanticException(DiagnosticSeverity.Error, "Types are not numeric.", expression.Span);
+
+        PrimitiveTypeKind promoted = PromoteNumericKinds(GetPrimitiveKind(leftType), GetPrimitiveKind(rightType));
+
+        return new PrimitiveType(promoted);
+    }
+
+    public PrimitiveTypeKind PromoteNumericKinds(PrimitiveTypeKind leftKind, PrimitiveTypeKind rightKind)
+    {
+        if (leftKind == rightKind)
+            return leftKind;
+
+        if (IsFloatingType(leftKind) && IsFloatingType(rightKind))
+            return PromoteFloatingKinds(leftKind, rightKind);
+        if (IsFloatingType(leftKind) || IsFloatingType(rightKind))
+            return PromoteMixedKinds(leftKind, rightKind);
+            
+        return PromoteIntegerKinds(leftKind, rightKind);
+    }
+    
+    public PrimitiveTypeKind PromoteIntegerKinds(PrimitiveTypeKind left, PrimitiveTypeKind right) => GetWidth(left) >= GetWidth(right) ? left : right;
+
+    public PrimitiveTypeKind PromoteFloatingKinds(PrimitiveTypeKind left, PrimitiveTypeKind right) => GetWidth(left) >= GetWidth(right) ? left : right;
+
+    public PrimitiveTypeKind PromoteMixedKinds(PrimitiveTypeKind left, PrimitiveTypeKind right)
+    {
+        PrimitiveTypeKind integer = IsFloatingType(left) ? right : left;
+        PrimitiveTypeKind floating = IsFloatingType(left) ? left : right;
+            
+        int intBits = GetWidth(integer);
+
+        if (IsSignedIntegerType(integer))
+            intBits--;
+        
+        if (intBits <= GetWidth(floating))
+            return floating;
+        
+        if (floating == PrimitiveTypeKind.Float16)
+            return PrimitiveTypeKind.Float32;
+        
+        if (floating == PrimitiveTypeKind.Float32)
+            return PrimitiveTypeKind.Float64;
+        
+        return floating;
+    }
+    
+    #endregion
+    
+    #region Type Compatibility
+    
+    public static bool AreTypesCompatible(TypeBase expectedType, TypeBase actualType)
+    {
+        if (expectedType is PrimitiveType expectedPrimitive && actualType is PrimitiveType actualPrimitive &&
+            expectedPrimitive.TypeKind == actualPrimitive.TypeKind)
+            return true;
+        
+        if (IsNumericType(expectedType) && IsNumericType(actualType))
+            return true;
+        
+        if (actualType is NullType)
+            return expectedType is PointerType or ArrayType or EntityType or InterfaceType;
+        
+        if (actualType is EntityType actualEntity1 && expectedType is EntityType expectedEntity)
+            return IsDerivedFrom(actualEntity1.Symbol, expectedEntity.Symbol);
+        
+        if (actualType is EntityType actualEntity2 && expectedType is InterfaceType expectedInterface)
+            return ImplementsInterface(actualEntity2.Symbol, expectedInterface.Symbol);
+        
+        return false;
+    }
+    
+    public static bool IsDerivedFrom(EntitySymbol symbol, EntitySymbol baseEntity)
+    {
+        EntitySymbol? current = symbol.BaseEntity;
+
+        while (current != null)
+        {
+            if (current == baseEntity)
+                return true;
+            current = current.BaseEntity;
+        }
+        
+        return false;
+    }
+    
+    public static bool ImplementsInterface(EntitySymbol entitySymbol, InterfaceSymbol interfaceSymbol)
+    {
+        if (entitySymbol.Interfaces.Contains(interfaceSymbol))
+            return true;
+
+        return entitySymbol.BaseEntity != null && ImplementsInterface(entitySymbol.BaseEntity, interfaceSymbol);
+    }
+    
+    #endregion
+}
