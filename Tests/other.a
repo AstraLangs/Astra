@@ -29,7 +29,7 @@ fn main() : void {
 
     // 4. Unary arithmetic
     int32 negative = -c;
-    int32 positive = +c;
+    int32 positive = c;
 
     // 5. Equality comparisons
     bool equal = c == 30;

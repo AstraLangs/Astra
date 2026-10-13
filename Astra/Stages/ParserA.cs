@@ -830,7 +830,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                     return new TypeExpression(ParseType(token), span);
                 break;
             case TokenType.Operator:
-                if (token.Value is "-" or "!" or "++" or "--" or "&" or "*")
+                if (token.Value is "-" or "!" or "~" or "++" or "--" or "&" or "*")
                     return new UnaryExpression(ParseUnaryOperator(token), ParseExpression(100), UnaryPosition.Prefix, span);
                 break;
             case TokenType.Punctuation:
@@ -966,6 +966,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         {
             "-" => UnaryOperator.Negate,
             "!" => UnaryOperator.Not,
+            "~" => UnaryOperator.BitwiseNot,
             "++" => UnaryOperator.Increment,
             "--" => UnaryOperator.Decrement,
             "&" => UnaryOperator.AddressOf,

@@ -23,8 +23,6 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     public ProgramNode Analyze()
     {
-        logger.Info("test");
-
         Collect(mergedAst);
         ResolveTypes(mergedAst);
         AnalyzeBodies(mergedAst);
@@ -524,6 +522,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     
     private TypeBase AnalyzeExpression(ExpressionBase expression)
     {
+        if (expression == null)
+            throw new SemanticException(DiagnosticSeverity.Error, $"Expression cannot be null");
         return expression switch
         {
             //ArrayLiteralExpression arrayLiteral => AnalyzeArrayLiteral(arrayLiteral),
