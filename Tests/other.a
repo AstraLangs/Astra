@@ -1,7 +1,10 @@
 module SemanticTests;
 
 fn main() : void {
-    // 1. Integer types
+    // ==========================================
+    // 1. Valid variable declarations
+    // ==========================================
+
     int8 a = 10;
     int16 b = 20;
     int32 c = 30;
@@ -12,12 +15,16 @@ fn main() : void {
     uint32 uc = 30;
     uint64 ud = 40;
 
-    // 2. Floating-point types
     float16 fa = 1.5;
     float32 fb = 2.5;
     float64 fc = 3.5;
 
-    // 3. Arithmetic
+    bool flag = true;
+
+    // ==========================================
+    // 2. Valid arithmetic
+    // ==========================================
+
     int32 sum = c + 10;
     int32 difference = c - 5;
     int32 product = c * 2;
@@ -27,22 +34,29 @@ fn main() : void {
     float64 mixedFloats = fb + fc;
     float64 mixedNumeric = c + fc;
 
-    // 4. Unary arithmetic
     int32 negative = -c;
     int32 positive = c;
 
-    // 5. Equality comparisons
+    // ==========================================
+    // 3. Valid comparisons
+    // ==========================================
+
     bool equal = c == 30;
     bool notEqual = c != 20;
     bool sameWidth = c == c;
 
-    // 6. Ordering comparisons
     bool less = a < b;
     bool greater = d > c;
     bool lessOrEqual = c <= d;
     bool greaterOrEqual = d >= c;
 
-    // 7. Logical operators
+    bool booleanEqual = true == false;
+    bool booleanNotEqual = true != false;
+
+    // ==========================================
+    // 4. Valid logical operations
+    // ==========================================
+
     bool logicalAnd = true && false;
     bool logicalOr = true || false;
     bool logicalNot = !false;
@@ -50,23 +64,22 @@ fn main() : void {
     bool combined = (c > 10) && (d < 100);
     bool nested = !(c < 10) || (d == 40);
 
-    // 8. Bitwise operators
+    // ==========================================
+    // 5. Valid bitwise operations
+    // ==========================================
+
     uint32 bitAnd = uc & 3;
     uint32 bitOr = uc | 4;
     uint32 bitXor = uc ^ 5;
     uint32 bitNot = ~uc;
 
-    // 9. Shift operators
     uint32 leftShift = uc << 2;
     uint32 rightShift = uc >> 1;
 
-    // 10. Boolean equality
-    bool booleanEqual = true == false;
-    bool booleanNotEqual = true != false;
+    // ==========================================
+    // 6. Valid grouped expressions
+    // ==========================================
 
-    // 11. Parenthesized expressions
     int32 grouped = (c + 5) * 2;
     bool groupedComparison = (c + 5) > (d - 10);
-
-    return;
 }

@@ -6,12 +6,7 @@ import Audio;
 fn update() : void {
 }
 
-entity Character : Vector
+entity Character
 {
     
-}
-
-struct Vector
-{
-
 }

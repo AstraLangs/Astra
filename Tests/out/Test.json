@@ -245,8 +245,8 @@
                           "Span": {
                             "StartLine": 9,
                             "StartColumn": 1,
-                            "EndLine": 14,
-                            "EndColumn": 1,
+                            "EndLine": 12,
+                            "EndColumn": 2,
                             "FileName": "game2.a"
                           },
                           "Interfaces": []
@@ -405,8 +405,8 @@
                 "Span": {
                   "StartLine": 9,
                   "StartColumn": 1,
-                  "EndLine": 14,
-                  "EndColumn": 1,
+                  "EndLine": 12,
+                  "EndColumn": 2,
                   "FileName": "game2.a"
                 },
                 "Interfaces": []
@@ -503,22 +503,8 @@
           "Span": {
             "StartLine": 9,
             "StartColumn": 1,
-            "EndLine": 14,
-            "EndColumn": 1,
-            "FileName": "game2.a"
-          }
-        },
-        {
-          "$type": "Astra.Objects.Parser.Statement.Declaration.StructDeclaration, Astra",
-          "Name": "Vector",
-          "Fields": [],
-          "TypeParameters": [],
-          "Modifiers": [],
-          "Span": {
-            "StartLine": 14,
-            "StartColumn": 1,
-            "EndLine": 17,
-            "EndColumn": 1,
+            "EndLine": 12,
+            "EndColumn": 2,
             "FileName": "game2.a"
           }
         },
@@ -792,18 +778,18 @@
                   "Value": "10",
                   "Kind": 0,
                   "Span": {
-                    "StartLine": 5,
+                    "StartLine": 8,
                     "StartColumn": 14,
-                    "EndLine": 5,
+                    "EndLine": 8,
                     "EndColumn": 16,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 5,
+                  "StartLine": 8,
                   "StartColumn": 5,
-                  "EndLine": 5,
+                  "EndLine": 8,
                   "EndColumn": 16,
                   "FileName": "other.a"
                 }
@@ -820,18 +806,18 @@
                   "Value": "20",
                   "Kind": 0,
                   "Span": {
-                    "StartLine": 6,
+                    "StartLine": 9,
                     "StartColumn": 15,
-                    "EndLine": 6,
+                    "EndLine": 9,
                     "EndColumn": 17,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 6,
+                  "StartLine": 9,
                   "StartColumn": 5,
-                  "EndLine": 6,
+                  "EndLine": 9,
                   "EndColumn": 17,
                   "FileName": "other.a"
                 }
@@ -848,18 +834,18 @@
                   "Value": "30",
                   "Kind": 0,
                   "Span": {
-                    "StartLine": 7,
+                    "StartLine": 10,
                     "StartColumn": 15,
-                    "EndLine": 7,
+                    "EndLine": 10,
                     "EndColumn": 17,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 7,
+                  "StartLine": 10,
                   "StartColumn": 5,
-                  "EndLine": 7,
+                  "EndLine": 10,
                   "EndColumn": 17,
                   "FileName": "other.a"
                 }
@@ -876,18 +862,18 @@
                   "Value": "40",
                   "Kind": 0,
                   "Span": {
-                    "StartLine": 8,
+                    "StartLine": 11,
                     "StartColumn": 15,
-                    "EndLine": 8,
+                    "EndLine": 11,
                     "EndColumn": 17,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 8,
+                  "StartLine": 11,
                   "StartColumn": 5,
-                  "EndLine": 8,
+                  "EndLine": 11,
                   "EndColumn": 17,
                   "FileName": "other.a"
                 }
@@ -904,18 +890,18 @@
                   "Value": "10",
                   "Kind": 0,
                   "Span": {
-                    "StartLine": 10,
+                    "StartLine": 13,
                     "StartColumn": 16,
-                    "EndLine": 10,
+                    "EndLine": 13,
                     "EndColumn": 18,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 10,
+                  "StartLine": 13,
                   "StartColumn": 5,
-                  "EndLine": 10,
+                  "EndLine": 13,
                   "EndColumn": 18,
                   "FileName": "other.a"
                 }
@@ -932,18 +918,18 @@
                   "Value": "20",
                   "Kind": 0,
                   "Span": {
-                    "StartLine": 11,
+                    "StartLine": 14,
                     "StartColumn": 17,
-                    "EndLine": 11,
+                    "EndLine": 14,
                     "EndColumn": 19,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 11,
+                  "StartLine": 14,
                   "StartColumn": 5,
-                  "EndLine": 11,
+                  "EndLine": 14,
                   "EndColumn": 19,
                   "FileName": "other.a"
                 }
@@ -960,18 +946,18 @@
                   "Value": "30",
                   "Kind": 0,
                   "Span": {
-                    "StartLine": 12,
+                    "StartLine": 15,
                     "StartColumn": 17,
-                    "EndLine": 12,
+                    "EndLine": 15,
                     "EndColumn": 19,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 12,
+                  "StartLine": 15,
                   "StartColumn": 5,
-                  "EndLine": 12,
+                  "EndLine": 15,
                   "EndColumn": 19,
                   "FileName": "other.a"
                 }
@@ -988,18 +974,18 @@
                   "Value": "40",
                   "Kind": 0,
                   "Span": {
-                    "StartLine": 13,
+                    "StartLine": 16,
                     "StartColumn": 17,
-                    "EndLine": 13,
+                    "EndLine": 16,
                     "EndColumn": 19,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 13,
+                  "StartLine": 16,
                   "StartColumn": 5,
-                  "EndLine": 13,
+                  "EndLine": 16,
                   "EndColumn": 19,
                   "FileName": "other.a"
                 }
@@ -1014,62 +1000,6 @@
                 "Expression": {
                   "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
                   "Value": "1.5",
-                  "Kind": 1,
-                  "Span": {
-                    "StartLine": 16,
-                    "StartColumn": 18,
-                    "EndLine": 16,
-                    "EndColumn": 21,
-                    "FileName": "other.a"
-                  }
-                },
-                "Modifiers": [],
-                "Span": {
-                  "StartLine": 16,
-                  "StartColumn": 5,
-                  "EndLine": 16,
-                  "EndColumn": 21,
-                  "FileName": "other.a"
-                }
-              },
-              {
-                "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
-                "Type": {
-                  "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-                  "TypeKind": 14
-                },
-                "Name": "fb",
-                "Expression": {
-                  "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
-                  "Value": "2.5",
-                  "Kind": 1,
-                  "Span": {
-                    "StartLine": 17,
-                    "StartColumn": 18,
-                    "EndLine": 17,
-                    "EndColumn": 21,
-                    "FileName": "other.a"
-                  }
-                },
-                "Modifiers": [],
-                "Span": {
-                  "StartLine": 17,
-                  "StartColumn": 5,
-                  "EndLine": 17,
-                  "EndColumn": 21,
-                  "FileName": "other.a"
-                }
-              },
-              {
-                "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
-                "Type": {
-                  "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-                  "TypeKind": 15
-                },
-                "Name": "fc",
-                "Expression": {
-                  "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
-                  "Value": "3.5",
                   "Kind": 1,
                   "Span": {
                     "StartLine": 18,
@@ -1092,6 +1022,90 @@
                 "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
                 "Type": {
                   "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+                  "TypeKind": 14
+                },
+                "Name": "fb",
+                "Expression": {
+                  "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
+                  "Value": "2.5",
+                  "Kind": 1,
+                  "Span": {
+                    "StartLine": 19,
+                    "StartColumn": 18,
+                    "EndLine": 19,
+                    "EndColumn": 21,
+                    "FileName": "other.a"
+                  }
+                },
+                "Modifiers": [],
+                "Span": {
+                  "StartLine": 19,
+                  "StartColumn": 5,
+                  "EndLine": 19,
+                  "EndColumn": 21,
+                  "FileName": "other.a"
+                }
+              },
+              {
+                "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
+                "Type": {
+                  "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+                  "TypeKind": 15
+                },
+                "Name": "fc",
+                "Expression": {
+                  "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
+                  "Value": "3.5",
+                  "Kind": 1,
+                  "Span": {
+                    "StartLine": 20,
+                    "StartColumn": 18,
+                    "EndLine": 20,
+                    "EndColumn": 21,
+                    "FileName": "other.a"
+                  }
+                },
+                "Modifiers": [],
+                "Span": {
+                  "StartLine": 20,
+                  "StartColumn": 5,
+                  "EndLine": 20,
+                  "EndColumn": 21,
+                  "FileName": "other.a"
+                }
+              },
+              {
+                "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
+                "Type": {
+                  "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+                  "TypeKind": 18
+                },
+                "Name": "flag",
+                "Expression": {
+                  "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
+                  "Value": "true",
+                  "Kind": 4,
+                  "Span": {
+                    "StartLine": 22,
+                    "StartColumn": 17,
+                    "EndLine": 22,
+                    "EndColumn": 21,
+                    "FileName": "other.a"
+                  }
+                },
+                "Modifiers": [],
+                "Span": {
+                  "StartLine": 22,
+                  "StartColumn": 5,
+                  "EndLine": 22,
+                  "EndColumn": 21,
+                  "FileName": "other.a"
+                }
+              },
+              {
+                "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
+                "Type": {
+                  "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
                   "TypeKind": 3
                 },
                 "Name": "sum",
@@ -1102,9 +1116,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 21,
+                      "StartLine": 28,
                       "StartColumn": 17,
-                      "EndLine": 21,
+                      "EndLine": 28,
                       "EndColumn": 19,
                       "FileName": "other.a"
                     }
@@ -1114,26 +1128,26 @@
                     "Value": "10",
                     "Kind": 0,
                     "Span": {
-                      "StartLine": 21,
+                      "StartLine": 28,
                       "StartColumn": 21,
-                      "EndLine": 21,
+                      "EndLine": 28,
                       "EndColumn": 23,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 21,
+                    "StartLine": 28,
                     "StartColumn": 19,
-                    "EndLine": 21,
+                    "EndLine": 28,
                     "EndColumn": 23,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 21,
+                  "StartLine": 28,
                   "StartColumn": 5,
-                  "EndLine": 21,
+                  "EndLine": 28,
                   "EndColumn": 23,
                   "FileName": "other.a"
                 }
@@ -1152,9 +1166,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 22,
+                      "StartLine": 29,
                       "StartColumn": 24,
-                      "EndLine": 22,
+                      "EndLine": 29,
                       "EndColumn": 26,
                       "FileName": "other.a"
                     }
@@ -1164,26 +1178,26 @@
                     "Value": "5",
                     "Kind": 0,
                     "Span": {
-                      "StartLine": 22,
+                      "StartLine": 29,
                       "StartColumn": 28,
-                      "EndLine": 22,
+                      "EndLine": 29,
                       "EndColumn": 29,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 22,
+                    "StartLine": 29,
                     "StartColumn": 26,
-                    "EndLine": 22,
+                    "EndLine": 29,
                     "EndColumn": 29,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 22,
+                  "StartLine": 29,
                   "StartColumn": 5,
-                  "EndLine": 22,
+                  "EndLine": 29,
                   "EndColumn": 29,
                   "FileName": "other.a"
                 }
@@ -1202,9 +1216,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 23,
+                      "StartLine": 30,
                       "StartColumn": 21,
-                      "EndLine": 23,
+                      "EndLine": 30,
                       "EndColumn": 23,
                       "FileName": "other.a"
                     }
@@ -1214,26 +1228,26 @@
                     "Value": "2",
                     "Kind": 0,
                     "Span": {
-                      "StartLine": 23,
+                      "StartLine": 30,
                       "StartColumn": 25,
-                      "EndLine": 23,
+                      "EndLine": 30,
                       "EndColumn": 26,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 23,
+                    "StartLine": 30,
                     "StartColumn": 23,
-                    "EndLine": 23,
+                    "EndLine": 30,
                     "EndColumn": 26,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 23,
+                  "StartLine": 30,
                   "StartColumn": 5,
-                  "EndLine": 23,
+                  "EndLine": 30,
                   "EndColumn": 26,
                   "FileName": "other.a"
                 }
@@ -1252,9 +1266,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 24,
+                      "StartLine": 31,
                       "StartColumn": 22,
-                      "EndLine": 24,
+                      "EndLine": 31,
                       "EndColumn": 24,
                       "FileName": "other.a"
                     }
@@ -1264,26 +1278,26 @@
                     "Value": "3",
                     "Kind": 0,
                     "Span": {
-                      "StartLine": 24,
+                      "StartLine": 31,
                       "StartColumn": 26,
-                      "EndLine": 24,
+                      "EndLine": 31,
                       "EndColumn": 27,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 24,
+                    "StartLine": 31,
                     "StartColumn": 24,
-                    "EndLine": 24,
+                    "EndLine": 31,
                     "EndColumn": 27,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 24,
+                  "StartLine": 31,
                   "StartColumn": 5,
-                  "EndLine": 24,
+                  "EndLine": 31,
                   "EndColumn": 27,
                   "FileName": "other.a"
                 }
@@ -1302,9 +1316,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 26,
+                      "StartLine": 33,
                       "StartColumn": 27,
-                      "EndLine": 26,
+                      "EndLine": 33,
                       "EndColumn": 29,
                       "FileName": "other.a"
                     }
@@ -1313,26 +1327,26 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "d",
                     "Span": {
-                      "StartLine": 26,
+                      "StartLine": 33,
                       "StartColumn": 31,
-                      "EndLine": 26,
+                      "EndLine": 33,
                       "EndColumn": 32,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 26,
+                    "StartLine": 33,
                     "StartColumn": 29,
-                    "EndLine": 26,
+                    "EndLine": 33,
                     "EndColumn": 32,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 26,
+                  "StartLine": 33,
                   "StartColumn": 5,
-                  "EndLine": 26,
+                  "EndLine": 33,
                   "EndColumn": 32,
                   "FileName": "other.a"
                 }
@@ -1351,9 +1365,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "fb",
                     "Span": {
-                      "StartLine": 27,
+                      "StartLine": 34,
                       "StartColumn": 27,
-                      "EndLine": 27,
+                      "EndLine": 34,
                       "EndColumn": 30,
                       "FileName": "other.a"
                     }
@@ -1362,26 +1376,26 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "fc",
                     "Span": {
-                      "StartLine": 27,
+                      "StartLine": 34,
                       "StartColumn": 32,
-                      "EndLine": 27,
+                      "EndLine": 34,
                       "EndColumn": 34,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 27,
+                    "StartLine": 34,
                     "StartColumn": 30,
-                    "EndLine": 27,
+                    "EndLine": 34,
                     "EndColumn": 34,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 27,
+                  "StartLine": 34,
                   "StartColumn": 5,
-                  "EndLine": 27,
+                  "EndLine": 34,
                   "EndColumn": 34,
                   "FileName": "other.a"
                 }
@@ -1400,9 +1414,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 28,
+                      "StartLine": 35,
                       "StartColumn": 28,
-                      "EndLine": 28,
+                      "EndLine": 35,
                       "EndColumn": 30,
                       "FileName": "other.a"
                     }
@@ -1411,26 +1425,26 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "fc",
                     "Span": {
-                      "StartLine": 28,
+                      "StartLine": 35,
                       "StartColumn": 32,
-                      "EndLine": 28,
+                      "EndLine": 35,
                       "EndColumn": 34,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 28,
+                    "StartLine": 35,
                     "StartColumn": 30,
-                    "EndLine": 28,
+                    "EndLine": 35,
                     "EndColumn": 34,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 28,
+                  "StartLine": 35,
                   "StartColumn": 5,
-                  "EndLine": 28,
+                  "EndLine": 35,
                   "EndColumn": 34,
                   "FileName": "other.a"
                 }
@@ -1449,27 +1463,27 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 31,
+                      "StartLine": 37,
                       "StartColumn": 23,
-                      "EndLine": 31,
+                      "EndLine": 37,
                       "EndColumn": 24,
                       "FileName": "other.a"
                     }
                   },
                   "Position": 0,
                   "Span": {
-                    "StartLine": 31,
+                    "StartLine": 37,
                     "StartColumn": 22,
-                    "EndLine": 31,
+                    "EndLine": 37,
                     "EndColumn": 23,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 31,
+                  "StartLine": 37,
                   "StartColumn": 5,
-                  "EndLine": 31,
+                  "EndLine": 37,
                   "EndColumn": 24,
                   "FileName": "other.a"
                 }
@@ -1485,18 +1499,18 @@
                   "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                   "Name": "c",
                   "Span": {
-                    "StartLine": 32,
+                    "StartLine": 38,
                     "StartColumn": 22,
-                    "EndLine": 32,
+                    "EndLine": 38,
                     "EndColumn": 23,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 32,
+                  "StartLine": 38,
                   "StartColumn": 5,
-                  "EndLine": 32,
+                  "EndLine": 38,
                   "EndColumn": 23,
                   "FileName": "other.a"
                 }
@@ -1515,9 +1529,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 35,
+                      "StartLine": 44,
                       "StartColumn": 18,
-                      "EndLine": 35,
+                      "EndLine": 44,
                       "EndColumn": 20,
                       "FileName": "other.a"
                     }
@@ -1527,26 +1541,26 @@
                     "Value": "30",
                     "Kind": 0,
                     "Span": {
-                      "StartLine": 35,
+                      "StartLine": 44,
                       "StartColumn": 23,
-                      "EndLine": 35,
+                      "EndLine": 44,
                       "EndColumn": 25,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 35,
+                    "StartLine": 44,
                     "StartColumn": 20,
-                    "EndLine": 35,
+                    "EndLine": 44,
                     "EndColumn": 25,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 35,
+                  "StartLine": 44,
                   "StartColumn": 5,
-                  "EndLine": 35,
+                  "EndLine": 44,
                   "EndColumn": 25,
                   "FileName": "other.a"
                 }
@@ -1565,9 +1579,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 36,
+                      "StartLine": 45,
                       "StartColumn": 21,
-                      "EndLine": 36,
+                      "EndLine": 45,
                       "EndColumn": 23,
                       "FileName": "other.a"
                     }
@@ -1577,26 +1591,26 @@
                     "Value": "20",
                     "Kind": 0,
                     "Span": {
-                      "StartLine": 36,
+                      "StartLine": 45,
                       "StartColumn": 26,
-                      "EndLine": 36,
+                      "EndLine": 45,
                       "EndColumn": 28,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 36,
+                    "StartLine": 45,
                     "StartColumn": 23,
-                    "EndLine": 36,
+                    "EndLine": 45,
                     "EndColumn": 28,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 36,
+                  "StartLine": 45,
                   "StartColumn": 5,
-                  "EndLine": 36,
+                  "EndLine": 45,
                   "EndColumn": 28,
                   "FileName": "other.a"
                 }
@@ -1615,9 +1629,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 37,
+                      "StartLine": 46,
                       "StartColumn": 22,
-                      "EndLine": 37,
+                      "EndLine": 46,
                       "EndColumn": 24,
                       "FileName": "other.a"
                     }
@@ -1626,26 +1640,26 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 37,
+                      "StartLine": 46,
                       "StartColumn": 27,
-                      "EndLine": 37,
+                      "EndLine": 46,
                       "EndColumn": 28,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 37,
+                    "StartLine": 46,
                     "StartColumn": 24,
-                    "EndLine": 37,
+                    "EndLine": 46,
                     "EndColumn": 28,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 37,
+                  "StartLine": 46,
                   "StartColumn": 5,
-                  "EndLine": 37,
+                  "EndLine": 46,
                   "EndColumn": 28,
                   "FileName": "other.a"
                 }
@@ -1664,9 +1678,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "a",
                     "Span": {
-                      "StartLine": 40,
+                      "StartLine": 48,
                       "StartColumn": 17,
-                      "EndLine": 40,
+                      "EndLine": 48,
                       "EndColumn": 19,
                       "FileName": "other.a"
                     }
@@ -1675,26 +1689,26 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "b",
                     "Span": {
-                      "StartLine": 40,
+                      "StartLine": 48,
                       "StartColumn": 21,
-                      "EndLine": 40,
+                      "EndLine": 48,
                       "EndColumn": 22,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 40,
+                    "StartLine": 48,
                     "StartColumn": 19,
-                    "EndLine": 40,
+                    "EndLine": 48,
                     "EndColumn": 22,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 40,
+                  "StartLine": 48,
                   "StartColumn": 5,
-                  "EndLine": 40,
+                  "EndLine": 48,
                   "EndColumn": 22,
                   "FileName": "other.a"
                 }
@@ -1713,9 +1727,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "d",
                     "Span": {
-                      "StartLine": 41,
+                      "StartLine": 49,
                       "StartColumn": 20,
-                      "EndLine": 41,
+                      "EndLine": 49,
                       "EndColumn": 22,
                       "FileName": "other.a"
                     }
@@ -1724,26 +1738,26 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 41,
+                      "StartLine": 49,
                       "StartColumn": 24,
-                      "EndLine": 41,
+                      "EndLine": 49,
                       "EndColumn": 25,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 41,
+                    "StartLine": 49,
                     "StartColumn": 22,
-                    "EndLine": 41,
+                    "EndLine": 49,
                     "EndColumn": 25,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 41,
+                  "StartLine": 49,
                   "StartColumn": 5,
-                  "EndLine": 41,
+                  "EndLine": 49,
                   "EndColumn": 25,
                   "FileName": "other.a"
                 }
@@ -1762,9 +1776,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 42,
+                      "StartLine": 50,
                       "StartColumn": 24,
-                      "EndLine": 42,
+                      "EndLine": 50,
                       "EndColumn": 26,
                       "FileName": "other.a"
                     }
@@ -1773,26 +1787,26 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "d",
                     "Span": {
-                      "StartLine": 42,
+                      "StartLine": 50,
                       "StartColumn": 29,
-                      "EndLine": 42,
+                      "EndLine": 50,
                       "EndColumn": 30,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 42,
+                    "StartLine": 50,
                     "StartColumn": 26,
-                    "EndLine": 42,
+                    "EndLine": 50,
                     "EndColumn": 30,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 42,
+                  "StartLine": 50,
                   "StartColumn": 5,
-                  "EndLine": 42,
+                  "EndLine": 50,
                   "EndColumn": 30,
                   "FileName": "other.a"
                 }
@@ -1811,9 +1825,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "d",
                     "Span": {
-                      "StartLine": 43,
+                      "StartLine": 51,
                       "StartColumn": 27,
-                      "EndLine": 43,
+                      "EndLine": 51,
                       "EndColumn": 29,
                       "FileName": "other.a"
                     }
@@ -1822,27 +1836,129 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
                     "Span": {
-                      "StartLine": 43,
+                      "StartLine": 51,
                       "StartColumn": 32,
-                      "EndLine": 43,
+                      "EndLine": 51,
                       "EndColumn": 33,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 43,
+                    "StartLine": 51,
                     "StartColumn": 29,
-                    "EndLine": 43,
+                    "EndLine": 51,
                     "EndColumn": 33,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 43,
+                  "StartLine": 51,
                   "StartColumn": 5,
-                  "EndLine": 43,
+                  "EndLine": 51,
                   "EndColumn": 33,
+                  "FileName": "other.a"
+                }
+              },
+              {
+                "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
+                "Type": {
+                  "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+                  "TypeKind": 18
+                },
+                "Name": "booleanEqual",
+                "Expression": {
+                  "$type": "Astra.Objects.Parser.Expression.BinaryExpression, Astra",
+                  "Operator": 10,
+                  "Left": {
+                    "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
+                    "Value": "true",
+                    "Kind": 4,
+                    "Span": {
+                      "StartLine": 53,
+                      "StartColumn": 25,
+                      "EndLine": 53,
+                      "EndColumn": 30,
+                      "FileName": "other.a"
+                    }
+                  },
+                  "Right": {
+                    "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
+                    "Value": "false",
+                    "Kind": 4,
+                    "Span": {
+                      "StartLine": 53,
+                      "StartColumn": 33,
+                      "EndLine": 53,
+                      "EndColumn": 38,
+                      "FileName": "other.a"
+                    }
+                  },
+                  "Span": {
+                    "StartLine": 53,
+                    "StartColumn": 30,
+                    "EndLine": 53,
+                    "EndColumn": 38,
+                    "FileName": "other.a"
+                  }
+                },
+                "Modifiers": [],
+                "Span": {
+                  "StartLine": 53,
+                  "StartColumn": 5,
+                  "EndLine": 53,
+                  "EndColumn": 38,
+                  "FileName": "other.a"
+                }
+              },
+              {
+                "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
+                "Type": {
+                  "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+                  "TypeKind": 18
+                },
+                "Name": "booleanNotEqual",
+                "Expression": {
+                  "$type": "Astra.Objects.Parser.Expression.BinaryExpression, Astra",
+                  "Operator": 11,
+                  "Left": {
+                    "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
+                    "Value": "true",
+                    "Kind": 4,
+                    "Span": {
+                      "StartLine": 54,
+                      "StartColumn": 28,
+                      "EndLine": 54,
+                      "EndColumn": 33,
+                      "FileName": "other.a"
+                    }
+                  },
+                  "Right": {
+                    "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
+                    "Value": "false",
+                    "Kind": 4,
+                    "Span": {
+                      "StartLine": 54,
+                      "StartColumn": 36,
+                      "EndLine": 54,
+                      "EndColumn": 41,
+                      "FileName": "other.a"
+                    }
+                  },
+                  "Span": {
+                    "StartLine": 54,
+                    "StartColumn": 33,
+                    "EndLine": 54,
+                    "EndColumn": 41,
+                    "FileName": "other.a"
+                  }
+                },
+                "Modifiers": [],
+                "Span": {
+                  "StartLine": 54,
+                  "StartColumn": 5,
+                  "EndLine": 54,
+                  "EndColumn": 41,
                   "FileName": "other.a"
                 }
               },
@@ -1861,9 +1977,9 @@
                     "Value": "true",
                     "Kind": 4,
                     "Span": {
-                      "StartLine": 46,
+                      "StartLine": 60,
                       "StartColumn": 23,
-                      "EndLine": 46,
+                      "EndLine": 60,
                       "EndColumn": 28,
                       "FileName": "other.a"
                     }
@@ -1873,26 +1989,26 @@
                     "Value": "false",
                     "Kind": 4,
                     "Span": {
-                      "StartLine": 46,
+                      "StartLine": 60,
                       "StartColumn": 31,
-                      "EndLine": 46,
+                      "EndLine": 60,
                       "EndColumn": 36,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 46,
+                    "StartLine": 60,
                     "StartColumn": 28,
-                    "EndLine": 46,
+                    "EndLine": 60,
                     "EndColumn": 36,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 46,
+                  "StartLine": 60,
                   "StartColumn": 5,
-                  "EndLine": 46,
+                  "EndLine": 60,
                   "EndColumn": 36,
                   "FileName": "other.a"
                 }
@@ -1912,9 +2028,9 @@
                     "Value": "true",
                     "Kind": 4,
                     "Span": {
-                      "StartLine": 47,
+                      "StartLine": 61,
                       "StartColumn": 22,
-                      "EndLine": 47,
+                      "EndLine": 61,
                       "EndColumn": 27,
                       "FileName": "other.a"
                     }
@@ -1924,26 +2040,26 @@
                     "Value": "false",
                     "Kind": 4,
                     "Span": {
-                      "StartLine": 47,
+                      "StartLine": 61,
                       "StartColumn": 30,
-                      "EndLine": 47,
+                      "EndLine": 61,
                       "EndColumn": 35,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 47,
+                    "StartLine": 61,
                     "StartColumn": 27,
-                    "EndLine": 47,
+                    "EndLine": 61,
                     "EndColumn": 35,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 47,
+                  "StartLine": 61,
                   "StartColumn": 5,
-                  "EndLine": 47,
+                  "EndLine": 61,
                   "EndColumn": 35,
                   "FileName": "other.a"
                 }
@@ -1963,27 +2079,27 @@
                     "Value": "false",
                     "Kind": 4,
                     "Span": {
-                      "StartLine": 48,
+                      "StartLine": 62,
                       "StartColumn": 24,
-                      "EndLine": 48,
+                      "EndLine": 62,
                       "EndColumn": 29,
                       "FileName": "other.a"
                     }
                   },
                   "Position": 0,
                   "Span": {
-                    "StartLine": 48,
+                    "StartLine": 62,
                     "StartColumn": 23,
-                    "EndLine": 48,
+                    "EndLine": 62,
                     "EndColumn": 24,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 48,
+                  "StartLine": 62,
                   "StartColumn": 5,
-                  "EndLine": 48,
+                  "EndLine": 62,
                   "EndColumn": 29,
                   "FileName": "other.a"
                 }
@@ -2005,9 +2121,9 @@
                       "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                       "Name": "c",
                       "Span": {
-                        "StartLine": 50,
+                        "StartLine": 64,
                         "StartColumn": 22,
-                        "EndLine": 50,
+                        "EndLine": 64,
                         "EndColumn": 24,
                         "FileName": "other.a"
                       }
@@ -2017,17 +2133,17 @@
                       "Value": "10",
                       "Kind": 0,
                       "Span": {
-                        "StartLine": 50,
+                        "StartLine": 64,
                         "StartColumn": 26,
-                        "EndLine": 50,
+                        "EndLine": 64,
                         "EndColumn": 28,
                         "FileName": "other.a"
                       }
                     },
                     "Span": {
-                      "StartLine": 50,
+                      "StartLine": 64,
                       "StartColumn": 24,
-                      "EndLine": 50,
+                      "EndLine": 64,
                       "EndColumn": 28,
                       "FileName": "other.a"
                     }
@@ -2039,9 +2155,9 @@
                       "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                       "Name": "d",
                       "Span": {
-                        "StartLine": 50,
+                        "StartLine": 64,
                         "StartColumn": 34,
-                        "EndLine": 50,
+                        "EndLine": 64,
                         "EndColumn": 36,
                         "FileName": "other.a"
                       }
@@ -2051,34 +2167,34 @@
                       "Value": "100",
                       "Kind": 0,
                       "Span": {
-                        "StartLine": 50,
+                        "StartLine": 64,
                         "StartColumn": 38,
-                        "EndLine": 50,
+                        "EndLine": 64,
                         "EndColumn": 41,
                         "FileName": "other.a"
                       }
                     },
                     "Span": {
-                      "StartLine": 50,
+                      "StartLine": 64,
                       "StartColumn": 36,
-                      "EndLine": 50,
+                      "EndLine": 64,
                       "EndColumn": 41,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 50,
+                    "StartLine": 64,
                     "StartColumn": 30,
-                    "EndLine": 50,
+                    "EndLine": 64,
                     "EndColumn": 42,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 50,
+                  "StartLine": 64,
                   "StartColumn": 5,
-                  "EndLine": 50,
+                  "EndLine": 64,
                   "EndColumn": 42,
                   "FileName": "other.a"
                 }
@@ -2103,9 +2219,9 @@
                         "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                         "Name": "c",
                         "Span": {
-                          "StartLine": 51,
+                          "StartLine": 65,
                           "StartColumn": 21,
-                          "EndLine": 51,
+                          "EndLine": 65,
                           "EndColumn": 23,
                           "FileName": "other.a"
                         }
@@ -2115,26 +2231,26 @@
                         "Value": "10",
                         "Kind": 0,
                         "Span": {
-                          "StartLine": 51,
+                          "StartLine": 65,
                           "StartColumn": 25,
-                          "EndLine": 51,
+                          "EndLine": 65,
                           "EndColumn": 27,
                           "FileName": "other.a"
                         }
                       },
                       "Span": {
-                        "StartLine": 51,
+                        "StartLine": 65,
                         "StartColumn": 23,
-                        "EndLine": 51,
+                        "EndLine": 65,
                         "EndColumn": 27,
                         "FileName": "other.a"
                       }
                     },
                     "Position": 0,
                     "Span": {
-                      "StartLine": 51,
+                      "StartLine": 65,
                       "StartColumn": 19,
-                      "EndLine": 51,
+                      "EndLine": 65,
                       "EndColumn": 20,
                       "FileName": "other.a"
                     }
@@ -2146,9 +2262,9 @@
                       "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                       "Name": "d",
                       "Span": {
-                        "StartLine": 51,
+                        "StartLine": 65,
                         "StartColumn": 33,
-                        "EndLine": 51,
+                        "EndLine": 65,
                         "EndColumn": 35,
                         "FileName": "other.a"
                       }
@@ -2158,34 +2274,34 @@
                       "Value": "40",
                       "Kind": 0,
                       "Span": {
-                        "StartLine": 51,
+                        "StartLine": 65,
                         "StartColumn": 38,
-                        "EndLine": 51,
+                        "EndLine": 65,
                         "EndColumn": 40,
                         "FileName": "other.a"
                       }
                     },
                     "Span": {
-                      "StartLine": 51,
+                      "StartLine": 65,
                       "StartColumn": 35,
-                      "EndLine": 51,
+                      "EndLine": 65,
                       "EndColumn": 40,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 51,
+                    "StartLine": 65,
                     "StartColumn": 29,
-                    "EndLine": 51,
+                    "EndLine": 65,
                     "EndColumn": 41,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 51,
+                  "StartLine": 65,
                   "StartColumn": 5,
-                  "EndLine": 51,
+                  "EndLine": 65,
                   "EndColumn": 41,
                   "FileName": "other.a"
                 }
@@ -2204,9 +2320,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "uc",
                     "Span": {
-                      "StartLine": 54,
+                      "StartLine": 71,
                       "StartColumn": 21,
-                      "EndLine": 54,
+                      "EndLine": 71,
                       "EndColumn": 24,
                       "FileName": "other.a"
                     }
@@ -2216,26 +2332,26 @@
                     "Value": "3",
                     "Kind": 0,
                     "Span": {
-                      "StartLine": 54,
+                      "StartLine": 71,
                       "StartColumn": 26,
-                      "EndLine": 54,
+                      "EndLine": 71,
                       "EndColumn": 27,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 54,
+                    "StartLine": 71,
                     "StartColumn": 24,
-                    "EndLine": 54,
+                    "EndLine": 71,
                     "EndColumn": 27,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 54,
+                  "StartLine": 71,
                   "StartColumn": 5,
-                  "EndLine": 54,
+                  "EndLine": 71,
                   "EndColumn": 27,
                   "FileName": "other.a"
                 }
@@ -2254,9 +2370,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "uc",
                     "Span": {
-                      "StartLine": 55,
+                      "StartLine": 72,
                       "StartColumn": 20,
-                      "EndLine": 55,
+                      "EndLine": 72,
                       "EndColumn": 23,
                       "FileName": "other.a"
                     }
@@ -2266,26 +2382,26 @@
                     "Value": "4",
                     "Kind": 0,
                     "Span": {
-                      "StartLine": 55,
+                      "StartLine": 72,
                       "StartColumn": 25,
-                      "EndLine": 55,
+                      "EndLine": 72,
                       "EndColumn": 26,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 55,
+                    "StartLine": 72,
                     "StartColumn": 23,
-                    "EndLine": 55,
+                    "EndLine": 72,
                     "EndColumn": 26,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 55,
+                  "StartLine": 72,
                   "StartColumn": 5,
-                  "EndLine": 55,
+                  "EndLine": 72,
                   "EndColumn": 26,
                   "FileName": "other.a"
                 }
@@ -2304,9 +2420,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "uc",
                     "Span": {
-                      "StartLine": 56,
+                      "StartLine": 73,
                       "StartColumn": 21,
-                      "EndLine": 56,
+                      "EndLine": 73,
                       "EndColumn": 24,
                       "FileName": "other.a"
                     }
@@ -2316,26 +2432,26 @@
                     "Value": "5",
                     "Kind": 0,
                     "Span": {
-                      "StartLine": 56,
+                      "StartLine": 73,
                       "StartColumn": 26,
-                      "EndLine": 56,
+                      "EndLine": 73,
                       "EndColumn": 27,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 56,
+                    "StartLine": 73,
                     "StartColumn": 24,
-                    "EndLine": 56,
+                    "EndLine": 73,
                     "EndColumn": 27,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 56,
+                  "StartLine": 73,
                   "StartColumn": 5,
-                  "EndLine": 56,
+                  "EndLine": 73,
                   "EndColumn": 27,
                   "FileName": "other.a"
                 }
@@ -2354,27 +2470,27 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "uc",
                     "Span": {
-                      "StartLine": 57,
+                      "StartLine": 74,
                       "StartColumn": 22,
-                      "EndLine": 57,
+                      "EndLine": 74,
                       "EndColumn": 24,
                       "FileName": "other.a"
                     }
                   },
                   "Position": 0,
                   "Span": {
-                    "StartLine": 57,
+                    "StartLine": 74,
                     "StartColumn": 21,
-                    "EndLine": 57,
+                    "EndLine": 74,
                     "EndColumn": 22,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 57,
+                  "StartLine": 74,
                   "StartColumn": 5,
-                  "EndLine": 57,
+                  "EndLine": 74,
                   "EndColumn": 24,
                   "FileName": "other.a"
                 }
@@ -2393,9 +2509,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "uc",
                     "Span": {
-                      "StartLine": 60,
+                      "StartLine": 76,
                       "StartColumn": 24,
-                      "EndLine": 60,
+                      "EndLine": 76,
                       "EndColumn": 27,
                       "FileName": "other.a"
                     }
@@ -2405,26 +2521,26 @@
                     "Value": "2",
                     "Kind": 0,
                     "Span": {
-                      "StartLine": 60,
+                      "StartLine": 76,
                       "StartColumn": 30,
-                      "EndLine": 60,
+                      "EndLine": 76,
                       "EndColumn": 31,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 60,
+                    "StartLine": 76,
                     "StartColumn": 27,
-                    "EndLine": 60,
+                    "EndLine": 76,
                     "EndColumn": 31,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 60,
+                  "StartLine": 76,
                   "StartColumn": 5,
-                  "EndLine": 60,
+                  "EndLine": 76,
                   "EndColumn": 31,
                   "FileName": "other.a"
                 }
@@ -2443,9 +2559,9 @@
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "uc",
                     "Span": {
-                      "StartLine": 61,
+                      "StartLine": 77,
                       "StartColumn": 25,
-                      "EndLine": 61,
+                      "EndLine": 77,
                       "EndColumn": 28,
                       "FileName": "other.a"
                     }
@@ -2455,129 +2571,27 @@
                     "Value": "1",
                     "Kind": 0,
                     "Span": {
-                      "StartLine": 61,
+                      "StartLine": 77,
                       "StartColumn": 31,
-                      "EndLine": 61,
+                      "EndLine": 77,
                       "EndColumn": 32,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 61,
+                    "StartLine": 77,
                     "StartColumn": 28,
-                    "EndLine": 61,
+                    "EndLine": 77,
                     "EndColumn": 32,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 61,
+                  "StartLine": 77,
                   "StartColumn": 5,
-                  "EndLine": 61,
+                  "EndLine": 77,
                   "EndColumn": 32,
-                  "FileName": "other.a"
-                }
-              },
-              {
-                "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
-                "Type": {
-                  "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-                  "TypeKind": 18
-                },
-                "Name": "booleanEqual",
-                "Expression": {
-                  "$type": "Astra.Objects.Parser.Expression.BinaryExpression, Astra",
-                  "Operator": 10,
-                  "Left": {
-                    "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
-                    "Value": "true",
-                    "Kind": 4,
-                    "Span": {
-                      "StartLine": 64,
-                      "StartColumn": 25,
-                      "EndLine": 64,
-                      "EndColumn": 30,
-                      "FileName": "other.a"
-                    }
-                  },
-                  "Right": {
-                    "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
-                    "Value": "false",
-                    "Kind": 4,
-                    "Span": {
-                      "StartLine": 64,
-                      "StartColumn": 33,
-                      "EndLine": 64,
-                      "EndColumn": 38,
-                      "FileName": "other.a"
-                    }
-                  },
-                  "Span": {
-                    "StartLine": 64,
-                    "StartColumn": 30,
-                    "EndLine": 64,
-                    "EndColumn": 38,
-                    "FileName": "other.a"
-                  }
-                },
-                "Modifiers": [],
-                "Span": {
-                  "StartLine": 64,
-                  "StartColumn": 5,
-                  "EndLine": 64,
-                  "EndColumn": 38,
-                  "FileName": "other.a"
-                }
-              },
-              {
-                "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
-                "Type": {
-                  "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-                  "TypeKind": 18
-                },
-                "Name": "booleanNotEqual",
-                "Expression": {
-                  "$type": "Astra.Objects.Parser.Expression.BinaryExpression, Astra",
-                  "Operator": 11,
-                  "Left": {
-                    "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
-                    "Value": "true",
-                    "Kind": 4,
-                    "Span": {
-                      "StartLine": 65,
-                      "StartColumn": 28,
-                      "EndLine": 65,
-                      "EndColumn": 33,
-                      "FileName": "other.a"
-                    }
-                  },
-                  "Right": {
-                    "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
-                    "Value": "false",
-                    "Kind": 4,
-                    "Span": {
-                      "StartLine": 65,
-                      "StartColumn": 36,
-                      "EndLine": 65,
-                      "EndColumn": 41,
-                      "FileName": "other.a"
-                    }
-                  },
-                  "Span": {
-                    "StartLine": 65,
-                    "StartColumn": 33,
-                    "EndLine": 65,
-                    "EndColumn": 41,
-                    "FileName": "other.a"
-                  }
-                },
-                "Modifiers": [],
-                "Span": {
-                  "StartLine": 65,
-                  "StartColumn": 5,
-                  "EndLine": 65,
-                  "EndColumn": 41,
                   "FileName": "other.a"
                 }
               },
@@ -2598,9 +2612,9 @@
                       "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                       "Name": "c",
                       "Span": {
-                        "StartLine": 68,
+                        "StartLine": 83,
                         "StartColumn": 22,
-                        "EndLine": 68,
+                        "EndLine": 83,
                         "EndColumn": 24,
                         "FileName": "other.a"
                       }
@@ -2610,17 +2624,17 @@
                       "Value": "5",
                       "Kind": 0,
                       "Span": {
-                        "StartLine": 68,
+                        "StartLine": 83,
                         "StartColumn": 26,
-                        "EndLine": 68,
+                        "EndLine": 83,
                         "EndColumn": 27,
                         "FileName": "other.a"
                       }
                     },
                     "Span": {
-                      "StartLine": 68,
+                      "StartLine": 83,
                       "StartColumn": 24,
-                      "EndLine": 68,
+                      "EndLine": 83,
                       "EndColumn": 27,
                       "FileName": "other.a"
                     }
@@ -2630,26 +2644,26 @@
                     "Value": "2",
                     "Kind": 0,
                     "Span": {
-                      "StartLine": 68,
+                      "StartLine": 83,
                       "StartColumn": 31,
-                      "EndLine": 68,
+                      "EndLine": 83,
                       "EndColumn": 32,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 68,
+                    "StartLine": 83,
                     "StartColumn": 29,
-                    "EndLine": 68,
+                    "EndLine": 83,
                     "EndColumn": 32,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 68,
+                  "StartLine": 83,
                   "StartColumn": 5,
-                  "EndLine": 68,
+                  "EndLine": 83,
                   "EndColumn": 32,
                   "FileName": "other.a"
                 }
@@ -2671,9 +2685,9 @@
                       "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                       "Name": "c",
                       "Span": {
-                        "StartLine": 69,
+                        "StartLine": 84,
                         "StartColumn": 31,
-                        "EndLine": 69,
+                        "EndLine": 84,
                         "EndColumn": 33,
                         "FileName": "other.a"
                       }
@@ -2683,17 +2697,17 @@
                       "Value": "5",
                       "Kind": 0,
                       "Span": {
-                        "StartLine": 69,
+                        "StartLine": 84,
                         "StartColumn": 35,
-                        "EndLine": 69,
+                        "EndLine": 84,
                         "EndColumn": 36,
                         "FileName": "other.a"
                       }
                     },
                     "Span": {
-                      "StartLine": 69,
+                      "StartLine": 84,
                       "StartColumn": 33,
-                      "EndLine": 69,
+                      "EndLine": 84,
                       "EndColumn": 36,
                       "FileName": "other.a"
                     }
@@ -2705,9 +2719,9 @@
                       "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                       "Name": "d",
                       "Span": {
-                        "StartLine": 69,
+                        "StartLine": 84,
                         "StartColumn": 41,
-                        "EndLine": 69,
+                        "EndLine": 84,
                         "EndColumn": 43,
                         "FileName": "other.a"
                       }
@@ -2717,46 +2731,35 @@
                       "Value": "10",
                       "Kind": 0,
                       "Span": {
-                        "StartLine": 69,
+                        "StartLine": 84,
                         "StartColumn": 45,
-                        "EndLine": 69,
+                        "EndLine": 84,
                         "EndColumn": 47,
                         "FileName": "other.a"
                       }
                     },
                     "Span": {
-                      "StartLine": 69,
+                      "StartLine": 84,
                       "StartColumn": 43,
-                      "EndLine": 69,
+                      "EndLine": 84,
                       "EndColumn": 47,
                       "FileName": "other.a"
                     }
                   },
                   "Span": {
-                    "StartLine": 69,
+                    "StartLine": 84,
                     "StartColumn": 38,
-                    "EndLine": 69,
+                    "EndLine": 84,
                     "EndColumn": 48,
                     "FileName": "other.a"
                   }
                 },
                 "Modifiers": [],
                 "Span": {
-                  "StartLine": 69,
+                  "StartLine": 84,
                   "StartColumn": 5,
-                  "EndLine": 69,
+                  "EndLine": 84,
                   "EndColumn": 48,
-                  "FileName": "other.a"
-                }
-              },
-              {
-                "$type": "Astra.Objects.Parser.Statement.ControlFlow.ReturnStatement, Astra",
-                "Expression": null,
-                "Span": {
-                  "StartLine": 71,
-                  "StartColumn": 5,
-                  "EndLine": 71,
-                  "EndColumn": 5,
                   "FileName": "other.a"
                 }
               }
@@ -2764,7 +2767,7 @@
             "Span": {
               "StartLine": 3,
               "StartColumn": 18,
-              "EndLine": 72,
+              "EndLine": 85,
               "EndColumn": 1,
               "FileName": "other.a"
             }
@@ -2774,7 +2777,240 @@
           "Span": {
             "StartLine": 3,
             "StartColumn": 1,
-            "EndLine": 72,
+            "EndLine": 85,
+            "EndColumn": 1,
+            "FileName": "other.a"
+          }
+        },
+        {
+          "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
+          "Name": "validVoid",
+          "ReturnType": {
+            "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+            "TypeKind": 19
+          },
+          "Parameters": [],
+          "Body": {
+            "Statements": [
+              {
+                "$type": "Astra.Objects.Parser.Statement.ControlFlow.ReturnStatement, Astra",
+                "Expression": null,
+                "Span": {
+                  "StartLine": 88,
+                  "StartColumn": 5,
+                  "EndLine": 88,
+                  "EndColumn": 5,
+                  "FileName": "other.a"
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 87,
+              "StartColumn": 23,
+              "EndLine": 89,
+              "EndColumn": 1,
+              "FileName": "other.a"
+            }
+          },
+          "TypeParameters": [],
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 87,
+            "StartColumn": 1,
+            "EndLine": 89,
+            "EndColumn": 1,
+            "FileName": "other.a"
+          }
+        },
+        {
+          "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
+          "Name": "validInt",
+          "ReturnType": {
+            "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+            "TypeKind": 3
+          },
+          "Parameters": [],
+          "Body": {
+            "Statements": [
+              {
+                "$type": "Astra.Objects.Parser.Statement.ControlFlow.ReturnStatement, Astra",
+                "Expression": {
+                  "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
+                  "Value": "42",
+                  "Kind": 0,
+                  "Span": {
+                    "StartLine": 92,
+                    "StartColumn": 12,
+                    "EndLine": 92,
+                    "EndColumn": 14,
+                    "FileName": "other.a"
+                  }
+                },
+                "Span": {
+                  "StartLine": 92,
+                  "StartColumn": 5,
+                  "EndLine": 92,
+                  "EndColumn": 12,
+                  "FileName": "other.a"
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 91,
+              "StartColumn": 23,
+              "EndLine": 93,
+              "EndColumn": 1,
+              "FileName": "other.a"
+            }
+          },
+          "TypeParameters": [],
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 91,
+            "StartColumn": 1,
+            "EndLine": 93,
+            "EndColumn": 1,
+            "FileName": "other.a"
+          }
+        },
+        {
+          "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
+          "Name": "invalidVoid",
+          "ReturnType": {
+            "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+            "TypeKind": 19
+          },
+          "Parameters": [],
+          "Body": {
+            "Statements": [
+              {
+                "$type": "Astra.Objects.Parser.Statement.ControlFlow.ReturnStatement, Astra",
+                "Expression": {
+                  "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
+                  "Value": "42",
+                  "Kind": 0,
+                  "Span": {
+                    "StartLine": 96,
+                    "StartColumn": 12,
+                    "EndLine": 96,
+                    "EndColumn": 14,
+                    "FileName": "other.a"
+                  }
+                },
+                "Span": {
+                  "StartLine": 96,
+                  "StartColumn": 5,
+                  "EndLine": 96,
+                  "EndColumn": 12,
+                  "FileName": "other.a"
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 95,
+              "StartColumn": 25,
+              "EndLine": 97,
+              "EndColumn": 1,
+              "FileName": "other.a"
+            }
+          },
+          "TypeParameters": [],
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 95,
+            "StartColumn": 1,
+            "EndLine": 97,
+            "EndColumn": 1,
+            "FileName": "other.a"
+          }
+        },
+        {
+          "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
+          "Name": "invalidInt",
+          "ReturnType": {
+            "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+            "TypeKind": 3
+          },
+          "Parameters": [],
+          "Body": {
+            "Statements": [
+              {
+                "$type": "Astra.Objects.Parser.Statement.ControlFlow.ReturnStatement, Astra",
+                "Expression": null,
+                "Span": {
+                  "StartLine": 100,
+                  "StartColumn": 5,
+                  "EndLine": 100,
+                  "EndColumn": 5,
+                  "FileName": "other.a"
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 99,
+              "StartColumn": 25,
+              "EndLine": 101,
+              "EndColumn": 1,
+              "FileName": "other.a"
+            }
+          },
+          "TypeParameters": [],
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 99,
+            "StartColumn": 1,
+            "EndLine": 101,
+            "EndColumn": 1,
+            "FileName": "other.a"
+          }
+        },
+        {
+          "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
+          "Name": "invalidType",
+          "ReturnType": {
+            "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
+            "TypeKind": 3
+          },
+          "Parameters": [],
+          "Body": {
+            "Statements": [
+              {
+                "$type": "Astra.Objects.Parser.Statement.ControlFlow.ReturnStatement, Astra",
+                "Expression": {
+                  "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
+                  "Value": "true",
+                  "Kind": 4,
+                  "Span": {
+                    "StartLine": 104,
+                    "StartColumn": 12,
+                    "EndLine": 104,
+                    "EndColumn": 16,
+                    "FileName": "other.a"
+                  }
+                },
+                "Span": {
+                  "StartLine": 104,
+                  "StartColumn": 5,
+                  "EndLine": 104,
+                  "EndColumn": 12,
+                  "FileName": "other.a"
+                }
+              }
+            ],
+            "Span": {
+              "StartLine": 103,
+              "StartColumn": 26,
+              "EndLine": 105,
+              "EndColumn": 1,
+              "FileName": "other.a"
+            }
+          },
+          "TypeParameters": [],
+          "Modifiers": [],
+          "Span": {
+            "StartLine": 103,
+            "StartColumn": 1,
+            "EndLine": 105,
             "EndColumn": 1,
             "FileName": "other.a"
           }

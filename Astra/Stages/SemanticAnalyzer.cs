@@ -441,13 +441,13 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                         AnalyzeVariable(variableDecl);
                         break;
                     case ExpressionStatement expressionStatement:
-                        AnalyzeExpression(expressionStatement.Expression);
+                        AnalyzeExpression(expressionStatement.Expression, expressionStatement.Span);
                         break;
                 }
             }
             catch (SemanticException e)
             {
-                logger.Report(e.Severity, e.Message, new SourceSpan(0, 0, 0, 0, logger.CurrentFile.Value));
+                logger.Report(e.Severity, e.Message, e.Span ?? new SourceSpan(0, 0, 0, 0, logger.CurrentFile.Value));
             }
         }
     }
@@ -476,11 +476,11 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         ExitScope();
     }
     
-    private void AnalyzeInterface(InterfaceDeclaration interfaceDeclaration)
+    private void AnalyzeInterface(InterfaceDeclaration interfaceDecl)
     {
-        InterfaceDeclaration symbol = GetSymbol<InterfaceDeclaration>(interfaceDeclaration.Name);
+        InterfaceSymbol symbol = GetSymbol<InterfaceSymbol>(interfaceDecl.Name);
         
-        AnalyzeFields(interfaceDeclaration.Fields, true);
+        AnalyzeFields(interfaceDecl.Fields, true);
     }
 
     private void AnalyzeFunction(FunctionDeclaration functionDecl)
@@ -491,9 +491,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         _currentFunction = symbol;
         
         AnalyzeParameters(functionDecl.Parameters);
-        
-        foreach (AstNode statement in functionDecl.Body.Statements)
-            AnalyzeStatement(statement);
+        AnalyzeStatement(functionDecl.Body.Statements);
         
         ExitScope();
         _currentFunction = null;
@@ -501,44 +499,57 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private void AnalyzeVariable(VariableDeclaration variableDecl)
     {
+        VariableSymbol symbol = GetSymbol<VariableSymbol>(variableDecl.Name);
         
+        AnalyzeExpression(variableDecl.Expression, variableDecl.Span);
     }
 
-    private void AnalyzeStatement(AstNode statement)
+    private void AnalyzeStatement(List<AstNode> statement)
     {
-        switch (statement)
+        foreach (AstNode statementNode in statement)
         {
-            case ExpressionStatement expressionStatement:
-                AnalyzeExpression(expressionStatement.Expression);
-                break;
-            case VariableDeclaration variableDeclaration:
-                AnalyzeVariable(variableDeclaration);
-                break;
-            case ReturnStatement returnStatement:
-                AnalyzeReturnStatement(returnStatement);
-                break;
+            try
+            {
+                switch (statementNode)
+                {
+                    case ExpressionStatement expressionStatement:
+                        AnalyzeExpression(expressionStatement.Expression, expressionStatement.Span);
+                        break;
+                    case VariableDeclaration variableDeclaration:
+                        AnalyzeVariable(variableDeclaration);
+                        break;
+                    case ReturnStatement returnStatement:
+                        AnalyzeReturnStatement(returnStatement);
+                        break;
+                }
+            }
+            catch (SemanticException e)
+            {
+                logger.Report(e.Severity, e.Message, e.Span ?? new SourceSpan(0, 0, 0, 0, logger.CurrentFile.Value));
+            }
         }
     }
     
-    private TypeBase AnalyzeExpression(ExpressionBase expression)
+    private TypeBase AnalyzeExpression(ExpressionBase expression, SourceSpan span = null)
     {
         if (expression == null)
-            throw new SemanticException(DiagnosticSeverity.Error, $"Expression cannot be null");
+            throw new SemanticException(DiagnosticSeverity.Error, $"Expression cannot be null", span);
+
         return expression switch
         {
-            //ArrayLiteralExpression arrayLiteral => AnalyzeArrayLiteral(arrayLiteral),
-            //AssignmentExpression assignment => AnalyzeAssignment(assignment),
+            ArrayLiteralExpression arrayLiteral => AnalyzeArrayLiteral(arrayLiteral),
+            AssignmentExpression assignment => AnalyzeAssignment(assignment),
             BinaryExpression binary => AnalyzeBinary(binary),
-            //CallExpression call => AnalyzeCall(call),
-            //CastExpression cast => AnalyzeCast(cast),
+            CallExpression call => AnalyzeCall(call),
+            CastExpression cast => AnalyzeCast(cast),
             IdentifierExpression identifier => AnalyzeIdentifier(identifier),
-            //IndexExpression index => AnalyzeIndex(index),
+            IndexExpression index => AnalyzeIndex(index),
             LiteralExpression literal => AnalyzeLiteral(literal),
-            //MemberExpression member => AnalyzeMember(member),
-            //StructLiteralExpression structLiteral => AnalyzeStructLiteral(structLiteral),
-            //TypeExpression type => AnalyzeType(type),
+            MemberExpression member => AnalyzeMember(member),
+            StructLiteralExpression structLiteral => AnalyzeStructLiteral(structLiteral),
+            TypeExpression type => AnalyzeType(type),
             UnaryExpression unary => AnalyzeUnary(unary),
-            _ => throw new SemanticException(DiagnosticSeverity.Error, $"Unsupported expression: {expression.GetType().Name}")
+            _ => throw new SemanticException(DiagnosticSeverity.Error, $"Unsupported expression: {expression.GetType().Name}", span)
         };
     }
 
@@ -571,8 +582,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeBinary(BinaryExpression binary)
     {
-        TypeBase leftType = AnalyzeExpression(binary.Left);
-        TypeBase rightType = AnalyzeExpression(binary.Right);
+        TypeBase leftType = AnalyzeExpression(binary.Left, binary.Span);
+        TypeBase rightType = AnalyzeExpression(binary.Right, binary.Span);
         
         return binary.Operator switch
         {
@@ -592,9 +603,10 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             BinaryOperator.BitwiseOr
                 or BinaryOperator.BitwiseXor
                 or BinaryOperator.BitwiseAnd
-                or BinaryOperator.ShiftLeft
-                or BinaryOperator.ShiftRight
                 => AnalyzeBitwise(leftType, rightType, binary),
+            BinaryOperator.ShiftLeft
+                or BinaryOperator.ShiftRight
+                => AnalyzeShift(leftType, rightType, binary),
             BinaryOperator.LogicalAnd
                 or BinaryOperator.LogicalOr
                 => AnalyzeLogical(leftType, rightType, binary),
@@ -666,17 +678,16 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeBitwise(TypeBase leftType, TypeBase rightType, BinaryExpression expression)
     {
-        switch (expression.Operator)
-        {
-            case BinaryOperator.BitwiseAnd:
-            case BinaryOperator.BitwiseOr:
-            case BinaryOperator.BitwiseXor:
-                if (!IsIntegerType(GetPrimitiveKind(leftType)) || !IsIntegerType(GetPrimitiveKind(rightType)))
-                    throw new SemanticException(DiagnosticSeverity.Error, "Bitwise operators require integer operands.", expression.Span);
-                return PromoteNumericTypes(leftType, rightType, expression);
-        }
-        
-        throw new SemanticException(DiagnosticSeverity.Error, $"Unknown bitwise operator '{expression.Operator}'.", expression.Span);
+        if (!IsIntegerType(GetPrimitiveKind(leftType)) || !IsIntegerType(GetPrimitiveKind(rightType)))
+            throw new SemanticException(DiagnosticSeverity.Error, "Bitwise operators require integer operands.", expression.Span);
+        return PromoteNumericTypes(leftType, rightType, expression);
+    }
+
+    private TypeBase AnalyzeShift(TypeBase leftType, TypeBase rightType, BinaryExpression expression)
+    {
+        if (!IsIntegerType(GetPrimitiveKind(leftType)) || !IsIntegerType(GetPrimitiveKind(rightType)))
+            throw new SemanticException(DiagnosticSeverity.Error, "Bitwise operators require integer operands.", expression.Span);
+        return leftType;
     }
 
     private TypeBase AnalyzeLogical(TypeBase leftType, TypeBase rightType, BinaryExpression expression)
@@ -714,22 +725,22 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeIncrement(TypeBase operand, UnaryExpression expression)
     {
-        return new TypeBase();
+        
     }
 
     private TypeBase AnalyzeDecrement(TypeBase operand, UnaryExpression expression)
     {
-        return new TypeBase();
+        
     }
 
     private TypeBase AnalyzeAddressOf(TypeBase operand, UnaryExpression expression)
     {
-        return new TypeBase();
+        
     }
 
     private TypeBase AnalyzeDereference(TypeBase operand, UnaryExpression expression)
     {
-        return new TypeBase();
+        
     }
 
     private void AnalyzeReturnStatement(ReturnStatement returnStatement)
@@ -737,11 +748,23 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         FunctionSymbol function = _currentFunction;
 
         if (returnStatement.Expression == null && !IsVoid(function.ReturnType))
-            logger.Report(DiagnosticSeverity.Error, $"Function '{function.Name}' must return a value.", returnStatement.Span);
+        {
+            logger.Report(DiagnosticSeverity.Error, $"Function {function.Name} must return a value.", returnStatement.Span);
+            return;
+        }
+
+        if (returnStatement.Expression != null && IsVoid(function.ReturnType))
+        {
+            logger.Report(DiagnosticSeverity.Error, $"Void function {function.Name} cannot return a value.", returnStatement.Span);
+            return;
+        }
         
+        if (returnStatement.Expression == null)
+            return;
+
         TypeBase expectedType = ResolveType(function.ReturnType);
-        TypeBase actualType = AnalyzeExpression(returnStatement.Expression);
-            
+        TypeBase actualType = AnalyzeExpression(returnStatement.Expression, returnStatement.Span);
+        
         if (!AreTypesCompatible(expectedType, actualType))
             logger.Report(DiagnosticSeverity.Error, $"Cannot return {GetTypeName(actualType)} from a function returning {GetTypeName(expectedType)}.", returnStatement.Span);
     }
@@ -1020,7 +1043,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private bool AreTypesCompatible(TypeBase expectedType, TypeBase actualType)
     {
-        if (expectedType == actualType)
+        if (expectedType is PrimitiveType expectedPrimitive && actualType is PrimitiveType actualPrimitive &&
+            expectedPrimitive.TypeKind == actualPrimitive.TypeKind)
             return true;
         
         if (IsNumericType(expectedType) && IsNumericType(actualType))
