@@ -21,6 +21,6 @@
     },
     "Emit": "Validated_AST",
     "Debug": false,
-    "Verbose": true
+    "Verbose": false
   }
 }

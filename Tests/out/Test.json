@@ -48,7 +48,7 @@
           "Name": "main",
           "ReturnType": {
             "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-            "TypeKind": 17
+            "TypeKind": 19
           },
           "Parameters": [],
           "Body": {
@@ -76,7 +76,7 @@
           "Name": "test",
           "ReturnType": {
             "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-            "TypeKind": 17
+            "TypeKind": 19
           },
           "Parameters": [],
           "Body": {
@@ -104,7 +104,7 @@
           "Name": "helper",
           "ReturnType": {
             "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-            "TypeKind": 17
+            "TypeKind": 19
           },
           "Parameters": [],
           "Body": {
@@ -182,7 +182,7 @@
           "Name": "start",
           "ReturnType": {
             "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-            "TypeKind": 17
+            "TypeKind": 19
           },
           "Parameters": [],
           "Body": {
@@ -460,7 +460,7 @@
           "Name": "update",
           "ReturnType": {
             "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-            "TypeKind": 17
+            "TypeKind": 19
           },
           "Parameters": [],
           "Body": {
@@ -527,7 +527,7 @@
           "Name": "render",
           "ReturnType": {
             "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-            "TypeKind": 17
+            "TypeKind": 19
           },
           "Parameters": [],
           "Body": {
@@ -602,12 +602,7 @@
                 "$type": "Astra.Objects.Parser.Statement.ControlFlow.ReturnStatement, Astra",
                 "Expression": {
                   "$type": "Astra.Objects.Parser.Expression.BinaryExpression, Astra",
-                  "Operator": {
-                    "Type": 3,
-                    "Value": "+",
-                    "Line": 4,
-                    "Column": 14
-                  },
+                  "Operator": 0,
                   "Left": {
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "a",
@@ -710,12 +705,7 @@
                 "$type": "Astra.Objects.Parser.Statement.ControlFlow.ReturnStatement, Astra",
                 "Expression": {
                   "$type": "Astra.Objects.Parser.Expression.BinaryExpression, Astra",
-                  "Operator": {
-                    "Type": 3,
-                    "Value": "-",
-                    "Line": 4,
-                    "Column": 14
-                  },
+                  "Operator": 1,
                   "Left": {
                     "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
                     "Name": "c",
@@ -798,7 +788,7 @@
           "Name": "draw",
           "ReturnType": {
             "$type": "Astra.Objects.Parser.Types.PrimitiveType, Astra",
-            "TypeKind": 17
+            "TypeKind": 19
           },
           "Parameters": [],
           "Body": {

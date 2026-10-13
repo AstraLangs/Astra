@@ -23,6 +23,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     public ProgramNode Analyze()
     {
+        logger.Info("test");
+
         Collect(mergedAst);
         ResolveTypes(mergedAst);
         AnalyzeBodies(mergedAst);
@@ -370,14 +372,16 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 {
                     PrimitiveTypeKind.Int => new PrimitiveType(PrimitiveTypeKind.Int32),
                     PrimitiveTypeKind.UInt => new PrimitiveType(PrimitiveTypeKind.UInt32),
-                    PrimitiveTypeKind.Float32 => new PrimitiveType(PrimitiveTypeKind.Float32),
+                    PrimitiveTypeKind.Float => new PrimitiveType(PrimitiveTypeKind.Float32),
+                    _ => primitiveType
                 };
             case 64:
                 return primitiveType.TypeKind switch
                 {
                     PrimitiveTypeKind.Int => new PrimitiveType(PrimitiveTypeKind.Int64),
                     PrimitiveTypeKind.UInt => new PrimitiveType(PrimitiveTypeKind.UInt64),
-                    PrimitiveTypeKind.Float32 => new PrimitiveType(PrimitiveTypeKind.Float64),
+                    PrimitiveTypeKind.Float => new PrimitiveType(PrimitiveTypeKind.Float64),
+                    _ => primitiveType
                 };
         }
         
@@ -522,17 +526,17 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         return expression switch
         {
-            ArrayLiteralExpression arrayLiteral => AnalyzeArrayLiteral(arrayLiteral),
-            AssignmentExpression assignment => AnalyzeAssignment(assignment),
+            //ArrayLiteralExpression arrayLiteral => AnalyzeArrayLiteral(arrayLiteral),
+            //AssignmentExpression assignment => AnalyzeAssignment(assignment),
             BinaryExpression binary => AnalyzeBinary(binary),
-            CallExpression call => AnalyzeCall(call),
-            CastExpression cast => AnalyzeCast(cast),
+            //CallExpression call => AnalyzeCall(call),
+            //CastExpression cast => AnalyzeCast(cast),
             IdentifierExpression identifier => AnalyzeIdentifier(identifier),
-            IndexExpression index => AnalyzeIndex(index),
+            //IndexExpression index => AnalyzeIndex(index),
             LiteralExpression literal => AnalyzeLiteral(literal),
-            MemberExpression member => AnalyzeMember(member),
-            StructLiteralExpression structLiteral => AnalyzeStructLiteral(structLiteral),
-            TypeExpression type => AnalyzeType(type),
+            //MemberExpression member => AnalyzeMember(member),
+            //StructLiteralExpression structLiteral => AnalyzeStructLiteral(structLiteral),
+            //TypeExpression type => AnalyzeType(type),
             UnaryExpression unary => AnalyzeUnary(unary),
             _ => throw new SemanticException(DiagnosticSeverity.Error, $"Unsupported expression: {expression.GetType().Name}")
         };
@@ -710,22 +714,22 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeIncrement(TypeBase operand, UnaryExpression expression)
     {
-        
+        return new TypeBase();
     }
 
     private TypeBase AnalyzeDecrement(TypeBase operand, UnaryExpression expression)
     {
-        
+        return new TypeBase();
     }
 
     private TypeBase AnalyzeAddressOf(TypeBase operand, UnaryExpression expression)
     {
-        
+        return new TypeBase();
     }
 
     private TypeBase AnalyzeDereference(TypeBase operand, UnaryExpression expression)
     {
-        
+        return new TypeBase();
     }
 
     private void AnalyzeReturnStatement(ReturnStatement returnStatement)

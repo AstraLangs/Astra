@@ -34,6 +34,8 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         "uint64",
         "uint128",
 
+        "float",
+        "float16",
         "float32",
         "float64",
 
