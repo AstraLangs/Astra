@@ -8,6 +8,8 @@ public enum SymbolKind
     Interface,
     Enum,
     EnumMember,
+    Bitset,
+    BitsetMember,
     Function,
     Variable,
     Parameter,

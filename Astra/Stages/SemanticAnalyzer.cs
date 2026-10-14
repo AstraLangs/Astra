@@ -471,11 +471,26 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     private void ResolveMember(MemberExpression memberExpression)
     {
         ResolveExpression(memberExpression.Object, memberExpression.Span);
-        
+
         if (memberExpression.ResolvedSymbol != null)
             return;
         
-        SymbolGroup symbolGroup = GetSymbolGroup(memberExpression.Member);
+        TypeBase? objectType = ResolveType(AnalyzeExpression(memberExpression.Object, memberExpression.Object.Span));
+
+        Scope? memberScope = objectType switch
+        {
+            EntityType entityType => entityType.Symbol.Scope,
+            StructType structType => structType.Symbol.Scope,
+            _ => null
+        };
+
+        if (memberScope == null)
+        {
+            logger.Report(DiagnosticSeverity.Error, $"Type does not support member access '{memberExpression.Member}'.", memberExpression.Span);
+            return;
+        }
+        
+        SymbolGroup symbolGroup = memberScope.LookupLocal(memberExpression.Member);
 
         if (symbolGroup == null)
         {
@@ -630,7 +645,13 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         VariableSymbol symbol = GetSymbol<VariableSymbol>(variableDecl.Name);
         
-        AnalyzeExpression(variableDecl.Expression, variableDecl.Span);
+        TypeBase valueType = AnalyzeExpression(variableDecl.Expression, variableDecl.Span);
+        
+        if (valueType == null)
+            return;
+        
+        if (!TypeSystem.AreTypesCompatible(valueType, variableDecl.Type))
+            throw new SemanticException(DiagnosticSeverity.Error, $"Cannot assign {TypeSystem.GetTypeName(valueType)} to {TypeSystem.GetTypeName(variableDecl.Type)}.", variableDecl.Span);
     }
 
     private void AnalyzeStatement(List<AstNode> statement)
@@ -776,14 +797,14 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         return expression switch
         {
             //ArrayLiteralExpression arrayLiteral => AnalyzeArrayLiteral(arrayLiteral),
-            //AssignmentExpression assignment => AnalyzeAssignment(assignment),
+            AssignmentExpression assignment => AnalyzeAssignment(assignment),
             BinaryExpression binary => AnalyzeBinary(binary),
-            //CallExpression call => AnalyzeCall(call),
+            CallExpression call => AnalyzeCall(call),
             //CastExpression cast => AnalyzeCast(cast),
             IdentifierExpression identifier => AnalyzeIdentifier(identifier),
             //IndexExpression index => AnalyzeIndex(index),
             LiteralExpression literal => AnalyzeLiteral(literal),
-            //MemberExpression member => AnalyzeMember(member),
+            MemberExpression member => AnalyzeMember(member),
             //StructLiteralExpression structLiteral => AnalyzeStructLiteral(structLiteral),
             //TypeExpression type => AnalyzeType(type),
             UnaryExpression unary => AnalyzeUnary(unary),
@@ -816,6 +837,50 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             FieldSymbol field => field.Type,
             _ => throw new SemanticException(DiagnosticSeverity.Error, $"'{identifier.Name}' is not a value.", identifier.Span)
         };
+    }
+
+    private TypeBase AnalyzeMember(MemberExpression member)
+    {
+        if (member.ResolvedSymbol == null || member.ResolvedSymbol.Symbols.Count == 0)
+            return null;
+        
+        return member.ResolvedSymbol.Symbols[0] switch
+        {
+            FieldSymbol field => field.Type,
+            VariableSymbol variable => variable.Type,
+            FunctionSymbol function => function.ReturnType,
+            EntitySymbol entity => new EntityType(entity),
+            StructSymbol structSymbol => new StructType(structSymbol),
+            InterfaceSymbol interfaceSymbol => new InterfaceType(interfaceSymbol),
+            EnumSymbol enumSymbol => new EnumType(enumSymbol),
+            BitsetSymbol bitsetSymbol => new BitsetType(bitsetSymbol),
+            _ => throw new SemanticException(DiagnosticSeverity.Error, $"Cannot determine the type of symbol '{member.Member}'.", member.Span)
+        };
+    }
+
+    private TypeBase AnalyzeAssignment(AssignmentExpression assignment)
+    {
+        TypeBase targetType = AnalyzeExpression(assignment.Object);
+        TypeBase valueType = AnalyzeExpression(assignment.Value);
+        
+        if (targetType == null || valueType == null)
+            return null;
+
+        if (!IsAssignable(assignment.Object))
+            throw new SemanticException(DiagnosticSeverity.Error, $"Expression is not assignable.", assignment.Span);
+        
+        if (!TypeSystem.AreTypesCompatible(valueType, targetType))
+            throw new SemanticException(DiagnosticSeverity.Error, $"Cannot assign {TypeSystem.GetTypeName(valueType)} to {TypeSystem.GetTypeName(targetType)}.", assignment.Span);
+        
+        return targetType;
+    }
+
+    private TypeBase AnalyzeCall(CallExpression call)
+    {
+        if (call.ResolvedSymbol == null)
+            return null;
+
+        return ((FunctionSymbol)call.ResolvedSymbol).ReturnType;
     }
 
     private TypeBase AnalyzeBinary(BinaryExpression binary)
@@ -980,12 +1045,21 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeAddressOf(TypeBase operand, UnaryExpression expression)
     {
-        return new PrimitiveType(PrimitiveTypeKind.Int);
+        if (operand == null)
+            return null;
+        
+        if (!IsAssignable(expression.Operand))
+            throw new SemanticException(DiagnosticSeverity.Error, $"Cannot take the address of this expression", expression.Span);
+        
+        return new PointerType(operand);
     }
 
     private TypeBase AnalyzeDereference(TypeBase operand, UnaryExpression expression)
     {
-        return new PrimitiveType(PrimitiveTypeKind.Int);
+        if (operand is not PointerType)
+            throw new SemanticException(DiagnosticSeverity.Error, $"Cannot dereference a non-pointer type", expression.Span);
+
+        return ResolveType(operand);
     }
     
     #endregion
@@ -998,6 +1072,50 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         
         
     }
+
+    private void ValidateModifiers(List<ModifierKind> modifiers, SymbolKind symbolKind, SourceSpan span)
+    {
+        HashSet<ModifierKind> visited = [];
+        foreach (ModifierKind modifier in modifiers)
+        {
+            bool isAllowed = modifier switch
+            {
+                ModifierKind.Public
+                    or ModifierKind.Private
+                    or ModifierKind.Internal
+                    => symbolKind is SymbolKind.Entity
+                        or SymbolKind.Struct
+                        or SymbolKind.Interface
+                        or SymbolKind.Enum
+                        or SymbolKind.Bitset
+                        or SymbolKind.Function
+                        or SymbolKind.Variable
+                        or SymbolKind.Field,
+                ModifierKind.External
+                    or ModifierKind.Const
+                    or ModifierKind.Readonly
+                    or ModifierKind.Static
+                    => symbolKind is SymbolKind.Function
+                        or SymbolKind.Variable,
+                ModifierKind.Generic
+                    => symbolKind is SymbolKind.Entity
+                        or SymbolKind.Struct
+                        or SymbolKind.Interface
+                        or SymbolKind.Function,
+                _ => false
+            };
+            
+            if (!visited.Add(modifier))
+                throw new SemanticException(DiagnosticSeverity.Warning, $"Declaration contains multiple {modifier} modifiers.", span);
+            
+            if (!isAllowed)
+                throw new SemanticException(DiagnosticSeverity.Warning, $"Declaration cannot contain the modifier {modifier}.", span);
+        }
+         
+        foreach (var (first, second) in IncompatibleModifiers)
+            if (visited.Contains(first) && visited.Contains(second))
+                throw new SemanticException(DiagnosticSeverity.Warning, $"Modifiers '{first}' and '{second}' cannot be used together.", span);
+    }
     
     #endregion
 
@@ -1009,8 +1127,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         {
             IdentifierExpression identifier => IsAssignableIdentifier(identifier),
             MemberExpression member => IsAssignableMember(member),
-            //IndexExpression index => IsAssignableIndex(index),
-            //UnaryExpression unary => IsAssignableUnary(unary),
+            IndexExpression index => IsAssignableIndex(index),
+            UnaryExpression unary => IsAssignableUnary(unary),
             _ => false
 
         };
@@ -1032,7 +1150,31 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private bool IsAssignableMember(MemberExpression member)
     {
-        return true;
+        if (member.ResolvedSymbol == null)
+            return false;
+        
+        return member.ResolvedSymbol.Symbols[0] switch
+        {
+            FieldSymbol field => !field.Modifiers.Contains(ModifierKind.Readonly) && !field.Modifiers.Contains(ModifierKind.Const),
+            VariableSymbol variable => !variable.Modifiers.Contains(ModifierKind.Readonly) && !variable.Modifiers.Contains(ModifierKind.Const),
+            _ => false
+        };
+    }
+    
+    private bool IsAssignableIndex(IndexExpression index)
+    {
+        TypeBase? targetType = AnalyzeExpression(index.Object, index.Object.Span);
+        
+        return ResolveType(targetType) is ArrayType;
+    }
+    
+    private bool IsAssignableUnary(UnaryExpression unary)
+    {
+        return unary.Operator switch
+        {
+            UnaryOperator.Dereference => true,
+            _ => false
+        };
     }
 
     private bool IsModifiable(List<ModifierKind> expression) => !expression.Contains(ModifierKind.Const) && !expression.Contains(ModifierKind.Readonly);
@@ -1045,6 +1187,18 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             throw new SemanticException(DiagnosticSeverity.Error, $"SymbolGroup {name} not found");
         
         return group;
+    }
+    
+    private bool IsAddressable(ExpressionBase expression)
+    {
+        return expression switch
+        {
+            IdentifierExpression identifier => identifier.ResolvedSymbol != null,
+            MemberExpression member => member.ResolvedSymbol != null,
+            IndexExpression index => IsAssignableIndex(index),
+            UnaryExpression unary => unary.Operator == UnaryOperator.Dereference,
+            _ => false
+        };
     }
     
     private T GetSymbol<T>(string name)
@@ -1062,5 +1216,19 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     
     private void ExitScope() => _currentScope = _currentScope.Parent ?? throw new InvalidOperationException("Cannot exit root scope");
     
+    #endregion
+
+    #region Definitions
+
+    private readonly (ModifierKind First, ModifierKind Second)[] IncompatibleModifiers =
+    [
+        (ModifierKind.Public, ModifierKind.Private),
+        (ModifierKind.Public, ModifierKind.Internal),
+        (ModifierKind.Private, ModifierKind.Internal),
+        (ModifierKind.Static, ModifierKind.External),
+        (ModifierKind.Generic, ModifierKind.External),
+        (ModifierKind.Const, ModifierKind.Readonly),
+    ];
+
     #endregion
 }
