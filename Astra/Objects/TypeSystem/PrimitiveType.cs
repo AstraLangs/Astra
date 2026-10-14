@@ -1,6 +1,6 @@
 using Astra.Objects.Enums;
 
-namespace Astra.Objects.Parser.Types;
+namespace Astra.Objects.TypeSystem;
 
 public class PrimitiveType(PrimitiveTypeKind typeKind) : TypeBase
 {

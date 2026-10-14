@@ -1,7 +1,7 @@
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
 using Astra.Objects.Parser.Expression;
-using Astra.Objects.Parser.Types;
+using Astra.Objects.TypeSystem;
 
 namespace Astra.Objects.Semantic;
 

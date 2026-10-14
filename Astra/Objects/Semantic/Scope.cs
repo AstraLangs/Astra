@@ -1,5 +1,5 @@
 using Astra.Objects.Enums;
-using Astra.Objects.Parser.Types;
+using Astra.Objects.TypeSystem;
 using Newtonsoft.Json;
 
 namespace Astra.Objects.Semantic;

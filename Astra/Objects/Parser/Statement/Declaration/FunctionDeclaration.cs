@@ -1,4 +1,4 @@
-using Astra.Objects.Parser.Types;
+using Astra.Objects.TypeSystem;
 
 namespace Astra.Objects.Parser.Statement.Declaration;
 

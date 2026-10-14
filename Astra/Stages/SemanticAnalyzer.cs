@@ -1,3 +1,6 @@
+using System.Collections.Frozen;
+using System.Reflection.Metadata;
+using Astra.Objects;
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
@@ -5,9 +8,10 @@ using Astra.Objects.Parser.Expression;
 using Astra.Objects.Parser.Statement;
 using Astra.Objects.Parser.Statement.ControlFlow;
 using Astra.Objects.Parser.Statement.Declaration;
-using Astra.Objects.Parser.Types;
-using Astra.Objects.Parser.Types.SemanticPhase;
 using Astra.Objects.Semantic;
+using Astra.Objects.TypeSystem;
+using Astra.Objects.TypeSystem.SemanticPhase;
+using Parameter = Astra.Objects.Parser.Parameter;
 
 namespace Astra.Stages;
 
@@ -252,11 +256,14 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                     case VariableDeclaration variableDecl:
                         ResolveVariable(variableDecl);
                         break;
+                    case ExpressionStatement expressionStatement:
+                        ResolveExpression(expressionStatement.Expression, node.Span);
+                        break;
                 }
             }
             catch (SemanticException e)
             {
-                logger.Report(e.Severity, e.Message, new SourceSpan(0, 0, 0, 0, logger.CurrentFile.Value));
+                logger.Report(e.Severity, e.Message, e.Span ?? new SourceSpan(0, 0, 0, 0, logger.CurrentFile.Value));
             }
         }
     }
@@ -287,8 +294,9 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         foreach (Parameter parameter in parameters)
         {
-            TypeBase parameterType = ResolveType(parameter.Type);
-            parameter.Type = parameterType;
+            parameter.Type = ResolveType(parameter.Type);
+            if (parameter.Expression != null)
+                ResolveExpression(parameter.Expression, parameter.Span);
         }
     }
 
@@ -335,6 +343,147 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         VariableSymbol symbol = GetSymbol<VariableSymbol>(variableDecl.Name);
         
         variableDecl.Type = ResolveType(variableDecl.Type);
+        ResolveExpression(variableDecl.Expression, variableDecl.Span);
+    }
+
+    private void ResolveExpression(ExpressionBase expression, SourceSpan span)
+    {
+        if (expression == null)
+            throw new SemanticException(DiagnosticSeverity.Error, $"Expression cannot be null", span);
+        
+        switch (expression)
+        {
+            case CallExpression callExpression:
+                foreach (ExpressionBase argument in callExpression.Args)
+                    ResolveExpression(argument, expression.Span);
+                
+                ResolveCall(callExpression);
+                break;
+            case IdentifierExpression identifierExpression:
+                ResolveIdentifier(identifierExpression);
+                break;
+            case MemberExpression memberExpression:
+                ResolveMember(memberExpression);
+                break;
+            case BinaryExpression binary:
+                ResolveExpression(binary.Left, binary.Span);
+                ResolveExpression(binary.Right, binary.Span);
+                break;
+            case UnaryExpression unary:
+                ResolveExpression(unary.Operand, unary.Span);
+                break;
+            case AssignmentExpression assignment:
+                ResolveExpression(assignment.Object, assignment.Span);
+                ResolveExpression(assignment.Value, assignment.Span);
+                break;
+            case IndexExpression index:
+                ResolveExpression(index.Object, index.Span);
+                ResolveExpression(index.Index, index.Span);
+                break;
+            case CastExpression cast:
+                ResolveExpression(cast.Value, cast.Span);
+                break;
+            case ArrayLiteralExpression arrayLiteral:
+                if (arrayLiteral.Elements.Count > 0)
+                    foreach (ExpressionBase item in arrayLiteral.Elements)
+                        if (item != null)
+                            ResolveExpression(item, item.Span);
+                break;
+            case StructLiteralExpression structLiteral:
+                if (structLiteral.Elements.Count > 0)
+                    foreach (ExpressionBase item in structLiteral.Elements)
+                        if (item != null)
+                            ResolveExpression(item, item.Span);
+                break;
+            case TypeExpression:
+            case LiteralExpression:
+                break;
+            default:
+                throw new NotSupportedException($"Expression resolution not implemented for {expression.GetType().Name}.");
+        }
+    }
+
+    private void ResolveCall(CallExpression callExpression)
+    {
+        SymbolGroup symbolGroup;
+        switch (callExpression.Object)
+        {
+            case IdentifierExpression identifierExpression:
+                ResolveIdentifier(identifierExpression);
+                symbolGroup = identifierExpression.ResolvedSymbol;
+                break;
+            case MemberExpression memberExpression:
+                ResolveMember(memberExpression);
+                symbolGroup = memberExpression.ResolvedSymbol;
+                break;
+            default:
+                throw new SemanticException(DiagnosticSeverity.Error, $"Cannot resolve call expression for {callExpression.Object.GetType().Name}.");
+        }
+        
+        callExpression.ResolvedSymbol = ResolveOverload(symbolGroup, callExpression);
+    }
+
+    private FunctionSymbol ResolveOverload(SymbolGroup symbolGroup, CallExpression callExpression)
+    {
+        List<TypeBase> argTypes = [];
+        foreach (ExpressionBase argType in callExpression.Args)
+            argTypes.Add(AnalyzeExpression(argType, argType.Span));
+        
+        foreach (FunctionSymbol symbol in symbolGroup.Symbols.OfType<FunctionSymbol>())
+        {
+            if (symbol.Parameters.Count != callExpression.Args.Count)
+                continue;
+
+            bool matches = true;
+
+            for (int i = 0; i < argTypes.Count; i++)
+            {
+                if (!TypeSystem.AreTypesCompatible(symbol.Parameters[i].Type, argTypes[i]))
+                {
+                    matches = false;
+                    break;
+                }
+            }
+            
+            if (matches)
+                return symbol;
+        }
+        
+        throw new SemanticException(DiagnosticSeverity.Error, $"No method to overload found for {symbolGroup.Symbols.FirstOrDefault()?.Name ?? "<unknown>"}.", callExpression.Span);
+    }
+
+    private void ResolveIdentifier(IdentifierExpression identifierExpression)
+    {
+        if (identifierExpression.ResolvedSymbol != null)
+            return;
+        
+        SymbolGroup symbolGroup = GetSymbolGroup(identifierExpression.Name);
+        
+        if (symbolGroup == null)
+        {
+            logger.Report(DiagnosticSeverity.Error, $"Undefined identifier '{identifierExpression.Name}'.", identifierExpression.Span);
+            return;
+        }
+        
+        identifierExpression.ResolvedSymbol = symbolGroup;
+    }
+
+    private void ResolveMember(MemberExpression memberExpression)
+    {
+        ResolveExpression(memberExpression.Object, memberExpression.Span);
+        
+        if (memberExpression.ResolvedSymbol != null)
+            return;
+        
+        SymbolGroup symbolGroup = GetSymbolGroup(memberExpression.Member);
+
+        if (symbolGroup == null)
+        {
+            logger.Report(DiagnosticSeverity.Error, $"Undefined member '{memberExpression.Member}'.", memberExpression.Span);
+            return;
+        }
+        
+        memberExpression.ResolvedSymbol = symbolGroup;
     }
 
     private TypeBase ResolveType(TypeBase type)
@@ -623,17 +772,17 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
         return expression switch
         {
-            ArrayLiteralExpression arrayLiteral => AnalyzeArrayLiteral(arrayLiteral),
-            AssignmentExpression assignment => AnalyzeAssignment(assignment),
+            //ArrayLiteralExpression arrayLiteral => AnalyzeArrayLiteral(arrayLiteral),
+            //AssignmentExpression assignment => AnalyzeAssignment(assignment),
             BinaryExpression binary => AnalyzeBinary(binary),
-            CallExpression call => AnalyzeCall(call),
-            CastExpression cast => AnalyzeCast(cast),
+            //CallExpression call => AnalyzeCall(call),
+            //CastExpression cast => AnalyzeCast(cast),
             IdentifierExpression identifier => AnalyzeIdentifier(identifier),
-            IndexExpression index => AnalyzeIndex(index),
+            //IndexExpression index => AnalyzeIndex(index),
             LiteralExpression literal => AnalyzeLiteral(literal),
-            MemberExpression member => AnalyzeMember(member),
-            StructLiteralExpression structLiteral => AnalyzeStructLiteral(structLiteral),
-            TypeExpression type => AnalyzeType(type),
+            //MemberExpression member => AnalyzeMember(member),
+            //StructLiteralExpression structLiteral => AnalyzeStructLiteral(structLiteral),
+            //TypeExpression type => AnalyzeType(type),
             UnaryExpression unary => AnalyzeUnary(unary),
             _ => throw new SemanticException(DiagnosticSeverity.Error, $"Unsupported expression: {expression.GetType().Name}", span)
         };
@@ -643,13 +792,13 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         return literal.Kind switch
         {
-            LiteralKind.Integer => ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Int)),
-            LiteralKind.Float => ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Float)),
+            LiteralKind.Integer => _typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Int)),
+            LiteralKind.Float => _typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Float)),
             LiteralKind.String => new PrimitiveType(PrimitiveTypeKind.String),
             LiteralKind.Character => new PrimitiveType(PrimitiveTypeKind.Character),
             LiteralKind.Boolean => new PrimitiveType(PrimitiveTypeKind.Boolean),
             LiteralKind.Null => new NullType(),
-            _ => throw new ArgumentOutOfRangeException()
+            _ => throw new SemanticException(DiagnosticSeverity.Error, $"Unsupported literal kind: {literal.Kind}", literal.Span)
         };
     }
 
@@ -696,7 +845,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             BinaryOperator.LogicalAnd
                 or BinaryOperator.LogicalOr
                 => AnalyzeLogical(leftType, rightType, binary),
-            _ => throw new InvalidOperationException()
+            _ => throw new SemanticException(DiagnosticSeverity.Error, $"Unsupported binary operator: {binary.Operator}", binary.Span)
         };
     }
 
@@ -709,10 +858,12 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             UnaryOperator.Negate => AnalyzeNegate(operand, unary),
             UnaryOperator.Not => AnalyzeNot(operand, unary),
             UnaryOperator.BitwiseNot => AnalyzeBitwiseNot(operand, unary),
-            UnaryOperator.Increment => AnalyzeIncrement(operand, unary),
-            UnaryOperator.Decrement => AnalyzeDecrement(operand, unary),
+            UnaryOperator.Increment 
+                or UnaryOperator.Decrement 
+            => AnalyzeIncrement(unary.Operand, unary),
             UnaryOperator.AddressOf => AnalyzeAddressOf(operand, unary),
             UnaryOperator.Dereference => AnalyzeDereference(operand, unary),
+            _ => throw new SemanticException(DiagnosticSeverity.Error, $"Unsupported unary operator: {unary.Operator}", unary.Span)
         };
     }
 
@@ -766,6 +917,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         if (!TypeSystem.IsIntegerType(leftType) || !TypeSystem.IsIntegerType(rightType))
             throw new SemanticException(DiagnosticSeverity.Error, "Bitwise operators require integer operands.", expression.Span);
+        
         return _typeSystem.PromoteNumericTypes(leftType, rightType, expression);
     }
 
@@ -773,6 +925,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         if (!TypeSystem.IsIntegerType(leftType) || !TypeSystem.IsIntegerType(rightType))
             throw new SemanticException(DiagnosticSeverity.Error, "Bitwise operators require integer operands.", expression.Span);
+        
         return leftType;
     }
 
@@ -808,24 +961,28 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         throw new SemanticException(DiagnosticSeverity.Error, $"{expression.Operator} requires integer or bitset operand.", expression.Span);
     }
 
-    private TypeBase AnalyzeIncrement(TypeBase operand, UnaryExpression expression)
+    private TypeBase AnalyzeIncrement(ExpressionBase operand, UnaryExpression expression)
     {
+        if (!IsAssignable(operand))
+            throw new SemanticException(DiagnosticSeverity.Error, $"Increment and decrement require an assignable operand.", expression.Span);
         
-    }
+        TypeBase operandType = AnalyzeExpression(operand, operand.Span);
+        PrimitiveTypeKind kind = TypeSystem.GetPrimitiveKind(operandType);
+        
+        if (TypeSystem.IsNumericType(operandType))
+            throw new SemanticException(DiagnosticSeverity.Error, $"Increment and decrement require a numeric operand.", expression.Span);
 
-    private TypeBase AnalyzeDecrement(TypeBase operand, UnaryExpression expression)
-    {
-        
+        return operandType;
     }
 
     private TypeBase AnalyzeAddressOf(TypeBase operand, UnaryExpression expression)
     {
-        
+        return new PrimitiveType(PrimitiveTypeKind.Int);
     }
 
     private TypeBase AnalyzeDereference(TypeBase operand, UnaryExpression expression)
     {
-        
+        return new PrimitiveType(PrimitiveTypeKind.Int);
     }
     
     #endregion
@@ -843,12 +1000,46 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     #region Helpers
 
+    private bool IsAssignable(ExpressionBase expression)
+    {
+        return expression switch
+        {
+            IdentifierExpression identifier => IsAssignableIdentifier(identifier),
+            MemberExpression member => IsAssignableMember(member),
+            //IndexExpression index => IsAssignableIndex(index),
+            //UnaryExpression unary => IsAssignableUnary(unary),
+            _ => false
+
+        };
+    }
+
+    private bool IsAssignableIdentifier(IdentifierExpression expression)
+    {
+        SymbolGroup group = GetSymbolGroup(expression.Name);
+
+        SymbolBase symbol = group.Symbols.First();
+
+        return symbol switch
+        {
+            VariableSymbol variableSymbol => IsModifiable(variableSymbol.Modifiers),
+            FieldSymbol fieldSymbol => IsModifiable(fieldSymbol.Modifiers),
+            _ => false
+        };
+    }
+
+    private bool IsAssignableMember(MemberExpression member)
+    {
+        return true;
+    }
+
+    private bool IsModifiable(List<ModifierKind> expression) => !expression.Contains(ModifierKind.Const) && !expression.Contains(ModifierKind.Readonly);
+
     private SymbolGroup GetSymbolGroup(string name)
     {
         SymbolGroup? group = _currentScope.Lookup(name);
         
         if (group == null)
-            throw new SemanticException(DiagnosticSeverity.Error, "SymbolGroup not found");
+            throw new SemanticException(DiagnosticSeverity.Error, $"SymbolGroup {name} not found");
         
         return group;
     }

@@ -1,4 +1,4 @@
-namespace Astra.Objects.Parser.Types;
+namespace Astra.Objects.TypeSystem;
 
 public class NullType : TypeBase
 {

@@ -1,8 +1,11 @@
 using Astra.Objects.Semantic;
+using Newtonsoft.Json;
 
-namespace Astra.Objects.Parser.Types.SemanticPhase;
+namespace Astra.Objects.TypeSystem.SemanticPhase;
 
 public class EntityType(EntitySymbol symbol) : TypeBase
 {
+    [JsonIgnore]
     public EntitySymbol Symbol = symbol;
+    public string Name => Symbol.Name;
 }

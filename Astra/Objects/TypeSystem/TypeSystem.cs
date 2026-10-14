@@ -1,10 +1,10 @@
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser.Expression;
-using Astra.Objects.Parser.Types.SemanticPhase;
 using Astra.Objects.Semantic;
+using Astra.Objects.TypeSystem.SemanticPhase;
 
-namespace Astra.Objects.Parser.Types;
+namespace Astra.Objects.TypeSystem;
 
 public class TypeSystem(CompilerOptions options)
 {

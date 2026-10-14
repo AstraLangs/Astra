@@ -5,7 +5,7 @@ using Astra.Objects.Parser.Expression;
 using Astra.Objects.Parser.Statement;
 using Astra.Objects.Parser.Statement.ControlFlow;
 using Astra.Objects.Parser.Statement.Declaration;
-using Astra.Objects.Parser.Types;
+using Astra.Objects.TypeSystem;
 using BinaryExpression = Astra.Objects.Parser.Expression.BinaryExpression;
 using IndexExpression = Astra.Objects.Parser.Expression.IndexExpression;
 using MemberExpression = Astra.Objects.Parser.Expression.MemberExpression;

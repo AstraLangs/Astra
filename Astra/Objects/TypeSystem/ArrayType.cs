@@ -1,6 +1,6 @@
 using Astra.Objects.Parser.Expression;
 
-namespace Astra.Objects.Parser.Types;
+namespace Astra.Objects.TypeSystem;
 
 public class ArrayType(TypeBase? baseType, ExpressionBase? arraySize = null): TypeBase
 {
