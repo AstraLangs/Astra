@@ -498,6 +498,9 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             case PointerType pointerType:
                 pointerType.BaseType = ResolveType(pointerType.BaseType);
                 return pointerType;
+            case ReferenceType referenceType:
+                referenceType.BaseType = ResolveType(referenceType.BaseType);
+                return referenceType;
             case GenericType genericType:
                 genericType.BaseType = ResolveType(genericType.BaseType);
                 

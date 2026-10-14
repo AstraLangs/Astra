@@ -677,6 +677,11 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 Advance();
                 type = new PointerType(type);
             }
+            else if (Matches(TokenType.Operator, "&"))
+            {
+                Advance();
+                type = new ReferenceType(type);
+            }
             else if (Matches(TokenType.Punctuation, "["))
             {
                 Advance();

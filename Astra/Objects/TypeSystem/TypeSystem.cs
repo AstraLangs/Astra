@@ -75,7 +75,9 @@ public class TypeSystem(CompilerOptions options)
             case ArrayType arrayType:
                 return $"Array({GetTypeName(arrayType.BaseType)})";
             case PointerType pointerType:
-                return $"Array({GetTypeName(pointerType.BaseType)})";
+                return $"Pointer({GetTypeName(pointerType.BaseType)})";
+            case ReferenceType referenceType:
+                return $"Reference({GetTypeName(referenceType.BaseType)})";
             default:
                 return "null";
         }
