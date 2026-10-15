@@ -427,7 +427,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         List<TypeBase> argTypes = [];
         foreach (ExpressionBase argType in callExpression.Args)
-            argTypes.Add(AnalyzeExpression(argType, argType.Span));
+            argTypes.Add(AnalyzeExpression(argType, null, argType.Span));
         
         foreach (FunctionSymbol symbol in symbolGroup.Symbols.OfType<FunctionSymbol>())
         {
@@ -475,7 +475,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         if (memberExpression.ResolvedSymbol != null)
             return;
         
-        TypeBase? objectType = ResolveType(AnalyzeExpression(memberExpression.Object, memberExpression.Object.Span));
+        TypeBase? objectType = ResolveType(AnalyzeExpression(memberExpression.Object, null, memberExpression.Object.Span));
 
         Scope? memberScope = objectType switch
         {
@@ -585,7 +585,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                         AnalyzeVariable(variableDecl);
                         break;
                     case ExpressionStatement expressionStatement:
-                        AnalyzeExpression(expressionStatement.Expression, expressionStatement.Span);
+                        AnalyzeExpression(expressionStatement.Expression, null, expressionStatement.Span);
                         break;
                 }
             }
@@ -645,7 +645,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         VariableSymbol symbol = GetSymbol<VariableSymbol>(variableDecl.Name);
         
-        TypeBase valueType = AnalyzeExpression(variableDecl.Expression, variableDecl.Span);
+        TypeBase valueType = AnalyzeExpression(variableDecl.Expression, variableDecl.Type, variableDecl.Span);
         
         if (valueType == null)
             return;
@@ -663,7 +663,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 switch (statementNode)
                 {
                     case ExpressionStatement expressionStatement:
-                        AnalyzeExpression(expressionStatement.Expression, expressionStatement.Span);
+                        AnalyzeExpression(expressionStatement.Expression, null, expressionStatement.Span);
                         break;
                     case VariableDeclaration variableDeclaration:
                         AnalyzeVariable(variableDeclaration);
@@ -700,7 +700,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             return;
 
         TypeBase expectedType = ResolveType(function.ReturnType);
-        TypeBase actualType = AnalyzeExpression(returnStatement.Expression, returnStatement.Span);
+        TypeBase actualType = AnalyzeExpression(returnStatement.Expression, expectedType, returnStatement.Span);
         
         if (!TypeSystem.AreTypesCompatible(expectedType, actualType))
             logger.Report(DiagnosticSeverity.Error, $"Cannot return {TypeSystem.GetTypeName(actualType)} from a function returning {TypeSystem.GetTypeName(expectedType)}.", returnStatement.Span);
@@ -758,7 +758,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 continue;
             
             TypeBase expectedType = ResolveType(parameter.Type);
-            TypeBase actualType = AnalyzeExpression(parameter.Expression);
+            TypeBase actualType = AnalyzeExpression(parameter.Expression, parameter.Type);
             
             if (!TypeSystem.AreTypesCompatible(expectedType, actualType))
                 logger.Report(DiagnosticSeverity.Error, $"Cannot assign {TypeSystem.GetTypeName(actualType)} to parameter '{parameter.Identifier}' of type {TypeSystem.GetTypeName(expectedType)}.", parameter.Span);
@@ -775,7 +775,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                     continue;
             
                 TypeBase expectedType = ResolveType(variableDecl.Type);
-                TypeBase actualType = AnalyzeExpression(variableDecl.Expression);
+                TypeBase actualType = AnalyzeExpression(variableDecl.Expression, variableDecl.Type);
             
                 if (!TypeSystem.AreTypesCompatible(expectedType, actualType))
                     logger.Report(DiagnosticSeverity.Error, $"Cannot assign {TypeSystem.GetTypeName(actualType)} to parameter '{variableDecl.Name}' of type {TypeSystem.GetTypeName(expectedType)}.", variableDecl.Span);
@@ -789,24 +789,24 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     
     #region Expression Analysis
     
-    private TypeBase AnalyzeExpression(ExpressionBase expression, SourceSpan span = null)
+    private TypeBase AnalyzeExpression(ExpressionBase expression, TypeBase expectedType = null, SourceSpan span = null)
     {
         if (expression == null)
             throw new SemanticException(DiagnosticSeverity.Error, $"Expression cannot be null", span);
 
         return expression switch
         {
-            //ArrayLiteralExpression arrayLiteral => AnalyzeArrayLiteral(arrayLiteral),
+            ArrayLiteralExpression arrayLiteral => AnalyzeArrayLiteral(arrayLiteral),
             AssignmentExpression assignment => AnalyzeAssignment(assignment),
             BinaryExpression binary => AnalyzeBinary(binary),
             CallExpression call => AnalyzeCall(call),
-            //CastExpression cast => AnalyzeCast(cast),
+            CastExpression cast => AnalyzeCast(cast),
             IdentifierExpression identifier => AnalyzeIdentifier(identifier),
-            //IndexExpression index => AnalyzeIndex(index),
+            IndexExpression index => AnalyzeIndex(index),
             LiteralExpression literal => AnalyzeLiteral(literal),
             MemberExpression member => AnalyzeMember(member),
-            //StructLiteralExpression structLiteral => AnalyzeStructLiteral(structLiteral),
-            //TypeExpression type => AnalyzeType(type),
+            StructLiteralExpression structLiteral => AnalyzeStructLiteral(structLiteral, expectedType),
+            TypeExpression type => AnalyzeType(type),
             UnaryExpression unary => AnalyzeUnary(unary),
             _ => throw new SemanticException(DiagnosticSeverity.Error, $"Unsupported expression: {expression.GetType().Name}", span)
         };
@@ -858,6 +858,66 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         };
     }
 
+    private TypeBase AnalyzeIndex(IndexExpression index)
+    {
+        TypeBase operand = AnalyzeExpression(index.Index);
+        
+        if (!TypeSystem.IsIntegerType(operand))
+            throw new SemanticException(DiagnosticSeverity.Error, $"The type {TypeSystem.GetTypeName(operand)} cannot be used in index.");
+
+        TypeBase objectType = AnalyzeExpression(index.Object);
+        if (objectType is not ArrayType)
+            throw new SemanticException(DiagnosticSeverity.Error, $"cannot index the type {TypeSystem.GetTypeName(objectType)} as its not an array.");
+        
+        return ((ArrayType)objectType).BaseType;
+    }
+
+    private TypeBase AnalyzeType(TypeExpression type) => type.Type;
+
+    private TypeBase AnalyzeCast(CastExpression cast)
+    {
+        TypeBase operand = AnalyzeExpression(cast.Value);
+
+        if (!TypeSystem.AreTypesCompatible(cast.Type, operand))
+            throw new SemanticException(DiagnosticSeverity.Error, $"Cannot cast {TypeSystem.GetTypeName(operand)} to {TypeSystem.GetTypeName(cast.Type)}.");
+        
+        return cast.Type;
+    }
+
+    private TypeBase AnalyzeArrayLiteral(ArrayLiteralExpression arrayLiteral)
+    {
+        TypeBase first = AnalyzeExpression(arrayLiteral.Elements[0]);
+        for (int i = 1; i < arrayLiteral.Elements.Count; i++)
+            if (!TypeSystem.AreTypesCompatible(first, AnalyzeExpression(arrayLiteral.Elements[1])))
+                throw new SemanticException(DiagnosticSeverity.Error, $"Array literal elements types dont match.", arrayLiteral.Span);
+        
+        return new ArrayType(first);
+    }
+
+    private TypeBase AnalyzeStructLiteral(StructLiteralExpression structLiteral, TypeBase expectedType)
+    {
+        if (expectedType is not StructType structType)
+            throw new SemanticException(DiagnosticSeverity.Error, $"'{TypeSystem.GetTypeName(expectedType)}' is not a struct.", structLiteral.Span);
+
+        HashSet<string> members = [];
+        foreach (ExpressionBase element in structLiteral.Elements)
+        {
+            if (element is AssignmentExpression assignment)
+                if (assignment.Object is IdentifierExpression identifier)
+                {
+                    SymbolGroup? group = structType.Symbol.Scope.Lookup(identifier.Name);
+                    if (group == null)
+                        throw new SemanticException(DiagnosticSeverity.Error, $"Invalid field {identifier.Name} on type {TypeSystem.GetTypeName(expectedType)}.");
+                    
+                    if (!TypeSystem.AreTypesCompatible(AnalyzeExpression(assignment.Value), group.Symbols.OfType<FieldSymbol>().First().Type))
+                        throw new SemanticException(DiagnosticSeverity.Error, $".");
+
+                }
+        }
+        
+        return expectedType;
+    }
+    
     private TypeBase AnalyzeAssignment(AssignmentExpression assignment)
     {
         TypeBase targetType = AnalyzeExpression(assignment.Object);
@@ -885,8 +945,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeBinary(BinaryExpression binary)
     {
-        TypeBase leftType = AnalyzeExpression(binary.Left, binary.Span);
-        TypeBase rightType = AnalyzeExpression(binary.Right, binary.Span);
+        TypeBase leftType = AnalyzeExpression(binary.Left, null, binary.Span);
+        TypeBase rightType = AnalyzeExpression(binary.Right, null, binary.Span);
         
         return binary.Operator switch
         {
@@ -1034,10 +1094,10 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         if (!IsAssignable(operand))
             throw new SemanticException(DiagnosticSeverity.Error, $"Increment and decrement require an assignable operand.", expression.Span);
         
-        TypeBase operandType = AnalyzeExpression(operand, operand.Span);
+        TypeBase operandType = AnalyzeExpression(operand, null, operand.Span);
         PrimitiveTypeKind kind = TypeSystem.GetPrimitiveKind(operandType);
         
-        if (TypeSystem.IsNumericType(operandType))
+        if (!TypeSystem.IsNumericType(operandType))
             throw new SemanticException(DiagnosticSeverity.Error, $"Increment and decrement require a numeric operand.", expression.Span);
 
         return operandType;
@@ -1163,7 +1223,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     
     private bool IsAssignableIndex(IndexExpression index)
     {
-        TypeBase? targetType = AnalyzeExpression(index.Object, index.Object.Span);
+        TypeBase? targetType = AnalyzeExpression(index.Object, null, index.Object.Span);
         
         return ResolveType(targetType) is ArrayType;
     }
