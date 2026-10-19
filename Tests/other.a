@@ -1,32 +1,12 @@
 module Test;
 
-fn Add(int a, int b) : int
+struct Vector
 {
-    return a + b;
+    int32 direction = 0;
+    int32 size = 1;
 }
 
-fn Add(float64 a, float64 b) : float64
-{
-    return a + b;
-}
-
-entity Player
-{
-    int health = 100;
-
-    fn GetHealth() : int
-    {
-        return health;
-    }
-}
-
-fn main() : int
-{
-    int result = Add(1, 2);
-    float64 decimal = Add(1.0, 2.0);
-
-    Player player = alloc(Player);
-    int health = player.GetHealth();
-
-    return result;
-}
+Vector vec = {
+    direction = 90,
+    size = 5
+};
