@@ -1,7 +1,8 @@
 {
   "Name": "Test",
   "Sources": [
-
+    "Stdlib.a",
+    "Random.a",
     "other.a"
   ],
   "CompilerOptions": {

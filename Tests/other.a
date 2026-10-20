@@ -1,12 +1,3 @@
-module Test;
+import Stdlib;
 
-struct Vector
-{
-    int32 direction = 0;
-    int32 size = 1;
-}
-
-Vector vec = {
-    direction = 90,
-    size = 5
-};
+Stdlib.Console.Out("--- NASTAVENIE E-SHOPU ---\n");

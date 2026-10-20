@@ -34,6 +34,9 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
                 case '"':
                     ReadString();
                     break;
+                case '$':
+                    ReadInterpolatedString();
+                    break;
                 case '/':
                     if (Peek(1) == '/')
                         ReadComment();
@@ -110,7 +113,7 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
     private void ReadString()
     {
         int startColumn = _currentColumn;
-        StringBuilder buffer = new StringBuilder();
+        StringBuilder buffer = new();
 
         Advance();
         while (_currentIndex < input.Length)
@@ -120,6 +123,34 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
             if (ch == '"')
             {
                 EmitToken(new Token(TokenType.String, _currentLine, startColumn, buffer.ToString()));
+                
+                return;
+            }
+            if (ch == '\\')
+                ch = HandleEscapeSequence(startColumn, "string");
+            buffer.Append(ch);
+        }
+        ThrowError(startColumn, "Unterminated string (reached EOF)");
+    }
+    
+    private void ReadInterpolatedString()
+    {
+        int startColumn = _currentColumn;
+        StringBuilder buffer = new();
+
+        Advance();
+        
+        if (Advance() != '"')
+            ThrowError(startColumn, "Expected \" after $ (interpolated string)");
+        
+        while (_currentIndex < input.Length)
+        {
+            char ch = Advance();
+            
+            if (ch == '"')
+            {
+                EmitToken(new Token(TokenType.InterpolatedString, _currentLine, startColumn, buffer.ToString()));
+                
                 return;
             }
             if (ch == '\\')

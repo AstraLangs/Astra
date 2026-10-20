@@ -1,7 +1,0 @@
-import Math;
-
-import IO;
-
-fn main() : void {
-
-}

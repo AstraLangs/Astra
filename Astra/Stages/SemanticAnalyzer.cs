@@ -31,6 +31,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         
         Collect(mergedAst);
         ResolveTypes(mergedAst);
+        ResolveImports(mergedAst);
         AnalyzeBodies(mergedAst);
         ValidateAst(mergedAst);
         
@@ -231,6 +232,26 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     #endregion
     
     #region Type Resolution
+    
+    private void ResolveImports(ProgramNode program)
+    {
+        foreach (ModuleNode module in program.Modules)
+        {
+            ModuleSymbol symbol = _modules.GetModule(module.Name);
+        
+            _currentScope = symbol.Scope;            
+            
+            ResolveModuleImports(module.Imports);
+        }
+    }
+
+    private void ResolveModuleImports(List<ImportDeclaration> imports)
+    {
+        foreach (ImportDeclaration import in imports)
+        {
+            ResolveModule
+        }
+    }
 
     private void ResolveTypes(ProgramNode program)
     {
@@ -354,7 +375,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         VariableSymbol symbol = GetSymbol<VariableSymbol>(variableDecl.Name);
         
         variableDecl.Type = ResolveType(variableDecl.Type);
-        ResolveExpression(variableDecl.Expression, variableDecl.Span);
+        ResolveExpression(variableDecl.Expression, variableDecl.Span, variableDecl.Type);
     }
     
     private void ResolveFields(List<AstNode> nodes)
@@ -369,7 +390,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         }
     }
 
-    private void ResolveExpression(ExpressionBase expression, SourceSpan span)
+    private void ResolveExpression(ExpressionBase expression, SourceSpan span, TypeBase expected = null)
     {
         if (expression == null)
             throw new SemanticException(DiagnosticSeverity.Error, $"Expression cannot be null", span);
@@ -413,10 +434,15 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                             ResolveExpression(item, item.Span);
                 break;
             case StructLiteralExpression structLiteral:
+                Scope previousScope = _currentScope;
+                if (expected is not StructType structType)
+                    throw new SemanticException(DiagnosticSeverity.Error, $"Cannot assign a struct literal to {TypeSystem.GetTypeName(expected)}", span);
+                _currentScope = structType.Symbol.Scope;
                 if (structLiteral.Elements.Count > 0)
                     foreach (ExpressionBase item in structLiteral.Elements)
                         if (item != null)
                             ResolveExpression(item, item.Span);
+                _currentScope = previousScope;
                 break;
             case TypeExpression:
             case LiteralExpression:
@@ -480,7 +506,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         if (identifierExpression.ResolvedSymbol != null)
             return;
         
-        SymbolGroup symbolGroup = GetSymbolGroup(identifierExpression.Name);
+        SymbolGroup symbolGroup = GetSymbolGroup(identifierExpression.Name, false);
         
         if (symbolGroup == null)
         {
@@ -919,6 +945,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeStructLiteral(StructLiteralExpression structLiteral, TypeBase expectedType)
     {
+        Scope previousScope = _currentScope;
         if (expectedType is not StructType structType)
             throw new SemanticException(DiagnosticSeverity.Error, $"'{TypeSystem.GetTypeName(expectedType)}' is not a struct.", structLiteral.Span);
 
@@ -927,15 +954,19 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         {
             if (element is AssignmentExpression { Object: IdentifierExpression identifier } assignment)
             {
-                SymbolGroup? group = structType.Symbol.Scope.LookupLocal(identifier.Name);
+                _currentScope = structType.Symbol.Scope;
+
+                SymbolGroup? group = GetSymbolGroup(identifier.Name, true);
                 if (group == null)
+                {
+                    _currentScope = previousScope;
                     throw new SemanticException(DiagnosticSeverity.Error, $"Invalid field '{identifier.Name}' on type {TypeSystem.GetTypeName(expectedType)}.");
-                    
-                foreach (SymbolBase member in group.Symbols)
-                    Console.WriteLine(member.Kind);
-                
+                }
+                _currentScope = previousScope;
+
                 TypeBase value = AnalyzeExpression(assignment.Value);
                 TypeBase field = group.Symbols.OfType<FieldSymbol>().First().Type;
+                
                 if (!TypeSystem.AreTypesCompatible(value, field))
                     throw new SemanticException(DiagnosticSeverity.Error, $"Cannot assign type '{TypeSystem.GetTypeName(value)}' to '{TypeSystem.GetTypeName(field)}'.");
                     
@@ -1289,7 +1320,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private bool IsAssignableIdentifier(IdentifierExpression expression)
     {
-        SymbolGroup group = GetSymbolGroup(expression.Name);
+        SymbolGroup group = GetSymbolGroup(expression.Name, false);
 
         if (group == null)
             throw new SemanticException(DiagnosticSeverity.Error, $"Undefined identifier '{expression.Name}'.", expression.Span);
@@ -1335,16 +1366,6 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private bool IsModifiable(List<ModifierKind> expression) => !expression.Contains(ModifierKind.Const) && !expression.Contains(ModifierKind.Readonly);
 
-    private SymbolGroup GetSymbolGroup(string name)
-    {
-        SymbolGroup? group = _currentScope.Lookup(name);
-        
-        if (group == null)
-            return null;
-        
-        return group;
-    }
-    
     private bool IsAddressable(ExpressionBase expression)
     {
         return expression switch
@@ -1357,9 +1378,20 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         };
     }
     
-    private T GetSymbol<T>(string name)
+    private SymbolGroup GetSymbolGroup(string name, bool local)
     {
-        SymbolGroup group = GetSymbolGroup(name);
+        SymbolGroup? group;
+        if (local)
+            group = _currentScope.LookupLocal(name);
+        else
+            group = _currentScope.Lookup(name);
+
+        return group;
+    }
+    
+    private T GetSymbol<T>(string name, bool local = false)
+    {
+        SymbolGroup group = GetSymbolGroup(name, local);
         
         if (group == null)
             throw new  SemanticException(DiagnosticSeverity.Error, $"SymbolGroup '{name}' not found");

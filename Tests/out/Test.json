@@ -5,178 +5,173 @@
       "Name": "global",
       "Span": null,
       "Imports": [],
-      "Declarations": []
-    },
-    {
-      "Name": "Test",
-      "Span": null,
-      "Imports": [],
       "Declarations": [
         {
-          "$type": "Astra.Objects.Parser.Statement.Declaration.StructDeclaration, Astra",
-          "Name": "Vector",
-          "Fields": [
-            {
-              "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
-              "Type": {
-                "$type": "Astra.Objects.TypeSystem.PrimitiveType, Astra",
-                "TypeKind": 3
-              },
-              "Name": "direction",
-              "Expression": {
-                "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
-                "Value": "0",
-                "Kind": 0,
+          "$type": "Astra.Objects.Parser.Statement.Declaration.EntityDeclaration, Astra",
+          "Name": "Stdlib",
+          "Parameters": [],
+          "Body": {
+            "Statements": [
+              {
+                "$type": "Astra.Objects.Parser.Statement.Declaration.EntityDeclaration, Astra",
+                "Name": "Console",
+                "Parameters": [],
+                "Body": {
+                  "Statements": [
+                    {
+                      "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
+                      "Name": "Out",
+                      "ReturnType": {
+                        "$type": "Astra.Objects.TypeSystem.PrimitiveType, Astra",
+                        "TypeKind": 19
+                      },
+                      "Parameters": [],
+                      "Body": {
+                        "Statements": [],
+                        "Span": {
+                          "StartLine": 8,
+                          "StartColumn": 9,
+                          "EndLine": 10,
+                          "EndColumn": 9,
+                          "FileName": "Stdlib.a"
+                        }
+                      },
+                      "TypeParameters": [],
+                      "Modifiers": [
+                        0
+                      ],
+                      "Span": {
+                        "StartLine": 7,
+                        "StartColumn": 16,
+                        "EndLine": 10,
+                        "EndColumn": 9,
+                        "FileName": "Stdlib.a"
+                      }
+                    },
+                    {
+                      "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
+                      "Name": "In",
+                      "ReturnType": {
+                        "$type": "Astra.Objects.TypeSystem.PrimitiveType, Astra",
+                        "TypeKind": 16
+                      },
+                      "Parameters": [],
+                      "Body": {
+                        "Statements": [],
+                        "Span": {
+                          "StartLine": 13,
+                          "StartColumn": 9,
+                          "EndLine": 15,
+                          "EndColumn": 9,
+                          "FileName": "Stdlib.a"
+                        }
+                      },
+                      "TypeParameters": [],
+                      "Modifiers": [
+                        0
+                      ],
+                      "Span": {
+                        "StartLine": 12,
+                        "StartColumn": 16,
+                        "EndLine": 15,
+                        "EndColumn": 9,
+                        "FileName": "Stdlib.a"
+                      }
+                    }
+                  ],
+                  "Span": {
+                    "StartLine": 6,
+                    "StartColumn": 5,
+                    "EndLine": 16,
+                    "EndColumn": 5,
+                    "FileName": "Stdlib.a"
+                  }
+                },
+                "Inherits": [],
+                "TypeParameters": [],
+                "Modifiers": [],
                 "Span": {
                   "StartLine": 5,
-                  "StartColumn": 23,
-                  "EndLine": 5,
-                  "EndColumn": 24,
-                  "FileName": "other.a"
+                  "StartColumn": 5,
+                  "EndLine": 17,
+                  "EndColumn": 1,
+                  "FileName": "Stdlib.a"
                 }
-              },
-              "Modifiers": [],
-              "Span": {
-                "StartLine": 5,
-                "StartColumn": 5,
-                "EndLine": 5,
-                "EndColumn": 24,
-                "FileName": "other.a"
               }
-            },
-            {
-              "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
-              "Type": {
-                "$type": "Astra.Objects.TypeSystem.PrimitiveType, Astra",
-                "TypeKind": 3
-              },
-              "Name": "size",
-              "Expression": {
-                "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
-                "Value": "1",
-                "Kind": 0,
-                "Span": {
-                  "StartLine": 6,
-                  "StartColumn": 18,
-                  "EndLine": 6,
-                  "EndColumn": 19,
-                  "FileName": "other.a"
-                }
-              },
-              "Modifiers": [],
-              "Span": {
-                "StartLine": 6,
-                "StartColumn": 5,
-                "EndLine": 6,
-                "EndColumn": 19,
-                "FileName": "other.a"
-              }
+            ],
+            "Span": {
+              "StartLine": 4,
+              "StartColumn": 1,
+              "EndLine": 17,
+              "EndColumn": 1,
+              "FileName": "Stdlib.a"
             }
-          ],
+          },
+          "Inherits": [],
           "TypeParameters": [],
           "Modifiers": [],
           "Span": {
             "StartLine": 3,
             "StartColumn": 1,
-            "EndLine": 7,
-            "EndColumn": 1,
-            "FileName": "other.a"
+            "EndLine": 17,
+            "EndColumn": 2,
+            "FileName": "Stdlib.a"
           }
         },
         {
-          "$type": "Astra.Objects.Parser.Statement.Declaration.VariableDeclaration, Astra",
-          "Type": {
-            "$type": "Astra.Objects.TypeSystem.SemanticPhase.StructType, Astra",
-            "Name": "Vector"
-          },
-          "Name": "vec",
-          "Expression": {
-            "$type": "Astra.Objects.Parser.Expression.StructLiteralExpression, Astra",
-            "Elements": [
+          "$type": "Astra.Objects.Parser.Statement.Declaration.EntityDeclaration, Astra",
+          "Name": "Random",
+          "Parameters": [],
+          "Body": {
+            "Statements": [
               {
-                "$type": "Astra.Objects.Parser.Expression.AssignmentExpression, Astra",
-                "Object": {
-                  "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
-                  "Name": "direction",
+                "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
+                "Name": "new",
+                "ReturnType": {
+                  "$type": "Astra.Objects.TypeSystem.SemanticPhase.EntityType, Astra",
+                  "Name": "Random"
+                },
+                "Parameters": [],
+                "Body": {
+                  "Statements": [],
                   "Span": {
-                    "StartLine": 10,
+                    "StartLine": 6,
                     "StartColumn": 5,
-                    "EndLine": 10,
-                    "EndColumn": 15,
-                    "FileName": "other.a"
+                    "EndLine": 8,
+                    "EndColumn": 5,
+                    "FileName": "Random.a"
                   }
                 },
-                "Value": {
-                  "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
-                  "Value": "90",
-                  "Kind": 0,
-                  "Span": {
-                    "StartLine": 10,
-                    "StartColumn": 17,
-                    "EndLine": 10,
-                    "EndColumn": 19,
-                    "FileName": "other.a"
-                  }
-                },
-                "Operator": 5,
+                "TypeParameters": [],
+                "Modifiers": [
+                  0
+                ],
                 "Span": {
-                  "StartLine": 10,
-                  "StartColumn": 15,
-                  "EndLine": 10,
-                  "EndColumn": 19,
-                  "FileName": "other.a"
-                }
-              },
-              {
-                "$type": "Astra.Objects.Parser.Expression.AssignmentExpression, Astra",
-                "Object": {
-                  "$type": "Astra.Objects.Parser.Expression.IdentifierExpression, Astra",
-                  "Name": "size",
-                  "Span": {
-                    "StartLine": 11,
-                    "StartColumn": 5,
-                    "EndLine": 11,
-                    "EndColumn": 10,
-                    "FileName": "other.a"
-                  }
-                },
-                "Value": {
-                  "$type": "Astra.Objects.Parser.Expression.LiteralExpression, Astra",
-                  "Value": "5",
-                  "Kind": 0,
-                  "Span": {
-                    "StartLine": 11,
-                    "StartColumn": 12,
-                    "EndLine": 12,
-                    "EndColumn": 1,
-                    "FileName": "other.a"
-                  }
-                },
-                "Operator": 5,
-                "Span": {
-                  "StartLine": 11,
-                  "StartColumn": 10,
-                  "EndLine": 12,
-                  "EndColumn": 1,
-                  "FileName": "other.a"
+                  "StartLine": 5,
+                  "StartColumn": 12,
+                  "EndLine": 8,
+                  "EndColumn": 5,
+                  "FileName": "Random.a"
                 }
               }
             ],
             "Span": {
-              "StartLine": 9,
-              "StartColumn": 14,
-              "EndLine": 10,
-              "EndColumn": 5,
-              "FileName": "other.a"
+              "StartLine": 4,
+              "StartColumn": 1,
+              "EndLine": 9,
+              "EndColumn": 1,
+              "FileName": "Random.a"
             }
           },
+          "Inherits": [],
+          "TypeParameters": [],
           "Modifiers": [],
           "Span": {
-            "StartLine": 9,
+            "StartLine": 3,
             "StartColumn": 1,
-            "EndLine": 12,
+            "EndLine": 9,
             "EndColumn": 2,
-            "FileName": "other.a"
+            "FileName": "Random.a"
           }
         }
       ]

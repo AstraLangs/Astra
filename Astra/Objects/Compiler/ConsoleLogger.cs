@@ -9,6 +9,7 @@ namespace Astra;
 public class ConsoleLogger (bool verbose)
 {
     public readonly AsyncLocal<string> CurrentFile = new();
+    public int errorCount => _diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Count();
     
     private readonly object _lock = new();
     private bool _verbose = verbose;

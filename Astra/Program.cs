@@ -50,6 +50,9 @@ class Program
             
             TokenizedSource[] tokenizeResult = await Task.WhenAll(TokenizeTasks);
 
+           if (logger.errorCount > 0)
+               return; 
+
             HashSet<string> knownTypes = [];
             
             foreach (TokenizedSource tokenizedSource in tokenizeResult)
@@ -64,11 +67,16 @@ class Program
                 })).ToList();
             
             parseResult = (await Task.WhenAll(ParseTasks)).ToList();
+            
+            if (logger.errorCount > 0)
+                return; 
+            
+            if (options.Emit != EmitKind.Tokens &&
+                options.Emit != EmitKind.AST)
+                Compile(parseResult, options, logger);
         }
         finally
         {
-            Compile(parseResult, options, logger);
-            
             timer.Stop();
             
             logger.ResetFile();
@@ -84,10 +92,13 @@ class Program
     {
         logger.SetFile(options.OutputFile);
 
-        AstMerger merger = new AstMerger(asts, logger);
+        AstMerger merger = new(asts, logger);
         ProgramNode mergedAst;
         using (logger.Measure("Merging"))
             mergedAst = merger.Merge();
+        
+        if (logger.errorCount > 0)
+            return; 
         
         if (options.Emit == EmitKind.Merged_AST)
         {
@@ -95,10 +106,13 @@ class Program
             return;
         }    
         
-        SemanticAnalyzer semantic = new SemanticAnalyzer(mergedAst, logger, options);
+        SemanticAnalyzer semantic = new(mergedAst, logger, options);
         ProgramNode validatedAst;
         using (logger.Measure("Semantic"))
             validatedAst = semantic.Analyze();     
+        
+        if (logger.errorCount > 0)
+            return; 
         
         if (options.Emit == EmitKind.Validated_AST)
         {
@@ -123,7 +137,7 @@ class Program
         knownTypes = [];
         
         List<Token> tokens = [];
-        Lexer lexer = new Lexer(fileContent, logger, sourceObject.Language);
+        Lexer lexer = new(fileContent, logger, sourceObject.Language);
                 
         logger.Debug("Starting lexical analysis");
                 
@@ -138,7 +152,7 @@ class Program
             return tokens;
         }
         
-        TypePrepass prepass = new TypePrepass(tokens);
+        TypePrepass prepass = new(tokens);
         using (logger.Measure("Type Prepass"))
             knownTypes = prepass.Run();
         return tokens;
@@ -154,7 +168,7 @@ class Program
         switch (source.SourceObject.Language)
         {
             case SourceLanguage.A:
-                ParserA parserA = new ParserA(source.Tokens, knownTypes, logger);
+                ParserA parserA = new(source.Tokens, knownTypes, logger);
                 
                 logger.Debug("Starting parsing");
 

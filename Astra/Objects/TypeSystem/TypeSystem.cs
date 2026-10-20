@@ -230,6 +230,9 @@ public class TypeSystem(CompilerOptions options)
         if (actualType is EntityType actualEntity2 && expectedType is InterfaceType expectedInterface)
             return ImplementsInterface(actualEntity2.Symbol, expectedInterface.Symbol);
         
+        if (expectedType == actualType)
+            return true;
+        
         return false;
     }
     

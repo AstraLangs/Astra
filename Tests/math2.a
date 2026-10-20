@@ -1,5 +1,0 @@
-module Math;
-
-fn subtract(int32 c, int32 d) : int32 {
-    return c - d;
-}
