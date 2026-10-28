@@ -1,0 +1,19 @@
+Tokens
+────────────────────────────────────────────────────────────
+Location     Kind                     Value
+────────────────────────────────────────────────────────────
+1:1          Keyword                  "module"
+1:8          Identifier               "Random"
+1:14         Punctuation              ';'
+3:1          Keyword                  "bitset"
+3:8          Identifier               "Settings"
+4:1          Punctuation              '{'
+5:5          Identifier               "lowPower"
+5:13         Punctuation              ','
+6:5          Identifier               "Wifi"
+6:9          Punctuation              ','
+7:5          Identifier               "Bluetooth"
+8:1          Punctuation              '}'
+8:2          Eof                      
+────────────────────────────────────────────────────────────
+13 token(s)

@@ -1,0 +1,24 @@
+Tokens
+────────────────────────────────────────────────────────────
+Location     Kind                     Value
+────────────────────────────────────────────────────────────
+1:1          Keyword                  "import"
+1:8          Identifier               "Random"
+1:14         Punctuation              ';'
+3:1          Identifier               "Settings"
+3:10         Identifier               "settings"
+3:19         Operator                 "="
+3:21         Identifier               "alloc"
+3:26         Punctuation              '('
+3:27         Identifier               "Settings"
+3:35         Punctuation              ')'
+3:36         Punctuation              ';'
+4:1          Identifier               "settings"
+4:9          Operator                 "."
+4:10         Identifier               "lowPower"
+4:19         Operator                 "="
+4:21         Keyword                  "true"
+4:25         Punctuation              ';'
+4:26         Eof                      
+────────────────────────────────────────────────────────────
+18 token(s)

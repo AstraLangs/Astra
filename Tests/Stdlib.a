@@ -1,0 +1,16 @@
+module Stdlib;
+
+entity Console
+{
+    public fn Out() : void
+    {
+
+    }
+
+    public fn In() : str
+    {
+
+    }
+}
+
+external fn alloc(Settings s) : Settings;
