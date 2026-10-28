@@ -20,6 +20,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     private SemanticResult _result;
     private readonly SymbolTable _modules = new();
 
+    private ModuleSymbol _currentModule;
     private Scope _currentScope;
     private FunctionSymbol _currentFunction;
     
@@ -30,8 +31,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         _typeSystem = new TypeSystem(options);
         
         Collect(mergedAst);
-        ResolveTypes(mergedAst);
         ResolveImports(mergedAst);
+        ResolveTypes(mergedAst);
         AnalyzeBodies(mergedAst);
         ValidateAst(mergedAst);
         
@@ -46,6 +47,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         {
             ModuleSymbol moduleSymbol = new(module.Name, EnterNewScope());
             _modules.Add(moduleSymbol);
+            _currentModule = moduleSymbol;
             
             CollectDeclarations(module.Declarations);
         }
@@ -53,6 +55,9 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private void CollectDeclarations(List<AstNode> nodes)
     {
+        if (nodes.Count == 0)
+            return;
+        
         foreach (AstNode declaration in nodes)
         {
             switch (declaration)
@@ -181,8 +186,10 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         
         parentScope.Declare(functionSymbol);
         
-        CollectTypeParameters(functionDecl.TypeParameters);
-        CollectDeclarations(functionDecl.Body.Statements);
+        if (functionDecl.TypeParameters.Count > 0)
+            CollectTypeParameters(functionDecl.TypeParameters);
+        if (functionDecl.Body != null)
+            CollectDeclarations(functionDecl.Body.Statements);
         
         ExitScope();
     }
@@ -221,6 +228,9 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private void CollectTypeParameters(List<TypeParameterType> typeParameters)
     {
+        if (typeParameters.Count == 0)
+            return;
+        
         foreach (TypeParameterType typeParameter in typeParameters)
         {
             TypeParameterSymbol typeParameterSymbol = new(typeParameter.Name);
@@ -237,20 +247,54 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         foreach (ModuleNode module in program.Modules)
         {
-            ModuleSymbol symbol = _modules.GetModule(module.Name);
-        
-            _currentScope = symbol.Scope;            
+            try
+            {
+                ModuleSymbol symbol = _modules.GetModule(module.Name);
             
-            ResolveModuleImports(module.Imports);
+                if (symbol == null)
+                    throw new SemanticException(DiagnosticSeverity.Error, $"Could not resolve module {module.Name}");
+                
+                _currentScope = symbol.Scope;            
+            
+                ResolveModuleImports(symbol, module.Imports);
+            }
+            catch (SemanticException e)
+            {
+                logger.Report(e.Severity, e.Message, e.Span ?? new SourceSpan(0, 0, 0, 0, logger.CurrentFile.Value));
+                throw;
+            }
         }
     }
 
-    private void ResolveModuleImports(List<ImportDeclaration> imports)
+    private void ResolveModuleImports(ModuleSymbol module, List<ImportDeclaration> imports)
     {
+        List<ImportSymbol> importSymbols = [];
         foreach (ImportDeclaration import in imports)
         {
-            ResolveModule
+            ModuleSymbol symbol = _modules.GetModule(import.ModulePath);
+            if (symbol == null)
+                throw new SemanticException(DiagnosticSeverity.Error, $"Could not resolve module {module.Name}");
+
+            ImportSymbol importSymbol = new(import.ModulePath, symbol);
+
+            HashSet<string> visited = [];
+            foreach (string selectiveImport in import.Imports)
+            {
+                if (!visited.Add(selectiveImport))
+                    throw new SemanticException(DiagnosticSeverity.Error, $"Import already contains selective import: {selectiveImport}", import.Span);
+                
+                SymbolGroup selectiveSymbol = symbol.Scope.LookupLocal(selectiveImport);
+                
+                if (selectiveSymbol == null)
+                    throw new SemanticException(DiagnosticSeverity.Error, $"Could not resolve symbol {selectiveSymbol}");
+                
+                importSymbol.Imports.Add(selectiveImport, selectiveSymbol);
+            }
+
+            importSymbols.Add(importSymbol);
         }
+        
+        module.Imports = importSymbols;
     }
 
     private void ResolveTypes(ProgramNode program)
@@ -258,7 +302,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         foreach (ModuleNode module in program.Modules)
         {
             ModuleSymbol symbol = _modules.GetModule(module.Name);
-        
+            
+            _currentModule = symbol;
             _currentScope = symbol.Scope;            
             
             ResolveDeclarations(module.Declarations);
@@ -460,10 +505,16 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             case IdentifierExpression identifierExpression:
                 ResolveIdentifier(identifierExpression);
                 symbolGroup = identifierExpression.ResolvedSymbol;
+                
+                if (symbolGroup == null)
+                    throw new SemanticException(DiagnosticSeverity.Error, $"Cannot resolve method '{identifierExpression.Name}'.");
                 break;
             case MemberExpression memberExpression:
                 ResolveMember(memberExpression);
                 symbolGroup = memberExpression.ResolvedSymbol;
+                
+                if (symbolGroup == null)
+                    throw new SemanticException(DiagnosticSeverity.Error, $"Cannot resolve method '{memberExpression.Member}'.");
                 break;
             default:
                 throw new SemanticException(DiagnosticSeverity.Error, $"Cannot resolve call expression for '{callExpression.Object.GetType().Name}'.");
@@ -477,26 +528,29 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         List<TypeBase> argTypes = [];
         foreach (ExpressionBase argType in callExpression.Args)
             argTypes.Add(AnalyzeExpression(argType, null, argType.Span));
-        
-        foreach (FunctionSymbol symbol in symbolGroup.Symbols.OfType<FunctionSymbol>())
-        {
-            if (symbol.Parameters.Count != callExpression.Args.Count)
-                continue;
 
-            bool matches = true;
-
-            for (int i = 0; i < argTypes.Count; i++)
-            {
-                if (!TypeSystem.AreTypesCompatible(symbol.Parameters[i].Type, argTypes[i]))
-                {
-                    matches = false;
-                    break;
-                }
-            }
+        IEnumerable<FunctionSymbol>? functionSymbols = symbolGroup.Symbols.OfType<FunctionSymbol>();
             
-            if (matches)
-                return symbol;
-        }
+        if (functionSymbols != null )
+            foreach (FunctionSymbol symbol in functionSymbols)
+            {
+                if (symbol.Parameters.Count != callExpression.Args.Count)
+                    continue;
+
+                bool matches = true;
+
+                for (int i = 0; i < argTypes.Count; i++)
+                {
+                    if (!TypeSystem.AreTypesCompatible(ResolveType(symbol.Parameters[i].Type), ResolveType(argTypes[i])))
+                    {
+                        matches = false;
+                        break;
+                    }
+                }
+                
+                if (matches)
+                    return symbol;
+            }
         
         throw new SemanticException(DiagnosticSeverity.Error, $"No method to overload found for '{symbolGroup.Symbols.FirstOrDefault()?.Name ?? "<unknown>"}'.", callExpression.Span);
     }
@@ -530,6 +584,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         {
             EntityType entityType => entityType.Symbol.Scope,
             StructType structType => structType.Symbol.Scope,
+            BitsetType bitsetType => bitsetType.Symbol.Scope,
+            EnumType enumType => enumType.Symbol.Scope,
             _ => null
         };
 
@@ -604,6 +660,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         {
             ModuleSymbol symbol = _modules.GetModule(module.Name);
 
+            _currentModule = symbol;
             _currentScope = symbol.Scope;
 
             AnalyzeDeclarations(module.Declarations);
@@ -896,6 +953,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         return member.ResolvedSymbol.Symbols[0] switch
         {
             FieldSymbol field => field.Type,
+            BitsetMemberSymbol => new PrimitiveType(PrimitiveTypeKind.Boolean),
+            EnumMemberSymbol enumMember => _typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Int)),
             VariableSymbol variable => variable.Type,
             FunctionSymbol function => function.ReturnType,
             EntitySymbol entity => new EntityType(entity),
@@ -995,12 +1054,23 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         if (targetType == null || valueType == null)
             return null;
 
-        if (!IsAssignable(assignment.Object))
-            throw new SemanticException(DiagnosticSeverity.Error, $"Expression is not assignable.", assignment.Span);
+        if (assignment.Operator == BinaryOperator.Swap)
+        {
+            if (!IsAssignable(assignment.Value) || !IsAssignable(assignment.Object))
+                throw new SemanticException(DiagnosticSeverity.Error, $"Expression is not swappable.", assignment.Span);
+
+            if (!TypeSystem.AreTypesCompatible(targetType, valueType))
+                throw new SemanticException(DiagnosticSeverity.Error, $"Cannot swap '{TypeSystem.GetTypeName(targetType)}' with '{TypeSystem.GetTypeName(valueType)}'.", assignment.Span);
+        }
+        else
+        {
+            if (!IsAssignable(assignment.Object))
+                throw new SemanticException(DiagnosticSeverity.Error, $"Expression is not assignable.", assignment.Span);
         
-        if (!TypeSystem.AreTypesCompatible(valueType, targetType))
-            throw new SemanticException(DiagnosticSeverity.Error, $"Cannot assign '{TypeSystem.GetTypeName(valueType)}' to '{TypeSystem.GetTypeName(targetType)}'.", assignment.Span);
-        
+            if (!TypeSystem.AreTypesCompatible(valueType, targetType))
+                throw new SemanticException(DiagnosticSeverity.Error, $"Cannot assign '{TypeSystem.GetTypeName(valueType)}' to '{TypeSystem.GetTypeName(targetType)}'.", assignment.Span);
+        }
+
         return targetType;
     }
 
@@ -1152,7 +1222,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeBitwiseNot(TypeBase operand, UnaryExpression expression)
     {
-        if (TypeSystem.IsIntegerType(operand) || TypeSystem.IsBitsetType(operand))
+        if (TypeSystem.IsIntegerType(operand) || TypeSystem.IsBitsetType(operand, out BitsetType bitsetType))
             return operand;
             
         throw new SemanticException(DiagnosticSeverity.Error, $"'{expression.Operator}' requires integer or bitset operand.", expression.Span);
@@ -1343,6 +1413,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         return member.ResolvedSymbol.Symbols[0] switch
         {
             FieldSymbol field => !field.Modifiers.Contains(ModifierKind.Readonly) && !field.Modifiers.Contains(ModifierKind.Const),
+            BitsetMemberSymbol bitsetMember => true,
             VariableSymbol variable => !variable.Modifiers.Contains(ModifierKind.Readonly) && !variable.Modifiers.Contains(ModifierKind.Const),
             _ => false
         };
@@ -1386,6 +1457,9 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         else
             group = _currentScope.Lookup(name);
 
+        if (group == null)
+            group = _currentModule.GetSymbolGroupInImport(name);
+        
         return group;
     }
     

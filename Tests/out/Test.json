@@ -5,131 +5,79 @@
       "Name": "global",
       "Span": null,
       "Imports": [],
+      "Declarations": []
+    },
+    {
+      "Name": "Random",
+      "Span": null,
+      "Imports": [],
       "Declarations": [
         {
-          "$type": "Astra.Objects.Parser.Statement.Declaration.EntityDeclaration, Astra",
-          "Name": "Stdlib",
-          "Parameters": [],
-          "Body": {
-            "Statements": [
-              {
-                "$type": "Astra.Objects.Parser.Statement.Declaration.EntityDeclaration, Astra",
-                "Name": "Console",
-                "Parameters": [],
-                "Body": {
-                  "Statements": [
-                    {
-                      "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
-                      "Name": "Out",
-                      "ReturnType": {
-                        "$type": "Astra.Objects.TypeSystem.PrimitiveType, Astra",
-                        "TypeKind": 19
-                      },
-                      "Parameters": [],
-                      "Body": {
-                        "Statements": [],
-                        "Span": {
-                          "StartLine": 8,
-                          "StartColumn": 9,
-                          "EndLine": 10,
-                          "EndColumn": 9,
-                          "FileName": "Stdlib.a"
-                        }
-                      },
-                      "TypeParameters": [],
-                      "Modifiers": [
-                        0
-                      ],
-                      "Span": {
-                        "StartLine": 7,
-                        "StartColumn": 16,
-                        "EndLine": 10,
-                        "EndColumn": 9,
-                        "FileName": "Stdlib.a"
-                      }
-                    },
-                    {
-                      "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
-                      "Name": "In",
-                      "ReturnType": {
-                        "$type": "Astra.Objects.TypeSystem.PrimitiveType, Astra",
-                        "TypeKind": 16
-                      },
-                      "Parameters": [],
-                      "Body": {
-                        "Statements": [],
-                        "Span": {
-                          "StartLine": 13,
-                          "StartColumn": 9,
-                          "EndLine": 15,
-                          "EndColumn": 9,
-                          "FileName": "Stdlib.a"
-                        }
-                      },
-                      "TypeParameters": [],
-                      "Modifiers": [
-                        0
-                      ],
-                      "Span": {
-                        "StartLine": 12,
-                        "StartColumn": 16,
-                        "EndLine": 15,
-                        "EndColumn": 9,
-                        "FileName": "Stdlib.a"
-                      }
-                    }
-                  ],
-                  "Span": {
-                    "StartLine": 6,
-                    "StartColumn": 5,
-                    "EndLine": 16,
-                    "EndColumn": 5,
-                    "FileName": "Stdlib.a"
-                  }
-                },
-                "Inherits": [],
-                "TypeParameters": [],
-                "Modifiers": [],
-                "Span": {
-                  "StartLine": 5,
-                  "StartColumn": 5,
-                  "EndLine": 17,
-                  "EndColumn": 1,
-                  "FileName": "Stdlib.a"
-                }
+          "$type": "Astra.Objects.Parser.Statement.Declaration.BitsetDeclaration, Astra",
+          "Name": "Settings",
+          "Members": [
+            {
+              "Name": "lowPower",
+              "Value": false,
+              "Span": {
+                "StartLine": 3,
+                "StartColumn": 1,
+                "EndLine": 5,
+                "EndColumn": 13,
+                "FileName": "Random.a"
               }
-            ],
-            "Span": {
-              "StartLine": 4,
-              "StartColumn": 1,
-              "EndLine": 17,
-              "EndColumn": 1,
-              "FileName": "Stdlib.a"
+            },
+            {
+              "Name": "Wifi",
+              "Value": false,
+              "Span": {
+                "StartLine": 3,
+                "StartColumn": 1,
+                "EndLine": 6,
+                "EndColumn": 9,
+                "FileName": "Random.a"
+              }
+            },
+            {
+              "Name": "Bluetooth",
+              "Value": false,
+              "Span": {
+                "StartLine": 3,
+                "StartColumn": 1,
+                "EndLine": 8,
+                "EndColumn": 1,
+                "FileName": "Random.a"
+              }
             }
-          },
-          "Inherits": [],
-          "TypeParameters": [],
+          ],
           "Modifiers": [],
           "Span": {
             "StartLine": 3,
             "StartColumn": 1,
-            "EndLine": 17,
-            "EndColumn": 2,
-            "FileName": "Stdlib.a"
+            "EndLine": 8,
+            "EndColumn": 1,
+            "FileName": "Random.a"
           }
-        },
+        }
+      ]
+    },
+    {
+      "Name": "Stdlib",
+      "Span": null,
+      "Imports": [],
+      "Declarations": [
         {
           "$type": "Astra.Objects.Parser.Statement.Declaration.EntityDeclaration, Astra",
-          "Name": "Random",
+          "Name": "Console",
           "Parameters": [],
           "Body": {
             "Statements": [
               {
                 "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
-                "Name": "new",
+                "Name": "Out",
                 "ReturnType": {
-                  "$type": "Astra.Objects.TypeSystem.SemanticPhase.EntityType, Astra",
-                  "Name": "Random"
+                  "$type": "Astra.Objects.TypeSystem.PrimitiveType, Astra",
+                  "TypeKind": 19
                 },
                 "Parameters": [],
                 "Body": {
@@ -139,7 +87,7 @@
                     "StartColumn": 5,
                     "EndLine": 8,
                     "EndColumn": 5,
-                    "FileName": "Random.a"
+                    "FileName": "Stdlib.a"
                   }
                 },
                 "TypeParameters": [],
@@ -151,16 +99,46 @@
                   "StartColumn": 12,
                   "EndLine": 8,
                   "EndColumn": 5,
-                  "FileName": "Random.a"
+                  "FileName": "Stdlib.a"
+                }
+              },
+              {
+                "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
+                "Name": "In",
+                "ReturnType": {
+                  "$type": "Astra.Objects.TypeSystem.PrimitiveType, Astra",
+                  "TypeKind": 16
+                },
+                "Parameters": [],
+                "Body": {
+                  "Statements": [],
+                  "Span": {
+                    "StartLine": 11,
+                    "StartColumn": 5,
+                    "EndLine": 13,
+                    "EndColumn": 5,
+                    "FileName": "Stdlib.a"
+                  }
+                },
+                "TypeParameters": [],
+                "Modifiers": [
+                  0
+                ],
+                "Span": {
+                  "StartLine": 10,
+                  "StartColumn": 12,
+                  "EndLine": 13,
+                  "EndColumn": 5,
+                  "FileName": "Stdlib.a"
                 }
               }
             ],
             "Span": {
               "StartLine": 4,
               "StartColumn": 1,
-              "EndLine": 9,
+              "EndLine": 14,
               "EndColumn": 1,
-              "FileName": "Random.a"
+              "FileName": "Stdlib.a"
             }
           },
           "Inherits": [],
@@ -169,9 +147,55 @@
           "Span": {
             "StartLine": 3,
             "StartColumn": 1,
-            "EndLine": 9,
-            "EndColumn": 2,
-            "FileName": "Random.a"
+            "EndLine": 16,
+            "EndColumn": 1,
+            "FileName": "Stdlib.a"
+          }
+        },
+        {
+          "$type": "Astra.Objects.Parser.Statement.Declaration.FunctionDeclaration, Astra",
+          "Name": "alloc",
+          "ReturnType": {
+            "$type": "Astra.Objects.TypeSystem.SemanticPhase.BitsetType, Astra",
+            "Name": "Settings"
+          },
+          "Parameters": [
+            {
+              "Type": {
+                "$type": "Astra.Objects.TypeSystem.SemanticPhase.BitsetType, Astra",
+                "Name": "Settings"
+              },
+              "Identifier": "s",
+              "Expression": null,
+              "Span": {
+                "StartLine": 16,
+                "StartColumn": 19,
+                "EndLine": 16,
+                "EndColumn": 28,
+                "FileName": "Stdlib.a"
+              }
+            }
+          ],
+          "Body": {
+            "Statements": [],
+            "Span": {
+              "StartLine": 16,
+              "StartColumn": 10,
+              "EndLine": 16,
+              "EndColumn": 41,
+              "FileName": "Stdlib.a"
+            }
+          },
+          "TypeParameters": [],
+          "Modifiers": [
+            3
+          ],
+          "Span": {
+            "StartLine": 16,
+            "StartColumn": 10,
+            "EndLine": 16,
+            "EndColumn": 41,
+            "FileName": "Stdlib.a"
           }
         }
       ]

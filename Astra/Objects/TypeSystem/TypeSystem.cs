@@ -147,7 +147,17 @@ public class TypeSystem(CompilerOptions options)
             PrimitiveTypeKind.Float64;
     }
 
-    public static bool IsBitsetType(TypeBase typeBase) => typeBase is BitsetType;
+    public static bool IsBitsetType(TypeBase typeBase, out BitsetType bitsetType) => (bitsetType = typeBase as BitsetType) is not null;
+    
+    public static bool IsEntityType(TypeBase typeBase, out EntityType entityType) => (entityType = typeBase as EntityType) is not null;
+    
+    public static bool IsEnumType(TypeBase typeBase, out EnumType enumType) => (enumType = typeBase as EnumType) is not null;
+    
+    public static bool IsInterfaceType(TypeBase typeBase, out InterfaceType interfaceType) => (interfaceType = typeBase as InterfaceType) is not null;
+
+    public static bool IsStructType(TypeBase typeBase, out StructType structType) => (structType = typeBase as StructType) is not null;
+    
+    public static bool IsArrayType(TypeBase typeBase) => typeBase is ArrayType;
 
     public static bool IsBoolean(TypeBase type) => GetPrimitiveKind(type) == PrimitiveTypeKind.Boolean;
     
@@ -224,11 +234,17 @@ public class TypeSystem(CompilerOptions options)
         if (actualType is NullType)
             return expectedType is PointerType or ArrayType or EntityType or InterfaceType;
         
-        if (actualType is EntityType actualEntity1 && expectedType is EntityType expectedEntity)
-            return IsDerivedFrom(actualEntity1.Symbol, expectedEntity.Symbol);
-        
-        if (actualType is EntityType actualEntity2 && expectedType is InterfaceType expectedInterface)
-            return ImplementsInterface(actualEntity2.Symbol, expectedInterface.Symbol);
+        if (IsEntityType(actualType, out EntityType actualEntity))
+            if (IsEntityType(expectedType, out EntityType expectedEntity))
+                return IsDerivedFrom(actualEntity.Symbol, expectedEntity.Symbol);
+            else if (IsInterfaceType(expectedType, out InterfaceType expectedInterface))
+                return ImplementsInterface(actualEntity.Symbol, expectedInterface.Symbol);
+
+        if (IsBitsetType(actualType, out BitsetType actualBitset) && IsBitsetType(expectedType, out BitsetType expectedBitset))
+            return actualBitset.Symbol == expectedBitset.Symbol;
+            
+        if (IsStructType(actualType, out StructType actualStruct) && IsStructType(expectedType, out StructType expectedStruct))
+            return actualStruct.Symbol == expectedStruct.Symbol;
         
         if (expectedType == actualType)
             return true;

@@ -303,7 +303,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         Expect(TokenType.Punctuation, ":");
         TypeBase? returnType = ParseType(Advance());
 
-        BlockStatement block = null;
+        BlockStatement block = new BlockStatement([], new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value));
         if (!modifiers.Contains(ModifierKind.External) && !bodyless)
              block = ParseBlockStatement();
         else
@@ -946,6 +946,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             "-=" => BinaryOperator.SubtractAssign,
             "*=" => BinaryOperator.MultiplyAssign,
             "/=" => BinaryOperator.DivideAssign,
+            "><" => BinaryOperator.Swap,
 
             "==" => BinaryOperator.Equal,
             "!=" => BinaryOperator.NotEqual,
@@ -1005,7 +1006,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
 
     private bool IsRightAssociative(Token token) => token.Value is "=" or "+=" or "-=" or "*=" or "/=" or "**";
     
-    private bool IsAssignmentOperator(Token token) => token.Value is "=" or "+=" or "-=" or "*=" or "/=";
+    private bool IsAssignmentOperator(Token token) => token.Value is "=" or "+=" or "-=" or "*=" or "/=" or "><";
 
     private bool IsType(Token token) => BuiltinTypeNames.Contains(token.Value.ToString()) || 
                                         knownTypes.Contains(token.Value.ToString()) ||
@@ -1041,7 +1042,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
     {
         return token.Value switch
         {
-            "=" or "+=" or "-=" or "*=" or "/=" or "%=" => 10,
+            "=" or "+=" or "-=" or "*=" or "/=" or "%=" or "><" => 10,
             "||" => 20,
             "&&" => 30,
             "|" => 40,

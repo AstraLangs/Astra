@@ -15,4 +15,5 @@ public enum SymbolKind
     Parameter,
     Field,
     TypeParameter,
+    Import,
 }

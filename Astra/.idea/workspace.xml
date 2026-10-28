@@ -4,7 +4,33 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="5d98c159-33de-470b-a1fa-678906af0b20" name="Changes" comment="" />
+    <list default="true" id="5d98c159-33de-470b-a1fa-678906af0b20" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/Objects/Compiler/IO.cs" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/Objects/Semantic/Symbols/ImportSymbol.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Astra.sln.DotSettings.user" beforeDir="false" afterPath="$PROJECT_DIR$/Astra.sln.DotSettings.user" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Objects/Enums/BinaryOperator.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Objects/Enums/BinaryOperator.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Objects/Enums/SourceLanguage.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Objects/Enums/SourceLanguage.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Objects/Enums/SymbolKind.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Objects/Enums/SymbolKind.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Objects/Semantic/Symbols/ModuleSymbol.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Objects/Semantic/Symbols/ModuleSymbol.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Objects/TypeSystem/TypeSystem.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Objects/TypeSystem/TypeSystem.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Program.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Program.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Stages/Lexer.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Stages/Lexer.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Stages/ParserA.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Stages/ParserA.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Stages/SemanticAnalyzer.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Stages/SemanticAnalyzer.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bin/Release/net9.0/Astra.dll" beforeDir="false" afterPath="$PROJECT_DIR$/bin/Release/net9.0/Astra.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bin/Release/net9.0/Astra.pdb" beforeDir="false" afterPath="$PROJECT_DIR$/bin/Release/net9.0/Astra.pdb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Release/net9.0/Astra.AssemblyInfo.cs" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Release/net9.0/Astra.AssemblyInfo.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Release/net9.0/Astra.AssemblyInfoInputs.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Release/net9.0/Astra.AssemblyInfoInputs.cache" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Release/net9.0/Astra.csproj.CoreCompileInputs.cache" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Release/net9.0/Astra.csproj.CoreCompileInputs.cache" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Release/net9.0/Astra.dll" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Release/net9.0/Astra.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Release/net9.0/Astra.pdb" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Release/net9.0/Astra.pdb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Release/net9.0/Astra.sourcelink.json" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Release/net9.0/Astra.sourcelink.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Release/net9.0/ref/Astra.dll" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Release/net9.0/ref/Astra.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/obj/Release/net9.0/refint/Astra.dll" beforeDir="false" afterPath="$PROJECT_DIR$/obj/Release/net9.0/refint/Astra.dll" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../Tests/Test.aproj" beforeDir="false" afterPath="$PROJECT_DIR$/../Tests/Test.aproj" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../Tests/other.a" beforeDir="false" afterPath="$PROJECT_DIR$/../Tests/other.a" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../Tests/out/Test.json" beforeDir="false" afterPath="$PROJECT_DIR$/../Tests/out/Test.json" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -13,21 +39,21 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/.." />
   </component>
-  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
-  "lastFilter": {
-    "state": "OPEN",
-    "assignee": "notinv1te"
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;notinv1te&quot;
   }
-}]]></component>
-  <component name="GithubPullRequestsUISettings"><![CDATA[{
-  "selectedUrlAndAccountId": {
-    "url": "https://github.com/notinv1te/Astra.git",
-    "accountId": "782284d0-d200-4346-a106-de03242fbc9e"
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/notinv1te/Astra.git&quot;,
+    &quot;accountId&quot;: &quot;782284d0-d200-4346-a106-de03242fbc9e&quot;
   }
-}]]></component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "associatedIndex": 5
-}]]></component>
+}</component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 5
+}</component>
   <component name="ProjectId" id="3DORiyrYkLZp9tboJFOWB1S1UTp" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
@@ -43,6 +69,7 @@
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
     "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
     "vue.rearranger.settings.migration": "true"
   }
 }]]></component>
@@ -61,6 +88,7 @@
       <option name="presentableId" value="Default" />
       <updated>1778151261161</updated>
       <workItem from="1778151262560" duration="1675000" />
+      <workItem from="1793180367946" duration="4000" />
     </task>
     <servers />
   </component>

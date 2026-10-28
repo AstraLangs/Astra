@@ -368,7 +368,7 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
     private readonly HashSet<string> _aOperators =
     [
         "+",  "-",  "*",  "/",  "%",
-        "=",  "+=", "-=", "*=", "/=",
+        "=",  "+=", "-=", "*=", "/=", "><",
         "==", "!=", "<", ">", "<=", ">=",
         "|", "^", "&", "~", "<<", ">>",
         "&&", "||", "!",

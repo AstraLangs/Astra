@@ -13,12 +13,16 @@ class Program
 {
     private static readonly Version Version = new("0.1.0");
 
-    private static string OutputPath = "";
+    private static ConsoleLogger _logger = null!;
+    
+    public static List<ModuleNode> KnownImports = [];
+    
     private static async Task Main(string[] args)
     {
         try
         {
             ParseArgs(args, out List<SourceObject> sourceObjects, out CompilerOptions options);
+            ResolveKnownImports();
             await RunCompiler(sourceObjects, options);
         }
         catch (Exception ex)
@@ -30,27 +34,23 @@ class Program
     
     private static async Task RunCompiler(List<SourceObject> sourceObjects, CompilerOptions options)
     {
-        ConsoleLogger logger = new(options.Verbose);
-        
-        logger.Info($"Compiling {sourceObjects.Count} source file/s");
-        
+        _logger = new ConsoleLogger(options.Verbose);
+        _logger.Info($"Compiling {sourceObjects.Count} source file/s");
         Stopwatch timer = Stopwatch.StartNew();
 
-        List<List<AstNode>> parseResult = [];
-        
         try
         {
-            List<Task<TokenizedSource>> TokenizeTasks = sourceObjects.Select(sourceObject =>
+            List<Task<TokenizedSource>> TokenizeTasks = sourceObjects.Where(o => o.Language != SourceLanguage.Asm && o.Language != SourceLanguage.Object).Select(sourceObject =>
                 Task.Run(() =>
                 {
-                    List<Token> tokens = TokenizeSource(sourceObject, options, logger, out HashSet<string> knownTypes);
+                    List<Token> tokens = TokenizeSource(sourceObject, options, out HashSet<string> knownTypes);
                 
                     return new TokenizedSource(sourceObject, tokens, knownTypes);
                 })).ToList();
             
             TokenizedSource[] tokenizeResult = await Task.WhenAll(TokenizeTasks);
 
-           if (logger.errorCount > 0)
+           if (_logger.errorCount > 0 || options.Emit == EmitKind.Tokens)
                return; 
 
             HashSet<string> knownTypes = [];
@@ -61,43 +61,40 @@ class Program
             List<Task<List<AstNode>>> ParseTasks = tokenizeResult.Select(source =>
                 Task.Run(() =>
                 {
-                    ParseSources(source, knownTypes, options, logger, out List<AstNode> ast);
+                    ParseSources(source, knownTypes, options, out List<AstNode> ast);
 
                     return ast;
                 })).ToList();
             
-            parseResult = (await Task.WhenAll(ParseTasks)).ToList();
+            List<List<AstNode>> parseResult = (await Task.WhenAll(ParseTasks)).ToList();
             
-            if (logger.errorCount > 0)
+            if (_logger.errorCount > 0 || options.Emit == EmitKind.AST)
                 return; 
             
-            if (options.Emit != EmitKind.Tokens &&
-                options.Emit != EmitKind.AST)
-                Compile(parseResult, options, logger);
+            Compile(parseResult, options);
         }
         finally
         {
             timer.Stop();
             
-            logger.ResetFile();
-            logger.Info($"Done in {timer.ElapsedMilliseconds}ms");
-            logger.Info($"Output: {OutputPath}");
+            _logger.ResetFile();
+            _logger.Info($"Done in {timer.ElapsedMilliseconds}ms");
             
-            logger.PrintTimings();
-            logger.PrintDiagnostics();
+            _logger.PrintTimings();
+            _logger.PrintDiagnostics();
         }
     }
 
-    private static void Compile(List<List<AstNode>> asts, CompilerOptions options, ConsoleLogger logger)
+    private static void Compile(List<List<AstNode>> asts, CompilerOptions options)
     {
-        logger.SetFile(options.OutputFile);
+        _logger.SetFile(options.OutputFile);
 
-        AstMerger merger = new(asts, logger);
+        AstMerger merger = new(asts, _logger);
         ProgramNode mergedAst;
-        using (logger.Measure("Merging"))
+        using (_logger.Measure("Merging"))
             mergedAst = merger.Merge();
         
-        if (logger.errorCount > 0)
+        if (_logger.errorCount > 0)
             return; 
         
         if (options.Emit == EmitKind.Merged_AST)
@@ -106,12 +103,12 @@ class Program
             return;
         }    
         
-        SemanticAnalyzer semantic = new(mergedAst, logger, options);
+        SemanticAnalyzer semantic = new(mergedAst, _logger, options);
         ProgramNode validatedAst;
-        using (logger.Measure("Semantic"))
+        using (_logger.Measure("Semantic"))
             validatedAst = semantic.Analyze();     
         
-        if (logger.errorCount > 0)
+        if (_logger.errorCount > 0)
             return; 
         
         if (options.Emit == EmitKind.Validated_AST)
@@ -121,30 +118,30 @@ class Program
         }   
     }
 
-    private static List<Token> TokenizeSource(SourceObject sourceObject, CompilerOptions options, ConsoleLogger logger, out HashSet<string> knownTypes)
+    private static List<Token> TokenizeSource(SourceObject sourceObject, CompilerOptions options, out HashSet<string> knownTypes)
     {
         string currentFile = Path.GetFileName(sourceObject.FilePath);
-        logger.SetFile(currentFile);
+        _logger.SetFile(currentFile);
         
-        logger.Debug($"Compiling {currentFile}");
-        logger.Debug($"Language: {sourceObject.Language}");
-        logger.Debug($"Source path: {sourceObject.FilePath}");
+        _logger.Debug($"Compiling {currentFile}");
+        _logger.Debug($"Language: {sourceObject.Language}");
+        _logger.Debug($"Source path: {sourceObject.FilePath}");
         
-        string fileContent = File.ReadAllText(sourceObject.FilePath);
+        string fileContent = IO.ReadFile(sourceObject.FilePath);
         
-        logger.Debug($"Read {fileContent.Length} characters");
+        _logger.Debug($"Read {fileContent.Length} characters");
         
         knownTypes = [];
         
         List<Token> tokens = [];
-        Lexer lexer = new(fileContent, logger, sourceObject.Language);
+        Lexer lexer = new(fileContent, _logger, sourceObject.Language);
                 
-        logger.Debug("Starting lexical analysis");
+        _logger.Debug("Starting lexical analysis");
                 
-        using (logger.Measure("Lexer"))
+        using (_logger.Measure("Lexer"))
             tokens = lexer.Tokenize();
                 
-        logger.Debug($"Generated {tokens.Count} tokens");
+        _logger.Debug($"Generated {tokens.Count} tokens");
 
         if (options.Emit == EmitKind.Tokens)
         {
@@ -153,29 +150,29 @@ class Program
         }
         
         TypePrepass prepass = new(tokens);
-        using (logger.Measure("Type Prepass"))
+        using (_logger.Measure("Type Prepass"))
             knownTypes = prepass.Run();
         return tokens;
     }
 
-    private static void ParseSources(TokenizedSource source, HashSet<string> knownTypes, CompilerOptions options, ConsoleLogger logger, out List<AstNode> ast)
+    private static void ParseSources(TokenizedSource source, HashSet<string> knownTypes, CompilerOptions options, out List<AstNode> ast)
     {
         string currentFile = Path.GetFileName(source.SourceObject.FilePath);
-        logger.SetFile(currentFile);
+        _logger.SetFile(currentFile);
         
         ast = [];
         
         switch (source.SourceObject.Language)
         {
             case SourceLanguage.A:
-                ParserA parserA = new(source.Tokens, knownTypes, logger);
+                ParserA parserA = new(source.Tokens, knownTypes, _logger);
                 
-                logger.Debug("Starting parsing");
+                _logger.Debug("Starting parsing");
 
-                using (logger.Measure("Parser"))
+                using (_logger.Measure("Parser"))
                     ast = parserA.ParseProgram();
                 
-                logger.Debug($"Generated {ast.Count} top-level AST nodes");
+                _logger.Debug($"Generated {ast.Count} top-level AST nodes");
                 break;
             case SourceLanguage.ASharp:
                 //ParserASharp parserASharp = new ParserASharp(tokens, knownTypes, logger);
@@ -220,13 +217,10 @@ class Program
                     options.Optimization = OptimizationLevel.O3; 
                     break;
                 case "--target": 
-                    options.Target = 
-                        new Target(
-                            RequireValue(args, ref i, "--target"));
+                    options.Target = new Target(RequireValue(args, ref i, "--target"));
                     break;
                 case "--emit": 
-                    options.Emit = ParseEmit(
-                        RequireValue(args, ref i, "--emit")); 
+                    options.Emit = ParseEmit(RequireValue(args, ref i, "--emit")); 
                     break;
                 case "--debug": 
                     options.Debug = true; 
@@ -245,9 +239,7 @@ class Program
                     Environment.Exit(0); 
                     break;
                 default:
-                    if (arg.StartsWith('-')) 
-                        throw new ArgumentException(
-                            $"Unknown argument '{arg}'.");
+                    if (arg.StartsWith('-')) throw new ArgumentException($"Unknown argument '{arg}'.");
                     break;
             }
         }
@@ -265,7 +257,14 @@ class Program
                 sourceObjects.AddRange(ParseAProj(file, out CompilerOptions compilerOptions));
                 options = compilerOptions;
                 break;
+            case "asm":
+                sourceObjects.Add(new SourceObject(file, SourceLanguage.Asm));
+                break;
+            case "o":
+                sourceObjects.Add(new SourceObject(file, SourceLanguage.Object) );
+                break;
         }
+        
         options.OutputPath ??= Path.Combine(Path.GetDirectoryName(file) + Path.DirectorySeparatorChar, "out");
     }
 
@@ -273,36 +272,14 @@ class Program
     
     private static void Emit(object output, CompilerOptions options, string fileName)
     {
-        Directory.CreateDirectory(options.OutputPath);
-
-        string extension = options.Emit switch
-        {
-            EmitKind.Tokens => ".json",
-            EmitKind.AST => ".json",
-            EmitKind.Merged_AST => ".json",
-            EmitKind.Validated_AST => ".json",
-            EmitKind.IR => ".ir",
-            EmitKind.Assembly => ".asm",
-            EmitKind.Object => ".o",
-            EmitKind.Exe => ".exe",
-            _ => throw new ArgumentOutOfRangeException()
-        };
-
-        string outputName = options.Emit == EmitKind.Exe ? options.OutputFile! : Path.GetFileNameWithoutExtension(fileName);
-        
-        OutputPath = Path.Combine(options.OutputPath, outputName + extension);
-
-        if (extension == ".json")
-            File.WriteAllText(OutputPath, JsonConvert.SerializeObject(output, Formatting.Indented,             new JsonSerializerSettings
-            {
-                TypeNameHandling = TypeNameHandling.Auto
-            }));
+        IO io  = new(options, fileName, _logger);
+        io.Emit(output);
     }
     private static List<SourceObject> ParseAProj(string arg, out CompilerOptions compilerOptions)
     {
         List<SourceObject> sourceObjects = [];
 
-        AProj project = JsonConvert.DeserializeObject<AProj>(File.ReadAllText(arg));
+        AProj project = IO.DeserializeAProj(arg);
 
         project.CompilerOptions.OutputFile = project.Name;
         compilerOptions = project.CompilerOptions;
@@ -347,6 +324,17 @@ class Program
             _ => throw new ArgumentException(
                 $"Unknown emit type '{value}'.")
         };
+    }
+
+    private static void ResolveKnownImports()
+    {
+        List<ProgramNode> programNodes = IO.GetImports();
+
+        foreach (ProgramNode programNode in programNodes)
+            KnownImports = KnownImports.Union(programNode.Modules).ToList();
+        
+        _logger.Debug($"Known imports: {KnownImports.Count}");
+        _logger.Debug($"Resolved Modules: {String.Join(", ", KnownImports.Select(m => m.Name))}");
     }
 
     #endregion

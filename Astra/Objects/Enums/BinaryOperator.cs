@@ -13,6 +13,7 @@ public enum BinaryOperator : byte
     SubtractAssign,
     MultiplyAssign,
     DivideAssign,
+    Swap,
 
     Equal,
     NotEqual,

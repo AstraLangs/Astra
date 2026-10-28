@@ -1,3 +1,5 @@
+import Random;
 import Stdlib;
 
-Stdlib.Console.Out("--- NASTAVENIE E-SHOPU ---\n");
+Settings settings = alloc(Settings);
+settings.lowPower = true;
