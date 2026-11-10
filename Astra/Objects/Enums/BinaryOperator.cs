@@ -29,5 +29,6 @@ public enum BinaryOperator : byte
     ShiftRight,
 
     LogicalAnd,
-    LogicalOr
+    LogicalOr,
+    LogicalXor
 }

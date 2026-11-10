@@ -3,3 +3,5 @@ import Stdlib;
 
 Settings settings = alloc(Settings);
 settings.lowPower = true;
+
+int a = (((5)));

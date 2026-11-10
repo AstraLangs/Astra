@@ -371,7 +371,7 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
         "=",  "+=", "-=", "*=", "/=", "><",
         "==", "!=", "<", ">", "<=", ">=",
         "|", "^", "&", "~", "<<", ">>",
-        "&&", "||", "!",
+        "&&", "||", "!", "^^",
         "++", "--",
         "." 
     ];

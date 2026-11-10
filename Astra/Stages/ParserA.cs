@@ -963,6 +963,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
 
             "&&" => BinaryOperator.LogicalAnd,
             "||" => BinaryOperator.LogicalOr,
+            "^^" => BinaryOperator.LogicalXor,
             
             _ => throw new InvalidOperationException($"Token '{token.Value}' is not a binary operator.")
         };

@@ -1102,15 +1102,16 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 or BinaryOperator.LessOrEqual
                 or BinaryOperator.GreaterOrEqual
                 => AnalyzeComparison(leftType, rightType, binary),
-            BinaryOperator.BitwiseOr
+            BinaryOperator.BitwiseAnd
+                or BinaryOperator.BitwiseOr
                 or BinaryOperator.BitwiseXor
-                or BinaryOperator.BitwiseAnd
                 => AnalyzeBitwise(leftType, rightType, binary),
             BinaryOperator.ShiftLeft
                 or BinaryOperator.ShiftRight
                 => AnalyzeShift(leftType, rightType, binary),
             BinaryOperator.LogicalAnd
                 or BinaryOperator.LogicalOr
+                or BinaryOperator.LogicalXor
                 => AnalyzeLogical(leftType, rightType, binary),
             _ => throw new SemanticException(DiagnosticSeverity.Error, $"Unsupported binary operator '{binary.Operator}'", binary.Span)
         };

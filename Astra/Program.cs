@@ -333,8 +333,8 @@ class Program
         foreach (ProgramNode programNode in programNodes)
             KnownImports = KnownImports.Union(programNode.Modules).ToList();
         
-        _logger.Debug($"Known imports: {KnownImports.Count}");
-        _logger.Debug($"Resolved Modules: {String.Join(", ", KnownImports.Select(m => m.Name))}");
+        //_logger.Debug($"Known imports: {KnownImports.Count}");
+        //_logger.Debug($"Resolved Modules: {String.Join(", ", KnownImports.Select(m => m.Name))}");
     }
 
     #endregion

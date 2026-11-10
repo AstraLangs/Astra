@@ -11,7 +11,13 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <PackageReference Include="libLLVM" Version="20.1.2" />
+      <PackageReference Include="LLVMSharp" Version="20.1.2" />
       <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Objects\Backend\CustomIR\" />
     </ItemGroup>
 
 </Project>
