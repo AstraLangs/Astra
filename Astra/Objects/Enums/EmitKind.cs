@@ -9,5 +9,7 @@ public enum EmitKind : byte
     IR,
     Assembly,
     Object,
+    StaticLibrary,
+    DynamicLibrary,
     Exe,
 }

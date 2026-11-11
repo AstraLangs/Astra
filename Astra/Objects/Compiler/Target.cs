@@ -29,8 +29,8 @@ public class Target
         {
             "x86"   => Architecture.x86,
             "x86_64" => Architecture.x86_64,
-            "arm32" => Architecture.Arm32,
-            "arm64" => Architecture.Arm64,
+            "aarch32" => Architecture.AArch32,
+            "aarch64" => Architecture.AArch64,
             _ => throw new ArgumentException($"Unknown architecture '{parts[1]}'.")
         };
 
@@ -38,8 +38,8 @@ public class Target
         {
             Architecture.x86 => 32,
             Architecture.x86_64 => 64,
-            Architecture.Arm32 => 32,
-            Architecture.Arm64 => 64,
+            Architecture.AArch32 => 32,
+            Architecture.AArch64 => 64,
             _ => throw new ArgumentException($"Unknown architecture '{parts[1]}'."),
         };
     }
@@ -59,8 +59,8 @@ public class Target
         {
             Architecture.x86 => "x86",
             Architecture.x86_64 => "x86_64",
-            Architecture.Arm32 => "arm32",
-            Architecture.Arm64 => "arm64",
+            Architecture.AArch32 => "arm32",
+            Architecture.AArch64 => "arm64",
             _ => throw new InvalidOperationException()
         };
 
