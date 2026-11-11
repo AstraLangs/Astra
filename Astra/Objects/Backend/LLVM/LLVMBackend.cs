@@ -1,20 +1,22 @@
+using System.Text;
 using Astra.Objects.Enums;
+using Astra.Objects.Parser;
 using LLVMSharp.Interop;
 using OperatingSystem = Astra.Objects.Enums.OperatingSystem;
 
 namespace Astra.Objects.Backend.LLVM;
 
-public class LLVMBackend(ConsoleLogger logger) : IBackend
+public class LLVMBackend() : IBackend
 {
     public BackendInfo Info { get; } = new()
     {
         BackendType = BackendType.LLVM,
         SupportedArchitectures =
         [
-            Architecture.x86,
+            Architecture.i386,
             Architecture.x86_64,
-            Architecture.AArch32,
-            Architecture.AArch64
+            Architecture.Arm32,
+            Architecture.Arm64
         ],
         SupportedOperatingSystems = 
         [
@@ -38,9 +40,40 @@ public class LLVMBackend(ConsoleLogger logger) : IBackend
     {
         using LLVMContextRef llvmContext = LLVMContextRef.Create();
         
-        using LLVMModuleRef module = llvmContext.CreateModuleWithName("Astra");
-        using LLVMBuilderRef builder = llvmContext.CreateBuilder();
+        LLVMInitializer initializer = new(context);
+        initializer.Init(out LLVMTargetMachineRef targetMachine);
         
+        List<BackendOutput> outputs = new List<BackendOutput>();
         
+        Dictionary<ModuleNode, LLVMModuleRef> modules = new Dictionary<ModuleNode, LLVMModuleRef>();
+
+        foreach (ModuleNode moduleNode in context.ProgramNode.Modules)
+        {
+            LLVMModuleRef module = llvmContext.CreateModuleWithName(moduleNode.Name);
+
+            initializer.InitModule(module);
+
+            modules.Add(moduleNode, module);
+        }
+        
+        foreach (var (moduleNode, module) in modules)
+        {
+            using LLVMBuilderRef builder = llvmContext.CreateBuilder();
+
+            LLVMCodeGenerator codeGenerator = new(llvmContext, module, builder, context, modules);
+
+            codeGenerator.GenerateDeclarations(moduleNode);
+        }
+
+        foreach (var (moduleNode, module) in modules)
+        {
+            using LLVMBuilderRef builder = llvmContext.CreateBuilder();
+
+            LLVMCodeGenerator codeGenerator = new(llvmContext, module, builder, context, modules);
+
+            codeGenerator.GenerateDefinitions(moduleNode);
+        }
+
+        return new BackendResult(outputs);
     }
 }

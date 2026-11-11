@@ -2,8 +2,8 @@ namespace Astra.Objects.Enums;
 
 public enum Architecture : byte
 {
-    x86,
+    i386,
     x86_64,
-    AArch32,
-    AArch64
+    Arm32,
+    Arm64
 }

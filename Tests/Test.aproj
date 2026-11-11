@@ -1,17 +1,21 @@
 {
   "Name": "Test",
   "Sources": [
-    "other.a",
+    "other.a"
   ],
   "CompilerOptions": {
     "OutputFile": null,
-    "Optimization": "O0",
+    "OutputPath": null,
+    "Optimization": "O1",
     "Target": {
-      "OperatingSystem": "Windows",
-      "Architecture": "x86_64"
+      "OS": "Windows",
+      "Arch": "x86_64",
+      "CPU": "generic",
+      "Features": null
     },
-    "Emit": "Validated_AST",
+    "Emit": "Exe",
+    "BackendType": "LLVM",
     "Debug": false,
-    "Verbose": false
+    "Verbose": true
   }
 }

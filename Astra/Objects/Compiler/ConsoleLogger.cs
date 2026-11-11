@@ -37,7 +37,7 @@ public class ConsoleLogger (bool verbose)
             Console.WriteLine($"{file}: {msg}");
     }
 
-    public void Report(DiagnosticSeverity severity, string msg, SourceSpan span)
+    public void Report(DiagnosticSeverity severity, string msg, SourceSpan? span = null)
     {
         lock (_lock) 
             _diagnostics.Add(new Diagnostic(severity, msg, CurrentFile.Value, span));
@@ -54,11 +54,11 @@ public class ConsoleLogger (bool verbose)
 
         foreach (var diagnostic in diagnostics)
         {
+            string output = "";
+            if (diagnostic.Span != null)
+                output = $"{diagnostic.Span.FileName}:" + $"{diagnostic.Span.StartLine}:" + $"{diagnostic.Span.StartColumn}: ";
             Console.WriteLine(
-                $"{diagnostic.Span.FileName}:" +
-                $"{diagnostic.Span.StartLine}:" +
-                $"{diagnostic.Span.StartColumn}: " +
-                $"[{diagnostic.Severity.ToString().ToLower()}] " +
+                output + $"[{diagnostic.Severity.ToString().ToLower()}] " +
                 diagnostic.Message);
         }
     }

@@ -1,16 +1,51 @@
+using System.Reflection;
 using System.Text;
 using Astra.Objects.Enums;
-using System.Text.Json;
+using Astra.Objects.Backend;
 using Astra.Objects.Parser;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Serialization;
 
 namespace Astra.Objects.Compiler;
 
 public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
 {
     private static readonly string CDir = Directory.GetCurrentDirectory();
+
+    public static AProj DeserializeAProj(string path)
+    {
+        JsonSerializer serializer = JsonSerializer.Create(new JsonSerializerSettings
+        {
+            Converters = { new StringEnumConverter() }
+        });
+
+        JObject json = JObject.Parse(File.ReadAllText(path));
+        JObject defaults = JObject.FromObject(new AProj(), serializer);
+
+        PopulateMissing(json, defaults);
+        
+        File.WriteAllText(path, json.ToString(Formatting.Indented));
+
+        AProj a = new();
+        JsonConvert.PopulateObject(json.ToString(), a);
+
+        return a;
+    }
     
-    public static AProj DeserializeAProj(string txt) => JsonConvert.DeserializeObject<AProj>(File.ReadAllText(txt));
+    private static void PopulateMissing(JObject target, JObject defaults)
+    {
+        foreach (var property in defaults.Properties())
+        {
+            if (target[property.Name] == null)
+                target[property.Name] = property.Value.DeepClone();
+
+            else if (target[property.Name] is JObject existing &&
+                     property.Value is JObject defaultValue)
+                PopulateMissing(existing, defaultValue);
+        }
+    }
     
     public static string ReadFile(string path) => File.ReadAllText(path);
 
@@ -33,7 +68,6 @@ public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
         List<ProgramNode> nodes = [];
         foreach (string file in libFiles)
         {
-            Console.WriteLine(file);
             ProgramNode program = JsonConvert.DeserializeObject<ProgramNode>(File.ReadAllText(file));
             
             nodes.Add(program);
@@ -76,19 +110,19 @@ public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
                 break;
             case EmitKind.IR:
                 extension = ".ir";
-                if (output is not List<AstNode> ir)
+                if (output is not BackendOutput ir)
                     throw new InvalidDataException();
-                outputText = "";
+                outputText = Encoding.UTF8.GetString(ir.Output);
                 break;
             case EmitKind.Assembly:
                 extension = ".asm";
-                if (output is not List<AstNode> asm)
+                if (output is not BackendResult asm)
                     throw new InvalidDataException();
                 outputText = "";
                 break;
             case EmitKind.Object:
                 extension = ".o";
-                if (output is not List<AstNode> obj)
+                if (output is not BackendResult obj)
                     throw new InvalidDataException();
                 outputText = "";
                 break;

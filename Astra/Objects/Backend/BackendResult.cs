@@ -1,6 +1,9 @@
+using Astra.Objects.Enums;
+
 namespace Astra.Objects.Backend;
 
-public class BackendResult
+public class BackendResult(List<BackendOutput> result, int exitCode = 0)
 {
-    public object Result { get; set; }
+    public List<BackendOutput>? Result = result;
+    public int ExitCode = exitCode;
 }

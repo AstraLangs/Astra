@@ -1,4 +1,5 @@
 using Astra.Objects.Enums;
+using Newtonsoft.Json;
 using OperatingSystem = Astra.Objects.Enums.OperatingSystem;
 
 namespace Astra.Objects.Compiler;
@@ -7,8 +8,15 @@ public class Target
 {
     public OperatingSystem OS;
     public Architecture Arch;
+    
+    public string CPU = "generic";
+    public string Features = "";
+    
+    [JsonIgnore]
     public int IntWidth;
 
+    public Target() {}
+    
     public Target(string target)
     {
         string[] parts = target.Split("-");
@@ -27,19 +35,19 @@ public class Target
         
         Arch = parts[1] switch
         {
-            "x86"   => Architecture.x86,
+            "i686"   => Architecture.i386,
             "x86_64" => Architecture.x86_64,
-            "aarch32" => Architecture.AArch32,
-            "aarch64" => Architecture.AArch64,
+            "aarch32" => Architecture.Arm32,
+            "aarch64" => Architecture.Arm64,
             _ => throw new ArgumentException($"Unknown architecture '{parts[1]}'.")
         };
 
         IntWidth = Arch switch
         {
-            Architecture.x86 => 32,
+            Architecture.i386 => 32,
             Architecture.x86_64 => 64,
-            Architecture.AArch32 => 32,
-            Architecture.AArch64 => 64,
+            Architecture.Arm32 => 32,
+            Architecture.Arm64 => 64,
             _ => throw new ArgumentException($"Unknown architecture '{parts[1]}'."),
         };
     }
@@ -57,13 +65,45 @@ public class Target
 
         string arch = Arch switch
         {
-            Architecture.x86 => "x86",
+            Architecture.i386 => "i686",
             Architecture.x86_64 => "x86_64",
-            Architecture.AArch32 => "arm32",
-            Architecture.AArch64 => "arm64",
+            Architecture.Arm32 => "arm32",
+            Architecture.Arm64 => "arm64",
             _ => throw new InvalidOperationException()
         };
 
         return $"{os}-{arch}";
+    }
+    
+    public string ToLLVMTriple()
+    {
+        string arch = Arch switch
+        {
+            Architecture.i386 => "i686",
+            Architecture.x86_64 => "x86_64",
+            Architecture.Arm32 => "armv7",
+            Architecture.Arm64 => "aarch64",
+            _ => throw new NotSupportedException()
+        };
+
+        string vendor = OS switch
+        {
+            OperatingSystem.Windows => "pc",
+            OperatingSystem.Linux => "unknown",
+            OperatingSystem.Mac => "apple",
+            OperatingSystem.Embedded => "unknown",
+            _ => throw new NotSupportedException()
+        };
+
+        string system = OS switch
+        {
+            OperatingSystem.Windows => "windows-msvc",
+            OperatingSystem.Linux => "linux-gnu",
+            OperatingSystem.Mac => "darwin",
+            OperatingSystem.Embedded => "unknown-unknown",
+            _ => throw new NotSupportedException()
+        };
+
+        return $"{arch}-{vendor}-{system}";
     }
 }

@@ -1,11 +1,13 @@
 ﻿using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Astra.Objects;
+using Astra.Objects.Backend;
+using Astra.Objects.Backend.LLVM;
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
 using Astra.Objects.Semantic;
 using Astra.Stages;
-using Newtonsoft.Json;
 
 namespace Astra;
 
@@ -22,6 +24,16 @@ class Program
         try
         {
             ParseArgs(args, out List<SourceObject> sourceObjects, out CompilerOptions options);
+            
+            _logger = new ConsoleLogger(options.Verbose);
+            _logger.Debug($"Astra Compiler v{Version}");
+            _logger.Debug($"Host: {RuntimeInformation.OSDescription} {RuntimeInformation.OSArchitecture}");
+            _logger.Debug($"Target: {options.Target.ToLLVMTriple()}");
+            _logger.Debug($"Backend: {options.BackendType}");
+            _logger.Debug($"Optimization Level: {options.Optimization}");
+            _logger.Debug($"Emit Kind: {options.Emit}");
+            _logger.Debug($"Working Directory: {Path.GetDirectoryName(args[0])}");
+            
             ResolveKnownImports();
             await RunCompiler(sourceObjects, options);
         }
@@ -34,7 +46,6 @@ class Program
     
     private static async Task RunCompiler(List<SourceObject> sourceObjects, CompilerOptions options)
     {
-        _logger = new ConsoleLogger(options.Verbose);
         _logger.Info($"Compiling {sourceObjects.Count} source file/s");
         Stopwatch timer = Stopwatch.StartNew();
 
@@ -91,9 +102,14 @@ class Program
 
         AstMerger merger = new(asts, _logger);
         ProgramNode mergedAst;
+        
+        _logger.Debug("Starting AST merging");
+
         using (_logger.Measure("Merging"))
             mergedAst = merger.Merge();
         
+        _logger.Debug("AST merging done");
+
         if (_logger.errorCount > 0)
             return; 
         
@@ -105,9 +121,14 @@ class Program
         
         SemanticAnalyzer semantic = new(mergedAst, _logger, options);
         ProgramNode validatedAst;
+        
+        _logger.Debug("Starting semantic analysis");
+
         using (_logger.Measure("Semantic"))
             validatedAst = semantic.Analyze();     
         
+        _logger.Debug("Semantic analysis done");
+
         if (_logger.errorCount > 0)
             return; 
         
@@ -115,7 +136,33 @@ class Program
         {
             Emit(validatedAst, options, options.OutputFile);
             return;
-        }   
+        }
+        
+        BackendContext backendContext = new BackendContext()
+        {
+            ProgramNode = validatedAst,
+            CompilerOptions = options,
+            ConsoleLogger = _logger
+        };
+
+        IBackend backend;
+        if (options.BackendType == BackendType.LLVM)
+            backend = new LLVMBackend();
+        else
+            throw new NotImplementedException();
+
+
+        BackendResult backendResult;
+        using (_logger.Measure("Backend"))
+            backendResult = backend.Compile(backendContext);
+        
+        _logger.Debug($"Backend ({options.BackendType.ToString()}) execution result code: {backendResult.ExitCode}");
+
+        if (options.Emit == EmitKind.IR)
+        {
+            foreach (BackendOutput output in backendResult.Result)
+                Emit(output, options, output.ModuleName);
+        }
     }
 
     private static List<Token> TokenizeSource(SourceObject sourceObject, CompilerOptions options, out HashSet<string> knownTypes)
@@ -141,6 +188,7 @@ class Program
         using (_logger.Measure("Lexer"))
             tokens = lexer.Tokenize();
                 
+        _logger.Debug($"Lexical analysis done");
         _logger.Debug($"Generated {tokens.Count} tokens");
 
         if (options.Emit == EmitKind.Tokens)
@@ -150,8 +198,14 @@ class Program
         }
         
         TypePrepass prepass = new(tokens);
+        
+        _logger.Debug("Starting type prepass");
+
         using (_logger.Measure("Type Prepass"))
             knownTypes = prepass.Run();
+        
+        _logger.Debug("Type prepass completed");
+
         return tokens;
     }
 
@@ -333,8 +387,9 @@ class Program
         foreach (ProgramNode programNode in programNodes)
             KnownImports = KnownImports.Union(programNode.Modules).ToList();
         
-        //_logger.Debug($"Known imports: {KnownImports.Count}");
-        //_logger.Debug($"Resolved Modules: {String.Join(", ", KnownImports.Select(m => m.Name))}");
+        _logger.Debug($"Resolved {KnownImports.Count} import/s");
+        foreach (ModuleNode module in KnownImports)
+            _logger.Debug($"    - {module.Name}");
     }
 
     #endregion
@@ -377,7 +432,7 @@ class Program
     private static void PrintVersion()
     {
         Console.WriteLine($"Astra Compiler v{Version}"); 
-        Console.WriteLine("Astra Programming Language");
+        Console.WriteLine("Astra A & A# Programming Languages");
     }
 
     #endregion

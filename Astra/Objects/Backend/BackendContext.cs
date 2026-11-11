@@ -7,4 +7,5 @@ public class BackendContext
 {
     public ProgramNode ProgramNode  { get; set; }
     public CompilerOptions CompilerOptions  { get; set; }
+    public ConsoleLogger ConsoleLogger { get; set; }
 }
