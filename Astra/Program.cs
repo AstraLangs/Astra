@@ -120,12 +120,12 @@ class Program
         }    
         
         SemanticAnalyzer semantic = new(mergedAst, _logger, options);
-        ProgramNode validatedAst;
+        SemanticResult semanticResult;
         
         _logger.Debug("Starting semantic analysis");
 
         using (_logger.Measure("Semantic"))
-            validatedAst = semantic.Analyze();     
+            semanticResult = semantic.Analyze();     
         
         _logger.Debug("Semantic analysis done");
 
@@ -134,13 +134,13 @@ class Program
         
         if (options.Emit == EmitKind.Validated_AST)
         {
-            Emit(validatedAst, options, options.OutputFile);
+            Emit(semanticResult, options, options.OutputFile);
             return;
         }
         
-        BackendContext backendContext = new BackendContext()
+        BackendContext backendContext = new()
         {
-            ProgramNode = validatedAst,
+            SemanticResult = semanticResult,
             CompilerOptions = options,
             ConsoleLogger = _logger
         };

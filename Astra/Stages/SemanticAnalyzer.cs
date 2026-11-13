@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using System.Data;
 using System.Reflection.Metadata;
 using Astra.Objects;
 using Astra.Objects.Compiler;
@@ -17,7 +18,6 @@ namespace Astra.Stages;
 
 public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, CompilerOptions options)
 {
-    private SemanticResult _result;
     private readonly SymbolTable _modules = new();
 
     private ModuleSymbol _currentModule;
@@ -26,7 +26,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     
     private TypeSystem _typeSystem;
     
-    public ProgramNode Analyze()
+    public SemanticResult Analyze()
     {
         _typeSystem = new TypeSystem(options);
         
@@ -36,7 +36,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         AnalyzeBodies(mergedAst);
         ValidateAst(mergedAst);
         
-        return mergedAst;
+        
+        return new SemanticResult(mergedAst, _modules);
     }
 
     #region Declaration Collection
