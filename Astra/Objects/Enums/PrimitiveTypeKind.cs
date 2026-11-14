@@ -20,6 +20,7 @@ public enum PrimitiveTypeKind : byte
     Float16,
     Float32,
     Float64,
+    Float128,
     
     String,
     Character,

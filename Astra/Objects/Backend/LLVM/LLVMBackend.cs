@@ -44,10 +44,7 @@ public class LLVMBackend() : IBackend
         LLVMInitializer initializer = new(context);
         initializer.Init(out LLVMTargetMachineRef targetMachine);
         
-        List<BackendOutput> outputs = [];
-        
         List<LLVMModuleContext> modules = [];
-
         foreach (ModuleNode moduleNode in context.SemanticResult.Program.Modules)
         {
             ModuleSymbol moduleSymbol = context.SemanticResult.Symbols.GetModule(moduleNode.Name);
@@ -62,23 +59,14 @@ public class LLVMBackend() : IBackend
             ));
         }
         
+        using LLVMBuilderRef builder = llvmContext.CreateBuilder();
+
+        LLVMCodeGenerator codeGenerator = new(llvmContext, builder, context);
+        codeGenerator.Generate(modules);
+        
+        List<BackendOutput> outputs = [];
         foreach (LLVMModuleContext moduleContext in modules)
-        {
-            using LLVMBuilderRef builder = llvmContext.CreateBuilder();
-
-            LLVMCodeGenerator codeGenerator = new(llvmContext, moduleContext.Module, builder, context);
-
-            codeGenerator.GenerateDeclarations(moduleContext.Node, moduleContext.Symbol);
-        }
-
-        foreach (LLVMModuleContext moduleContext in modules)
-        {
-            using LLVMBuilderRef builder = llvmContext.CreateBuilder();
-
-            LLVMCodeGenerator codeGenerator = new(llvmContext, moduleContext.Module, builder, context);
-
-            codeGenerator.GenerateDefinitions(moduleContext.Node, moduleContext.Symbol);
-        }
+            outputs.Add(new BackendOutput(moduleContext.Node.Name, OutputLanguage.LLVMIR, Encoding.UTF8.GetBytes(moduleContext.Module.PrintToString())));
 
         return new BackendResult(outputs);
     }

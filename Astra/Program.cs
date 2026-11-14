@@ -7,6 +7,7 @@ using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
 using Astra.Objects.Semantic;
+using Astra.Objects.TypeSystem;
 using Astra.Stages;
 
 namespace Astra;

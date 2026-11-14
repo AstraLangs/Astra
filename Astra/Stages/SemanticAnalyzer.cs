@@ -21,7 +21,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     private readonly SymbolTable _modules = new();
 
     private ModuleSymbol _currentModule;
-    private Scope _currentScope;
+    private Scope _currentScope = new Scope(null, null, logger);
     private FunctionSymbol _currentFunction;
     
     private TypeSystem _typeSystem;
@@ -46,11 +46,13 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         foreach (ModuleNode module in mergedAst.Modules)
         {
-            ModuleSymbol moduleSymbol = new(module.Name, EnterNewScope());
+            ModuleSymbol moduleSymbol = new(module.Name, EnterNewScope(module.Name));
             _modules.Add(moduleSymbol);
             _currentModule = moduleSymbol;
             
             CollectDeclarations(module.Declarations);
+            
+            ExitScope();
         }
     }
 
@@ -92,7 +94,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         Scope parentScope = _currentScope;
         
-        EntitySymbol entitySymbol = new(entityDecl.Name, EnterNewScope(), entityDecl.Modifiers, entityDecl.Span);
+        EntitySymbol entitySymbol = new(entityDecl.Name, EnterNewScope(entityDecl.Name), entityDecl.Modifiers, entityDecl.Span);
         
         parentScope.Declare(entitySymbol);
         
@@ -106,7 +108,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         Scope parentScope = _currentScope;
         
-        StructSymbol structSymbol = new(structDecl.Name, EnterNewScope(), structDecl.Modifiers, structDecl.Span);
+        StructSymbol structSymbol = new(structDecl.Name, EnterNewScope(structDecl.Name), structDecl.Modifiers, structDecl.Span);
         
         parentScope.Declare(structSymbol);
         
@@ -120,7 +122,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         Scope parentScope = _currentScope;
         
-        InterfaceSymbol interfaceSymbol = new(interfaceDecl.Name, EnterNewScope(), interfaceDecl.Modifiers, interfaceDecl.Span);
+        InterfaceSymbol interfaceSymbol = new(interfaceDecl.Name, EnterNewScope(interfaceDecl.Name), interfaceDecl.Modifiers, interfaceDecl.Span);
         
         parentScope.Declare(interfaceSymbol);
         
@@ -134,7 +136,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         Scope parentScope = _currentScope;
         
-        EnumSymbol enumSymbol = new(enumDecl.Name, EnterNewScope(), enumDecl.Modifiers, enumDecl.Span);
+        EnumSymbol enumSymbol = new(enumDecl.Name, EnterNewScope(enumDecl.Name), enumDecl.Members.Count, enumDecl.Modifiers, enumDecl.Span);
         
         parentScope.Declare(enumSymbol);
         
@@ -157,7 +159,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         Scope parentScope = _currentScope;
         
-        BitsetSymbol bitsetSymbol = new(bitsetDecl.Name, EnterNewScope(), bitsetDecl.Modifiers, bitsetDecl.Span);
+        BitsetSymbol bitsetSymbol = new(bitsetDecl.Name, EnterNewScope(bitsetDecl.Name), bitsetDecl.Members.Count, bitsetDecl.Modifiers, bitsetDecl.Span);
         
         parentScope.Declare(bitsetSymbol);
         
@@ -179,7 +181,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     private void CollectFunction(FunctionDeclaration functionDecl)
     {
         Scope parentScope = _currentScope;
-        Scope newScope = EnterNewScope();
+        Scope newScope = EnterNewScope(functionDecl.Name);
         
         List<ParameterSymbol> parameters = CollectParameters(functionDecl.Parameters);
         
@@ -222,7 +224,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private void CollectVariable(VariableDeclaration variableDecl)
     {
-        VariableSymbol variableSymbol = new(variableDecl.Name, variableDecl.Type, variableDecl.Modifiers, variableDecl.Expression, variableDecl.Span);
+        VariableSymbol variableSymbol = new(variableDecl.Name, variableDecl.Type, variableDecl.Modifiers, variableDecl.Expression, variableDecl.Span, _currentScope);
         
         _currentScope.Declare(variableSymbol);
     }
@@ -580,7 +582,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             return;
         
         TypeBase? objectType = ResolveType(AnalyzeExpression(memberExpression.Object, null, memberExpression.Object.Span));
-
+        
         Scope? memberScope = objectType switch
         {
             EntityType entityType => entityType.Symbol.Scope,
@@ -589,7 +591,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             EnumType enumType => enumType.Symbol.Scope,
             _ => null
         };
-
+        
         if (memberScope == null)
         {
             logger.Report(DiagnosticSeverity.Error, $"Type does not support member access '{memberExpression.Member}'.", memberExpression.Span);
@@ -599,7 +601,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         SymbolGroup symbolGroup = memberScope.LookupLocal(memberExpression.Member);
 
         if (symbolGroup == null)
-        {
+        { 
             logger.Report(DiagnosticSeverity.Error, $"Undefined member '{memberExpression.Member}'.", memberExpression.Span);
             return;
         }
@@ -1257,7 +1259,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         if (operand is not PointerType)
             throw new SemanticException(DiagnosticSeverity.Error, $"Cannot dereference a non-pointer type", expression.Span);
 
-        return ResolveType(operand);
+        return ResolveType(((PointerType)operand).BaseType);
     }
     
     #endregion
@@ -1480,7 +1482,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         return symbol;
     }
     
-    private Scope EnterNewScope() => _currentScope = new Scope(_currentScope, logger);
+    private Scope EnterNewScope(string name) => _currentScope = new Scope(_currentScope, name, logger);
     
     private void ExitScope() => _currentScope = _currentScope.Parent ?? throw new InvalidOperationException("Cannot exit root scope");
     

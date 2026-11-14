@@ -3,6 +3,7 @@ using System.Text;
 using Astra.Objects.Enums;
 using Astra.Objects.Backend;
 using Astra.Objects.Parser;
+using Astra.Objects.Semantic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using Newtonsoft.Json.Linq;
@@ -104,7 +105,7 @@ public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
                 break;
             case EmitKind.Validated_AST:
                 extension = ".json";
-                if (output is not ProgramNode validatedAst)
+                if (output is not SemanticResult validatedAst)
                     throw new InvalidDataException();
                 outputText = WriteProgramNode(validatedAst);
                 break;
@@ -175,7 +176,7 @@ public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
         return JsonConvert.SerializeObject(ast, Formatting.Indented, new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto });
     }
     
-    private string WriteProgramNode(ProgramNode programNode)
+    private string WriteProgramNode(object programNode)
     {
         return JsonConvert.SerializeObject(programNode, Formatting.Indented, new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto });
     }

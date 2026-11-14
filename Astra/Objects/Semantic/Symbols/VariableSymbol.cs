@@ -5,9 +5,10 @@ using Astra.Objects.TypeSystem;
 
 namespace Astra.Objects.Semantic;
 
-public class VariableSymbol(string name, TypeBase type, List<ModifierKind> modifiers, ExpressionBase expression, SourceSpan span) : SymbolBase(name, SymbolKind.Variable, span)
+public class VariableSymbol(string name, TypeBase type, List<ModifierKind> modifiers, ExpressionBase expression, SourceSpan span, Scope parent) : SymbolBase(name, SymbolKind.Variable, span)
 {
     public TypeBase Type = type;
     public List<ModifierKind> Modifiers = modifiers;
     public ExpressionBase Expression = expression;
+    public Scope Parent = parent;
 }

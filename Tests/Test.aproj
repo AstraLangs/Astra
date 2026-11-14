@@ -13,7 +13,7 @@
       "CPU": "generic",
       "Features": null
     },
-    "Emit": "Exe",
+    "Emit": "IR",
     "BackendType": "LLVM",
     "Debug": false,
     "Verbose": true

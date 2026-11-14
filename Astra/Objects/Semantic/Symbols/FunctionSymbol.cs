@@ -4,9 +4,9 @@ using Astra.Objects.TypeSystem;
 
 namespace Astra.Objects.Semantic;
 
-public class FunctionSymbol(string name, Scope scope, TypeBase returnType, List<ParameterSymbol> parameters, List<ModifierKind> modifiers, SourceSpan span) : SymbolBase(name, SymbolKind.Function, span)
+public class FunctionSymbol(string name, Scope scope, TypeBase returnType, List<ParameterSymbol> parameters, List<ModifierKind> modifiers, SourceSpan span) : SymbolBase(name, SymbolKind.Function, span), IScopedSymbol
 {
-    public Scope Scope = scope;
+    public Scope Scope { get; set; } = scope;
     public TypeBase ReturnType = returnType;
     public List<ParameterSymbol> Parameters = parameters;
     public List<ModifierKind> Modifiers = modifiers;

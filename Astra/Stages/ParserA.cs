@@ -38,6 +38,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         "float16",
         "float32",
         "float64",
+        "float128",
 
         "str",
         "char",
@@ -364,8 +365,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         Expect(TokenType.Punctuation, "{");
 
         List<BitsetMember> fields = [];
-        int index = 0;
-
+        
         while (!Matches(TokenType.Punctuation, "}"))
         {
             Token memberFirst = Current;
@@ -632,6 +632,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 "float16" => new PrimitiveType(PrimitiveTypeKind.Float16),
                 "float32" => new PrimitiveType(PrimitiveTypeKind.Float32),
                 "float64" => new PrimitiveType(PrimitiveTypeKind.Float64),
+                "float128" => new PrimitiveType(PrimitiveTypeKind.Float128),
                 
                 "str" => new PrimitiveType(PrimitiveTypeKind.String),
                 "char" => new PrimitiveType(PrimitiveTypeKind.Character),

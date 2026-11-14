@@ -11,9 +11,43 @@ fn main() : int32
     return 0;
 }
 
+external fn hi() : void;
+
 module Math;
 
 fn Add(int64 a, int64 b) : int64
 {
     return a + b;
+}
+
+
+fn AddToVec(Vector2 v, int amount, char dir) : void
+{
+    if (dir == 'x')
+    {
+        v.x += amount;
+    }
+    else if (dir == 'y')
+    {
+        v.y += amount;
+    }
+}
+
+entity Player
+{
+    Vector2 pos = {
+        x = 0,
+        y = 0
+    };
+
+    fn Move(Player* p, int amount) : void
+    {
+        (*p).pos.x += amount;
+    }
+}
+
+struct Vector2
+{
+    int32 x;
+    int32 y;
 }

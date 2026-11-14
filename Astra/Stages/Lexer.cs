@@ -351,6 +351,7 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
         "float16",
         "float32",
         "float64",
+        "float128",
         
         "str",
         "char",

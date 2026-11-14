@@ -3,7 +3,10 @@ source_filename = "Math"
 target datalayout = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-pc-windows-msvc"
 
-define i32 @main() {
-entry:
-  ret i32 30
-}
+%Math_Vector2 = type { i32, i32 }
+
+declare i64 @Math_Add_int64_int64(i64, i64)
+
+declare void @Math_AddToVec_Vector2_int_character(%Math_Vector2, i64, i8)
+
+declare void @Math_Player_Move_PlayerPtr_int(ptr, i64)

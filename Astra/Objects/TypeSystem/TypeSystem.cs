@@ -1,3 +1,4 @@
+using System.Text;
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser.Expression;
@@ -81,6 +82,62 @@ public class TypeSystem(CompilerOptions options)
             default:
                 return "null";
         }
+    }
+
+    public static string GetMangledTypeName(TypeBase type)
+    {
+        List<string> typeName = GetMangledTypeNameInternal(type);
+
+        typeName.Reverse();
+        
+        return string.Join("", typeName);
+    }
+
+    private static List<string> GetMangledTypeNameInternal(TypeBase type)
+    {
+        List<string> builder = [];
+        
+        switch (type)
+        {
+            case PrimitiveType primitiveType:
+                builder.Add(primitiveType.TypeKind.ToString().ToLower());
+                break;
+            case NamedType namedType:
+                builder.Add(namedType.Name);
+                break;
+            case EntityType entityType:
+                builder.Add(entityType.Name);
+                break;
+            case StructType structType:
+                builder.Add(structType.Name);
+                break;
+            case InterfaceType interfaceType:
+                builder.Add(interfaceType.Name);
+                break;
+            case EnumType enumType:
+                builder.Add(enumType.Name);
+                break;
+            case BitsetType bitsetType:
+                builder.Add(bitsetType.Name);
+                break;
+            case ArrayType arrayType:
+                builder.Add("Arr");
+                builder.AddRange(GetMangledTypeName(arrayType.BaseType));
+                break;
+            case PointerType pointerType:
+                builder.Add("Ptr");
+                builder.AddRange(GetMangledTypeName(pointerType.BaseType));
+                break;            
+            case ReferenceType referenceType:
+                builder.Add("Ref");
+                builder.AddRange(GetMangledTypeName(referenceType.BaseType));
+                break;
+            default:
+                builder.Add("null");
+                break;        
+        } 
+        
+        return builder;
     }
     
     public static PrimitiveTypeKind GetPrimitiveKind(TypeBase type)

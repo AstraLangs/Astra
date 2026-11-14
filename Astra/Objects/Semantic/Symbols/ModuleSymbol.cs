@@ -3,9 +3,9 @@ using Astra.Objects.Parser;
 
 namespace Astra.Objects.Semantic;
 
-public class ModuleSymbol(string name, Scope scope) : SymbolBase(name, SymbolKind.Module)
+public class ModuleSymbol(string name, Scope scope) : SymbolBase(name, SymbolKind.Module), IScopedSymbol
 {
-    public Scope Scope = scope;
+    public Scope Scope { get; set; } = scope;
     public List<ImportSymbol> Imports;
     
     public ImportSymbol? GetImport(string name) => Imports.FirstOrDefault(i => i.Name == name);

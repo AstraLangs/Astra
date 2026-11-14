@@ -4,10 +4,12 @@ using Newtonsoft.Json;
 
 namespace Astra.Objects.Semantic;
 
-public class Scope(Scope? parent, ConsoleLogger logger)
+public class Scope(Scope? parent, string name, ConsoleLogger logger)
 {
     [JsonIgnore]
     public Scope? Parent = parent;
+    
+    public string Name = name;
     
     public Dictionary<string, SymbolGroup> _symbols = [];
 
