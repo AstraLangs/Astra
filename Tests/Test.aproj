@@ -6,10 +6,10 @@
   "CompilerOptions": {
     "OutputFile": null,
     "OutputPath": null,
-    "Optimization": "O1",
+    "Optimization": "O0",
     "Target": {
-      "OS": "Windows",
-      "Arch": "x86_64",
+      "OS": "Mac",
+      "Arch": "Arm64",
       "CPU": "generic",
       "Features": null
     },

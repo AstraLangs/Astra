@@ -173,12 +173,12 @@ public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
 
     private string WriteAst(List<AstNode> ast)
     {
-        return JsonConvert.SerializeObject(ast, Formatting.Indented, new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto });
+        return JsonConvert.SerializeObject(ast, Formatting.Indented, new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto, ReferenceLoopHandling = ReferenceLoopHandling.Ignore });
     }
     
     private string WriteProgramNode(object programNode)
     {
-        return JsonConvert.SerializeObject(programNode, Formatting.Indented, new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto });
+        return JsonConvert.SerializeObject(programNode, Formatting.Indented, new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.Auto, ReferenceLoopHandling = ReferenceLoopHandling.Ignore });
     }
 
     private string FormatValue(object? value)

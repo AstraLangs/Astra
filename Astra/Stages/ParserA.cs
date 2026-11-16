@@ -463,7 +463,10 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         {
             Advance();
 
-            elseStatement = Matches(TokenType.Keyword, "if") ? ParseIfStatement() : ParseBlockStatement();
+            if (Matches(TokenType.Keyword, "if"))
+                elseStatement = ParseIfStatement();
+            else
+                elseStatement = ParseBlockStatement();
         }
         
         SourceSpan span = new(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value);        

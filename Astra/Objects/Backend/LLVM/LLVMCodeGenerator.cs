@@ -1,7 +1,9 @@
 using System.Numerics;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
+using Astra.Objects.Parser.Expression;
 using Astra.Objects.Parser.Statement;
+using Astra.Objects.Parser.Statement.ControlFlow;
 using Astra.Objects.Parser.Statement.Declaration;
 using Astra.Objects.Semantic;
 using Astra.Objects.TypeSystem;
@@ -15,6 +17,11 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     private LLVMModuleContext _currentModuleContext;
     private Dictionary<SymbolBase, LLVMTypeRef> _types { get; } = [];
     private Dictionary<string, LLVMValueRef> _functions { get; } = [];
+    private Dictionary<SymbolBase, LLVMValueRef> _variables = [];
+    
+    private readonly Stack<LLVMBasicBlockRef> _breakTargets = [];
+    private readonly Stack<LLVMBasicBlockRef> _continueTargets = [];
+    private LLVMValueRef _currentFunction;
     
     public void Generate(List<LLVMModuleContext> modules)
     {
@@ -29,6 +36,9 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         
         foreach (LLVMModuleContext moduleContext in modules)
             GenerateGlobals(moduleContext);
+        
+        foreach (LLVMModuleContext moduleContext in modules)
+            GenerateFunctionBodies(moduleContext);
     }
     
     #region Declaration Generation
@@ -229,6 +239,191 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         _functions.Add(name, function);
     }
 
+    private void GenerateFunctionBodies(LLVMModuleContext moduleContext)
+    {
+        _currentModuleContext = moduleContext;
+        
+        GenerateFunctionBodies(_currentModuleContext.Node.Declarations, _currentModuleContext.Symbol.Scope);
+    }
+
+    private void GenerateFunctionBodies(List<AstNode> declarations, Scope scope)
+    {
+        foreach (AstNode node in declarations)
+        {
+            switch (node)
+            {
+                case FunctionDeclaration functionDecl:
+                    FunctionSymbol functionSymbol = GetSymbol<FunctionSymbol>(functionDecl.Name, scope);
+                    GenerateFunctionBody(functionDecl, functionSymbol);
+                    break;
+                case EntityDeclaration entityDecl:
+                    EntitySymbol entitySymbol = GetSymbol<EntitySymbol>(entityDecl.Name, scope);
+                    GenerateFunctionBodies(entityDecl.Body.Statements, entitySymbol.Scope);
+                    break;
+            }
+        }
+    }
+
+    private void GenerateFunctionBody(FunctionDeclaration functionDecl, FunctionSymbol functionSymbol)
+    {
+        string name = GetMangledName(functionSymbol);
+
+        if (!_functions.TryGetValue(name, out LLVMValueRef function))
+            throw new InvalidOperationException($"LLVM function '{name}' has not been declared.");
+        _currentFunction = function;
+
+        LLVMBasicBlockRef entryBlock = _context.AppendBasicBlock(function, "entry");
+
+        _builder.PositionAtEnd(entryBlock);
+
+        for (uint i = 0; i < functionSymbol.Parameters.Count; i++)
+        {
+            ParameterSymbol parameterSymbol = functionSymbol.Parameters[(int)i];
+
+            LLVMValueRef parameter = function.GetParam(i);
+            
+            LLVMTypeRef parameterType = GetLLVMType(parameterSymbol.Type);
+
+            LLVMValueRef storage = _builder.BuildAlloca(parameterType, parameterSymbol.Name);
+
+            _builder.BuildStore(parameter, storage);
+
+            _variables.Add(parameterSymbol, storage);
+        }
+
+        GenerateBlock(functionDecl.Body, functionSymbol.Scope);
+    }
+
+    private void GenerateBlock(BlockStatement block, Scope scope)
+    {
+        foreach (AstNode statement in block.Statements)
+        {
+            switch (statement)
+            {
+                case VariableDeclaration variableDecl:
+                    GenerateVariableDecl(variableDecl, scope);
+                    break;
+                case BreakStatement:
+                    GenerateBreakStatement();
+                    break;
+                case ContinueStatement:
+                    GenerateContinueStatement();
+                    break;
+                case ForStatement forStatement:
+                    GenerateForStatement(forStatement);
+                    break;
+                case IfStatement ifStatement:
+                    GenerateIfStatement(ifStatement);
+                    break;
+                case ReturnStatement returnStatement:
+                    GenerateReturnStatement(returnStatement);
+                    break;
+                case WhileStatement whileStatement:
+                    GenerateWhileStatement(whileStatement);
+                    break;
+                case ExpressionStatement expressionStatement:
+                    GenerateExpression(expressionStatement.Expression);
+                    break;
+            }
+        }
+    }
+    
+    #endregion
+
+    #region Statements
+
+    private void GenerateVariableDecl(VariableDeclaration variableDecl, Scope scope)
+    {
+        VariableSymbol variableSymbol = GetSymbol<VariableSymbol>(variableDecl.Name, scope);
+            
+        LLVMTypeRef variableType = GetLLVMType(variableSymbol.Type);
+
+        LLVMValueRef storage = _builder.BuildAlloca(variableType, variableSymbol.Name);
+        
+        _variables.Add(variableSymbol, storage);
+        
+        if (variableDecl.Expression != null)
+        {
+            LLVMValueRef value = GenerateExpression(variableDecl.Expression);
+            _builder.BuildStore(value, storage);
+        }
+    }
+
+    private void GenerateBreakStatement()
+    {
+        if (_breakTargets.Count == 0)
+            throw new InvalidOperationException("Break outside a loop.");
+
+        _builder.BuildBr(_breakTargets.Peek());
+    }
+
+    private void GenerateContinueStatement()
+    {
+        if (_continueTargets.Count == 0)
+            throw new InvalidOperationException("Continue outside a loop.");
+
+        _builder.BuildBr(_continueTargets.Peek());
+    }
+
+    private void GenerateForStatement(ForStatement forStatement)
+    {
+        
+    }
+
+    private void GenerateIfStatement(IfStatement ifStatement)
+    {
+        
+    }
+
+    private void GenerateReturnStatement(ReturnStatement returnStatement)
+    {
+        if (returnStatement.Expression == null)
+        {
+            _builder.BuildRetVoid();
+            return;
+        }
+
+        LLVMValueRef value = GenerateExpression(returnStatement.Expression);
+        _builder.BuildRet(value);
+    }
+
+    private void GenerateWhileStatement(WhileStatement whileStatement)
+    {
+        LLVMBasicBlockRef conditionBlock = _context.AppendBasicBlock(_currentFunction, "while.condition");
+        LLVMBasicBlockRef bodyBlock = _context.AppendBasicBlock(_currentFunction, "while.body");
+        LLVMBasicBlockRef endBlock = _context.AppendBasicBlock(_currentFunction, "while.end");
+
+        _builder.BuildBr(conditionBlock);
+        _builder.PositionAtEnd(conditionBlock);
+
+        LLVMValueRef condition = GenerateExpression(whileStatement.Condition);
+
+        _builder.BuildCondBr(condition, bodyBlock, endBlock);
+
+        _breakTargets.Push(endBlock);
+        _continueTargets.Push(conditionBlock);
+
+        _builder.PositionAtEnd(bodyBlock);
+        GenerateBlock(whileStatement.Body, whileStatement.Body.Scope);
+
+        _breakTargets.Pop();
+        _continueTargets.Pop();
+
+        if (_builder.InsertBlock.Terminator.Handle == IntPtr.Zero)
+            _builder.BuildBr(conditionBlock);
+
+        _builder.PositionAtEnd(endBlock);
+    }
+
+    #endregion
+    
+    #region Expressions
+    
+    private LLVMValueRef GenerateExpression(ExpressionBase expression)
+    {
+        return null;
+    }
+
     #endregion
     
     #region Global Declarations
@@ -237,11 +432,6 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     {
         _currentModuleContext = moduleContext;
 
-    }
-    
-    private void GenerateVariableDecl(VariableDeclaration variableDecl)
-    {
-        
     }
 
     #endregion
@@ -294,8 +484,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             EnumType enumType => GetLLVMEnumType(enumType),
             BitsetType bitsetType => GetLLVMBitsetType(bitsetType),
             
-            _ => throw new NotSupportedException(
-                $"Unsupported type: {type.GetType().Name}")
+            _ => throw new NotSupportedException($"Unsupported type: {type.GetType().Name}")
         };
     }
 

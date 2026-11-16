@@ -6,12 +6,12 @@
 
 //int a = (((5)));
 
-fn main() : int32
+fn main(int64 args) : int32
 {
     return 0;
 }
 
-external fn hi() : void;
+external fn hi(int32 a) : void;
 
 module Math;
 
@@ -23,6 +23,8 @@ fn Add(int64 a, int64 b) : int64
 
 fn AddToVec(Vector2 v, int amount, char dir) : void
 {
+    int16 offset = 5;
+
     if (dir == 'x')
     {
         v.x += amount;
@@ -30,6 +32,20 @@ fn AddToVec(Vector2 v, int amount, char dir) : void
     else if (dir == 'y')
     {
         v.y += amount;
+    }
+
+    v.x += offset;
+    v.y += offset;
+}
+
+fn Loop() : void
+{
+    bool condition = true;
+    int32 value = 0;
+
+    while (condition)
+    {
+        value++;
     }
 }
 

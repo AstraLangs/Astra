@@ -1,12 +1,33 @@
 ; ModuleID = 'Math'
 source_filename = "Math"
-target datalayout = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
-target triple = "x86_64-pc-windows-msvc"
+target datalayout = "e-m:o-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-n32:64-S128-Fn32"
+target triple = "aarch64-apple-darwin"
 
 %Math_Vector2 = type { i32, i32 }
 
-declare i64 @Math_Add_int64_int64(i64, i64)
+define i64 @Math_Add_int64_int64(i64 %0, i64 %1) {
+entry:
+  %a = alloca i64, align 8
+  store i64 %0, ptr %a, align 8
+  %b = alloca i64, align 8
+  store i64 %1, ptr %b, align 8
+}
 
-declare void @Math_AddToVec_Vector2_int_character(%Math_Vector2, i64, i8)
+define void @Math_AddToVec_Vector2_int64_character(%Math_Vector2 %0, i64 %1, i8 %2) {
+entry:
+  %v = alloca %Math_Vector2, align 8
+  store %Math_Vector2 %0, ptr %v, align 4
+  %amount = alloca i64, align 8
+  store i64 %1, ptr %amount, align 8
+  %dir = alloca i8, align 1
+  store i8 %2, ptr %dir, align 1
+  %offset = alloca i16, align 2
+}
 
-declare void @Math_Player_Move_PlayerPtr_int(ptr, i64)
+define void @Math_Player_Move_PlayerPtr_int64(ptr %0, i64 %1) {
+entry:
+  %p = alloca ptr, align 8
+  store ptr %0, ptr %p, align 8
+  %amount = alloca i64, align 8
+  store i64 %1, ptr %amount, align 8
+}

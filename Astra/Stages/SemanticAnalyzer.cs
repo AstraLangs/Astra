@@ -25,6 +25,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     private FunctionSymbol _currentFunction;
     
     private TypeSystem _typeSystem;
+    private int _loopDepth = 0;
     
     public SemanticResult Analyze()
     {
@@ -85,6 +86,15 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                     break;
                 case VariableDeclaration variableDecl:
                     CollectVariable(variableDecl);
+                    break;
+                case IfStatement ifStatement:
+                    CollectIf(ifStatement);
+                    break;
+                case WhileStatement whileStatement:
+                    CollectWhile(whileStatement);
+                    break;
+                case ForStatement forStatement:
+                    CollectFor(forStatement);
                     break;
             }
         }
@@ -229,6 +239,42 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         _currentScope.Declare(variableSymbol);
     }
 
+    private void CollectIf(IfStatement ifStatement)
+    {
+        ifStatement.Body.Scope = EnterNewScope("IfBody");
+        CollectDeclarations(ifStatement.Body.Statements);
+        ExitScope();
+        
+        if (ifStatement.ElseStatement != null)
+            if (ifStatement.ElseStatement is BlockStatement elseBlock)
+            {
+                elseBlock.Scope = EnterNewScope("ElseBody");
+                CollectDeclarations(elseBlock.Statements);
+                ExitScope();
+            }
+            else if(ifStatement.ElseStatement is IfStatement elseIfStatement)
+                CollectIf(elseIfStatement);
+    }
+    
+    private void CollectFor(ForStatement forStatement)
+    {
+        forStatement.Scope = EnterNewScope("ForStatement");
+        CollectVariable((VariableDeclaration)forStatement.Initializer);
+        
+        forStatement.Body.Scope = EnterNewScope("ForBody");
+        CollectDeclarations(forStatement.Body.Statements);
+        ExitScope();
+        
+        ExitScope();
+    }
+
+    private void CollectWhile(WhileStatement whileStatement)
+    {
+        whileStatement.Body.Scope = EnterNewScope("WhileBody");
+        CollectDeclarations(whileStatement.Body.Statements);
+        ExitScope();
+    }
+
     private void CollectTypeParameters(List<TypeParameterType> typeParameters)
     {
         if (typeParameters.Count == 0)
@@ -339,6 +385,15 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                     case ExpressionStatement expressionStatement:
                         ResolveExpression(expressionStatement.Expression, node.Span);
                         break;
+                    case IfStatement ifStatement:
+                        ResolveIf(ifStatement);
+                        break;
+                    case ForStatement forStatement:
+                        ResolveFor(forStatement);
+                        break;
+                    case WhileStatement whileStatement:
+                        ResolveWhile(whileStatement);
+                        break;
                 }
             }
             catch (SemanticException e)
@@ -374,7 +429,10 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         foreach (Parameter parameter in parameters)
         {
+            ParameterSymbol symbol = GetSymbol<ParameterSymbol>(parameter.Identifier);
+
             parameter.Type = ResolveType(parameter.Type);
+            symbol.Type = parameter.Type;
             if (parameter.Expression != null)
                 ResolveExpression(parameter.Expression, parameter.Span);
         }
@@ -423,6 +481,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         VariableSymbol symbol = GetSymbol<VariableSymbol>(variableDecl.Name);
         
         variableDecl.Type = ResolveType(variableDecl.Type);
+        symbol.Type = variableDecl.Type;
         ResolveExpression(variableDecl.Expression, variableDecl.Span, variableDecl.Type);
     }
     
@@ -433,11 +492,29 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             FieldSymbol symbol = GetSymbol<FieldSymbol>(fieldDecl.Name);
         
             fieldDecl.Type = ResolveType(fieldDecl.Type);
+            symbol.Type = fieldDecl.Type;
             if (fieldDecl.Expression != null)
                 ResolveExpression(fieldDecl.Expression, fieldDecl.Span);
         }
     }
 
+    private void ResolveIf(IfStatement ifStatement)
+    {
+        ResolveExpression(ifStatement.Condition, ifStatement.Span);
+    }
+
+    private void ResolveFor(ForStatement forStatement)
+    {
+        ResolveVariable((VariableDeclaration)forStatement.Initializer);
+        ResolveExpression(forStatement.Condition, forStatement.Span);
+        ResolveExpression(forStatement.Increment, forStatement.Span);
+    }
+
+    private void ResolveWhile(WhileStatement whileStatement)
+    {
+        ResolveExpression(whileStatement.Condition, whileStatement.Span);
+    }
+    
     private void ResolveExpression(ExpressionBase expression, SourceSpan span, TypeBase expected = null)
     {
         if (expression == null)
@@ -666,42 +743,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             _currentModule = symbol;
             _currentScope = symbol.Scope;
 
-            AnalyzeDeclarations(module.Declarations);
-        }
-    }
-
-    private void AnalyzeDeclarations(List<AstNode> nodes)
-    {
-        foreach (AstNode node in nodes)
-        {
-            try
-            {
-                switch (node)
-                {
-                    case EntityDeclaration entityDecl:
-                        AnalyzeEntity(entityDecl);
-                        break;
-                    case StructDeclaration structDecl:
-                        AnalyzeStruct(structDecl);
-                        break;
-                    case InterfaceDeclaration interfaceDecl:
-                        AnalyzeInterface(interfaceDecl);
-                        break;
-                    case FunctionDeclaration functionDecl:
-                        AnalyzeFunction(functionDecl);
-                        break;
-                    case VariableDeclaration variableDecl:
-                        AnalyzeVariable(variableDecl);
-                        break;
-                    case ExpressionStatement expressionStatement:
-                        AnalyzeExpression(expressionStatement.Expression, null, expressionStatement.Span);
-                        break;
-                }
-            }
-            catch (SemanticException e)
-            {
-                logger.Report(e.Severity, e.Message, e.Span ?? new SourceSpan(0, 0, 0, 0, logger.CurrentFile.Value));
-            }
+            AnalyzeStatements(module.Declarations);
         }
     }
 
@@ -713,7 +755,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         
         AnalyzeInheritance(entityDecl);
         AnalyzeParameters(entityDecl.Parameters);
-        AnalyzeDeclarations(entityDecl.Body.Statements);
+        AnalyzeStatements(entityDecl.Body.Statements);
         
         ExitScope();
     }
@@ -744,7 +786,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         _currentFunction = symbol;
         
         AnalyzeParameters(functionDecl.Parameters);
-        AnalyzeStatement(functionDecl.Body.Statements);
+        AnalyzeStatements(functionDecl.Body.Statements);
         
         ExitScope();
         _currentFunction = null;
@@ -763,7 +805,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             throw new SemanticException(DiagnosticSeverity.Error, $"Cannot assign '{TypeSystem.GetTypeName(valueType)}' to '{TypeSystem.GetTypeName(variableDecl.Type)}'.", variableDecl.Span);
     }
 
-    private void AnalyzeStatement(List<AstNode> statement)
+    private void AnalyzeStatements(List<AstNode> statement)
     {
         foreach (AstNode statementNode in statement)
         {
@@ -771,14 +813,41 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             {
                 switch (statementNode)
                 {
+                    case EntityDeclaration entityDecl:
+                        AnalyzeEntity(entityDecl);
+                        break;
+                    case StructDeclaration structDecl:
+                        AnalyzeStruct(structDecl);
+                        break;
+                    case InterfaceDeclaration interfaceDecl:
+                        AnalyzeInterface(interfaceDecl);
+                        break;
+                    case FunctionDeclaration functionDecl:
+                        AnalyzeFunction(functionDecl);
+                        break;
+                    case VariableDeclaration variableDecl:
+                        AnalyzeVariable(variableDecl);
+                        break;
                     case ExpressionStatement expressionStatement:
                         AnalyzeExpression(expressionStatement.Expression, null, expressionStatement.Span);
                         break;
-                    case VariableDeclaration variableDeclaration:
-                        AnalyzeVariable(variableDeclaration);
-                        break;
                     case ReturnStatement returnStatement:
                         AnalyzeReturnStatement(returnStatement);
+                        break;
+                    case BreakStatement breakStatement:
+                        AnalyzeBreakStatement(breakStatement);
+                        break;
+                    case ContinueStatement continueStatement:
+                        AnalyzeContinueStatement(continueStatement);
+                        break;
+                    case IfStatement ifStatement:
+                        AnalyzeIfStatement(ifStatement);
+                        break;
+                    case ForStatement forStatement:
+                        AnalyzeForStatement(forStatement);
+                        break;
+                    case WhileStatement whileStatement:
+                        AnalyzeWhileStatement(whileStatement);
                         break;
                 }
             }
@@ -787,6 +856,86 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 logger.Report(e.Severity, e.Message, e.Span ?? new SourceSpan(0, 0, 0, 0, logger.CurrentFile.Value));
             }
         }
+    }
+    
+    private void AnalyzeIfStatement(IfStatement ifStatement)
+    {
+        if (!TypeSystem.IsBoolean(AnalyzeExpression(ifStatement.Condition)))
+            throw new SemanticException(DiagnosticSeverity.Error, "Condition must be boolean.", ifStatement.Condition.Span);
+        
+        _currentScope = ifStatement.Body.Scope;
+        AnalyzeStatements(ifStatement.Body.Statements);
+        ExitScope();
+
+        if (ifStatement.ElseStatement != null)
+            if (ifStatement.ElseStatement is BlockStatement elseBlock)
+            {
+                _currentScope = elseBlock.Scope;
+                AnalyzeStatements(elseBlock.Statements);
+                ExitScope();
+            }
+            else if (ifStatement.ElseStatement is IfStatement elseIfStatement)
+                AnalyzeIfStatement(elseIfStatement);
+            else
+                throw new SemanticException(DiagnosticSeverity.Error, "ElseStatement must be a statement.", ifStatement.ElseStatement.Span);
+    }
+    
+    private void AnalyzeForStatement(ForStatement forStatement)
+    {
+        _currentScope = forStatement.Scope;
+
+        try
+        {
+            AnalyzeVariable((VariableDeclaration)forStatement.Initializer);
+
+            if (!TypeSystem.IsBoolean(AnalyzeExpression(forStatement.Condition)))
+                throw new SemanticException(DiagnosticSeverity.Error, "Condition must be boolean.", forStatement.Condition.Span);
+
+            AnalyzeExpression(forStatement.Increment);
+
+            _currentScope = forStatement.Body.Scope;
+            _loopDepth++;
+
+            try
+            {
+                AnalyzeStatements(forStatement.Body.Statements);
+            }
+            finally
+            {
+                _loopDepth--;
+                ExitScope();
+            }
+        }
+        finally
+        {
+            ExitScope();
+        }
+    }
+    
+    private void AnalyzeWhileStatement(WhileStatement whileStatement)
+    {
+        if (!TypeSystem.IsBoolean(AnalyzeExpression(whileStatement.Condition)))
+            throw new SemanticException(DiagnosticSeverity.Error, "Condition must be boolean.", whileStatement.Condition.Span);
+
+        _currentScope = whileStatement.Body.Scope;
+        _loopDepth++;
+        
+        AnalyzeStatements(whileStatement.Body.Statements);
+        
+        _loopDepth--;
+        ExitScope();
+    }
+
+    private void AnalyzeBreakStatement(BreakStatement breakStatement)
+    {
+        if (_loopDepth == 0)
+            throw new SemanticException(DiagnosticSeverity.Error, "Break must be inside a loop.", breakStatement.Span);
+    }
+
+    private void AnalyzeContinueStatement(ContinueStatement continueStatement)
+    {
+        if (_loopDepth == 0)
+            throw new SemanticException(DiagnosticSeverity.Error, "Continue must be inside a loop.", continueStatement.Span);
     }
 
     private void AnalyzeReturnStatement(ReturnStatement returnStatement)
