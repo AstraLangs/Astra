@@ -501,18 +501,23 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     private void ResolveIf(IfStatement ifStatement)
     {
         ResolveExpression(ifStatement.Condition, ifStatement.Span);
+        ResolveDeclarations(ifStatement.Body.Statements);
     }
 
     private void ResolveFor(ForStatement forStatement)
     {
+        _currentScope = forStatement.Scope;
         ResolveVariable((VariableDeclaration)forStatement.Initializer);
         ResolveExpression(forStatement.Condition, forStatement.Span);
         ResolveExpression(forStatement.Increment, forStatement.Span);
+        ResolveDeclarations(forStatement.Body.Statements);
+        ExitScope();
     }
 
     private void ResolveWhile(WhileStatement whileStatement)
     {
         ResolveExpression(whileStatement.Condition, whileStatement.Span);
+        ResolveDeclarations(whileStatement.Body.Statements);
     }
     
     private void ResolveExpression(ExpressionBase expression, SourceSpan span, TypeBase expected = null)
@@ -611,7 +616,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
         IEnumerable<FunctionSymbol>? functionSymbols = symbolGroup.Symbols.OfType<FunctionSymbol>();
             
-        if (functionSymbols != null )
+        if (functionSymbols != null)
             foreach (FunctionSymbol symbol in functionSymbols)
             {
                 if (symbol.Parameters.Count != callExpression.Args.Count)
@@ -640,7 +645,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         if (identifierExpression.ResolvedSymbol != null)
             return;
         
-        SymbolGroup symbolGroup = GetSymbolGroup(identifierExpression.Name, false);
+        SymbolGroup? symbolGroup = GetSymbolGroup(identifierExpression.Name, false);
         
         if (symbolGroup == null)
         {
@@ -659,6 +664,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             return;
         
         TypeBase? objectType = ResolveType(AnalyzeExpression(memberExpression.Object, null, memberExpression.Object.Span));
+        memberExpression.ObjectType = objectType;
         
         Scope? memberScope = objectType switch
         {
@@ -1602,7 +1608,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         };
     }
     
-    private SymbolGroup GetSymbolGroup(string name, bool local)
+    private SymbolGroup? GetSymbolGroup(string name, bool local)
     {
         SymbolGroup? group;
         if (local)

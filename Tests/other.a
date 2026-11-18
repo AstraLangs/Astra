@@ -34,6 +34,11 @@ fn AddToVec(Vector2 v, int amount, char dir) : void
         v.y += amount;
     }
 
+    if (v.x == 0)
+    {
+        v.x = 1;
+    }
+
     v.x += offset;
     v.y += offset;
 }
@@ -47,6 +52,16 @@ fn Loop() : void
     {
         value++;
     }
+
+    for (int32 i = 0; i <= 5; i++)
+    {
+        value /= 2;
+    }
+}
+
+fn Idk(Player* p) : void
+{
+    (*p).Move(p, 1);
 }
 
 entity Player
@@ -56,7 +71,7 @@ entity Player
         y = 0
     };
 
-    fn Move(Player* p, int amount) : void
+    public fn Move(Player* p, int amount) : void
     {
         (*p).pos.x += amount;
     }

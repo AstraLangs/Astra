@@ -11,6 +11,7 @@ entry:
   store i64 %0, ptr %a, align 8
   %b = alloca i64, align 8
   store i64 %1, ptr %b, align 8
+  ret i32 5
 }
 
 define void @Math_AddToVec_Vector2_int64_character(%Math_Vector2 %0, i64 %1, i8 %2) {
@@ -22,6 +23,59 @@ entry:
   %dir = alloca i8, align 1
   store i8 %2, ptr %dir, align 1
   %offset = alloca i16, align 2
+  store i32 5, ptr %offset, align 4
+  br i32 5, label %IfThen, label %IfElse
+
+IfThen:                                           ; preds = %entry
+  br label %IfEnd
+
+IfEnd:                                            ; preds = %IfEnd2, %IfThen
+  br i32 5, label %IfThen3, label %IfEnd4
+
+IfElse:                                           ; preds = %entry
+  br i32 5, label %IfThen1, label %IfEnd2
+
+IfThen1:                                          ; preds = %IfElse
+  br label %IfEnd2
+
+IfEnd2:                                           ; preds = %IfThen1, %IfElse
+  br label %IfEnd
+
+IfThen3:                                          ; preds = %IfEnd
+  br label %IfEnd4
+
+IfEnd4:                                           ; preds = %IfThen3, %IfEnd
+}
+
+define void @Math_Loop() {
+entry:
+  %condition = alloca i1, align 1
+  store i32 5, ptr %condition, align 4
+  %value = alloca i32, align 4
+  store i32 5, ptr %value, align 4
+  br label %WhileCondition
+
+WhileCondition:                                   ; preds = %WhileBody, %entry
+  br i32 5, label %WhileBody, label %WhileEnd
+
+WhileBody:                                        ; preds = %WhileCondition
+  br label %WhileCondition
+
+WhileEnd:                                         ; preds = %WhileCondition
+  %i = alloca i32, align 4
+  store i32 5, ptr %i, align 4
+  br label %ForCondition
+
+ForCondition:                                     ; preds = %ForIncrement, %WhileEnd
+  br i32 5, label %ForBody, label %ForEnd
+
+ForBody:                                          ; preds = %ForCondition
+  br label %ForIncrement
+
+ForIncrement:                                     ; preds = %ForBody
+  br label %ForCondition
+
+ForEnd:                                           ; preds = %ForCondition
 }
 
 define void @Math_Player_Move_PlayerPtr_int64(ptr %0, i64 %1) {

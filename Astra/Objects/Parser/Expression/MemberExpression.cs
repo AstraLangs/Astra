@@ -1,5 +1,6 @@
 using Newtonsoft.Json;
 using Astra.Objects.Semantic;
+using Astra.Objects.TypeSystem;
 
 namespace Astra.Objects.Parser.Expression;
 
@@ -10,4 +11,7 @@ public class MemberExpression(ExpressionBase obj, string member, SourceSpan span
     
     [JsonIgnore]
     public SymbolGroup? ResolvedSymbol { get; set; }
+    
+    [JsonIgnore]
+    public TypeBase? ObjectType { get; set; }
 }

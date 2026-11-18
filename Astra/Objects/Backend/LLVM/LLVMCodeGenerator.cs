@@ -9,6 +9,10 @@ using Astra.Objects.Semantic;
 using Astra.Objects.TypeSystem;
 using Astra.Objects.TypeSystem.SemanticPhase;
 using LLVMSharp.Interop;
+using BinaryExpression = Astra.Objects.Parser.Expression.BinaryExpression;
+using IndexExpression = Astra.Objects.Parser.Expression.IndexExpression;
+using MemberExpression = Astra.Objects.Parser.Expression.MemberExpression;
+using UnaryExpression = Astra.Objects.Parser.Expression.UnaryExpression;
 
 namespace Astra.Objects.Backend.LLVM;
 
@@ -16,6 +20,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 {
     private LLVMModuleContext _currentModuleContext;
     private Dictionary<SymbolBase, LLVMTypeRef> _types { get; } = [];
+    private readonly Dictionary<SymbolBase, List<SymbolBase>> _fields = [];
     private Dictionary<string, LLVMValueRef> _functions { get; } = [];
     private Dictionary<SymbolBase, LLVMValueRef> _variables = [];
     
@@ -169,12 +174,26 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     private void DefineEntityDecl(EntityDeclaration entityDecl, Scope scope)
     {
         EntitySymbol entitySymbol = GetSymbol<EntitySymbol>(entityDecl.Name, scope);
-        
-        if (!_types.TryGetValue(entitySymbol, out LLVMTypeRef type))
-            throw new InvalidOperationException($"LLVM type for entity '{entitySymbol.Name}' has not been generated.");
 
-        List<LLVMTypeRef> members = entityDecl.Body.Statements.OfType<VariableDeclaration>().Select(v => GetLLVMType(v.Type)).ToList();
-        
+        if (!_types.TryGetValue(entitySymbol, out LLVMTypeRef type))
+            throw new InvalidOperationException(
+                $"LLVM type for entity '{entitySymbol.Name}' has not been generated.");
+
+        List<VariableDeclaration> declarations = entityDecl.Body.Statements.OfType<VariableDeclaration>().ToList();
+
+        List<SymbolBase> fields = [];
+        List<LLVMTypeRef> members = [];
+
+        foreach (VariableDeclaration declaration in declarations)
+        {
+            VariableSymbol symbol = GetSymbol<VariableSymbol>(declaration.Name, entitySymbol.Scope);
+
+            fields.Add(symbol);
+            members.Add(GetLLVMType(symbol.Type));
+        }
+
+        _fields.Add(entitySymbol, fields);
+
         DefineDeclarations(entityDecl.Body.Statements, entitySymbol.Scope);
 
         type.StructSetBody(members.ToArray(), false);
@@ -187,9 +206,20 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         if (!_types.TryGetValue(structSymbol, out LLVMTypeRef type))
             throw new InvalidOperationException($"LLVM type for struct '{structSymbol.Name}' has not been generated.");
         
-        LLVMTypeRef[] members = structDecl.Fields.OfType<VariableDeclaration>().Select(field => GetLLVMType(field.Type)).ToArray();
+        List<SymbolBase> fields = [];
+        List<LLVMTypeRef> members = [];
 
-        type.StructSetBody(members, false);
+        foreach (VariableDeclaration declaration in structDecl.Fields.OfType<VariableDeclaration>())
+        {
+            FieldSymbol symbol = GetSymbol<FieldSymbol>(declaration.Name, structSymbol.Scope);
+
+            fields.Add(symbol);
+            members.Add(GetLLVMType(symbol.Type));
+        }
+
+        _fields.Add(structSymbol, fields);
+        
+        type.StructSetBody(members.ToArray(), false);
     }
 
     #endregion
@@ -367,12 +397,74 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
     private void GenerateForStatement(ForStatement forStatement)
     {
-        
+        if (forStatement.Initializer != null)
+            GenerateVariableDecl((VariableDeclaration)forStatement.Initializer, forStatement.Scope);
+
+        LLVMBasicBlockRef conditionBlock = _context.AppendBasicBlock(_currentFunction, "ForCondition");
+        LLVMBasicBlockRef bodyBlock = _context.AppendBasicBlock(_currentFunction, "ForBody");
+        LLVMBasicBlockRef incrementBlock = _context.AppendBasicBlock(_currentFunction, "ForIncrement");
+        LLVMBasicBlockRef endBlock = _context.AppendBasicBlock(_currentFunction, "ForEnd");
+
+        _builder.BuildBr(conditionBlock);
+
+        _builder.PositionAtEnd(conditionBlock);
+
+        if (forStatement.Condition != null)
+        {
+            LLVMValueRef condition = GenerateExpression(forStatement.Condition);
+            _builder.BuildCondBr(condition, bodyBlock, endBlock);
+        }
+        else
+            _builder.BuildBr(bodyBlock);
+
+        _builder.PositionAtEnd(bodyBlock);
+
+        GenerateBlock(forStatement.Body, forStatement.Body.Scope);
+
+        if (_builder.InsertBlock.Terminator.Handle == IntPtr.Zero)
+            _builder.BuildBr(incrementBlock);
+
+        _builder.PositionAtEnd(incrementBlock);
+
+        if (forStatement.Increment != null)
+            GenerateExpression(forStatement.Increment);
+
+        if (_builder.InsertBlock.Terminator.Handle == IntPtr.Zero)
+            _builder.BuildBr(conditionBlock);
+
+        _builder.PositionAtEnd(endBlock);
     }
 
     private void GenerateIfStatement(IfStatement ifStatement)
     {
+        LLVMBasicBlockRef thenBlock =  _context.AppendBasicBlock(_currentFunction, "IfThen");
+        LLVMBasicBlockRef endBlock = _context.AppendBasicBlock(_currentFunction, "IfEnd");
+        LLVMBasicBlockRef elseBlock = ifStatement.ElseStatement != null ? _context.AppendBasicBlock(_currentFunction, "IfElse") : endBlock;
         
+        LLVMValueRef condition = GenerateExpression(ifStatement.Condition);
+        
+        _builder.BuildCondBr(condition, thenBlock, elseBlock);
+        _builder.PositionAtEnd(thenBlock);
+
+        GenerateBlock(ifStatement.Body, ifStatement.Body.Scope);
+
+        if (_builder.InsertBlock.Terminator.Handle == IntPtr.Zero)
+            _builder.BuildBr(endBlock);
+        
+        if (ifStatement.ElseStatement != null)
+        {
+            _builder.PositionAtEnd(elseBlock);
+
+            if (ifStatement.ElseStatement is IfStatement elseIfStatement)
+                GenerateIfStatement(elseIfStatement);
+            else if (ifStatement.ElseStatement is BlockStatement blockStatement)
+                GenerateBlock(blockStatement,  blockStatement.Scope);
+
+            if (_builder.InsertBlock.Terminator.Handle == IntPtr.Zero)
+                _builder.BuildBr(endBlock);
+        }
+
+        _builder.PositionAtEnd(endBlock);
     }
 
     private void GenerateReturnStatement(ReturnStatement returnStatement)
@@ -389,9 +481,9 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
     private void GenerateWhileStatement(WhileStatement whileStatement)
     {
-        LLVMBasicBlockRef conditionBlock = _context.AppendBasicBlock(_currentFunction, "while.condition");
-        LLVMBasicBlockRef bodyBlock = _context.AppendBasicBlock(_currentFunction, "while.body");
-        LLVMBasicBlockRef endBlock = _context.AppendBasicBlock(_currentFunction, "while.end");
+        LLVMBasicBlockRef conditionBlock = _context.AppendBasicBlock(_currentFunction, "WhileCondition");
+        LLVMBasicBlockRef bodyBlock = _context.AppendBasicBlock(_currentFunction, "WhileBody");
+        LLVMBasicBlockRef endBlock = _context.AppendBasicBlock(_currentFunction, "WhileEnd");
 
         _builder.BuildBr(conditionBlock);
         _builder.PositionAtEnd(conditionBlock);
@@ -421,7 +513,94 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     
     private LLVMValueRef GenerateExpression(ExpressionBase expression)
     {
-        return null;
+        return expression switch
+        {
+            //CallExpression call => GenerateCallExpression(call),
+            //IdentifierExpression identifier => GenerateIdentifierExpression(identifier),
+            //MemberExpression member => GenerateMemberExpression(member),
+            //BinaryExpression binary => GenerateBinaryExpression(binary),
+            //UnaryExpression unary => GenerateUnaryExpression(unary),
+            AssignmentExpression assignment => GenerateAssignmentExpression(assignment),
+            //IndexExpression index => GenerateIndexExpression(index),
+            //CastExpression cast => GenerateCastExpression(cast),
+            //ArrayLiteralExpression array => GenerateArrayLiteralExpression(array),
+            //StructLiteralExpression structure => GenerateStructLiteralExpression(structure),
+            LiteralExpression literal => GenerateLiteralExpression(literal),
+            TypeExpression => throw new NotImplementedException(),
+            //_ => throw new NotSupportedException($"Unsupported expression: {expression.GetType().Name}")
+            _ => null
+        };    
+    }
+
+    //private LLVMValueRef GenerateCallExpression(CallExpression call)
+    //{
+        
+    //}
+
+    //private LLVMValueRef GenerateIdentifierExpression(IdentifierExpression identifier)
+    //{
+        
+    //}
+
+    //private LLVMValueRef GenerateMemberExpression(MemberExpression memberExpression)
+    //{
+        
+    //}
+
+    //private LLVMValueRef GenerateBinaryExpression(BinaryExpression binaryExpression)
+    //{
+        
+    //}
+
+    //private LLVMValueRef GenerateUnaryExpression(UnaryExpression unaryExpression)
+    //{
+        
+    //}
+
+    private LLVMValueRef GenerateAssignmentExpression(
+        AssignmentExpression assignmentExpression)
+    {
+        LLVMValueRef address = GenerateAddress(assignmentExpression.Object);
+        LLVMValueRef value = GenerateExpression(assignmentExpression.Value);
+
+        _builder.BuildStore(value, address);
+
+        return value;
+    }
+
+    //private LLVMValueRef GenerateIndexExpression(IndexExpression indexExpression)
+    //{
+        
+    //}
+
+    //private LLVMValueRef GenerateCastExpression(CastExpression castExpression)
+    //{
+        
+    //}
+
+    //private LLVMValueRef GenerateArrayLiteralExpression(ArrayLiteralExpression arrayLiteral)
+    //{
+        
+    //}
+
+    //private LLVMValueRef GenerateStructLiteralExpression(StructLiteralExpression structLiteral)
+    //{
+        
+    //}
+
+    private LLVMValueRef GenerateLiteralExpression(LiteralExpression literal)
+    {
+        return literal.Kind switch
+        {
+            LiteralKind.Integer => LLVMValueRef.CreateConstInt(_context.Int32Type, unchecked((ulong)Convert.ToInt64(literal.Value)), true),
+            LiteralKind.Float => LLVMValueRef.CreateConstReal(_context.DoubleType, Convert.ToDouble(literal.Value)),
+            LiteralKind.Boolean => LLVMValueRef.CreateConstInt(_context.Int1Type, Convert.ToBoolean(literal.Value) ? 1UL : 0UL, false),
+            LiteralKind.Character => LLVMValueRef.CreateConstInt(_context.Int8Type, Convert.ToChar(literal.Value), false),
+            LiteralKind.String => _builder.BuildGlobalStringPtr(Convert.ToString(literal.Value) ?? string.Empty, "StringLiteral"),
+            LiteralKind.Null => throw new NotImplementedException("Null literals require contextual pointer type information."),
+            LiteralKind.InterpolatedString => throw new NotImplementedException("Interpolated string generation is not implemented."),
+            _ => throw new NotSupportedException($"Unsupported literal kind: {literal.Kind}")
+        };
     }
 
     #endregion
@@ -431,12 +610,76 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     private void GenerateGlobals(LLVMModuleContext moduleContext)
     {
         _currentModuleContext = moduleContext;
-
     }
 
     #endregion
     
     #region Helpers
+
+    private LLVMValueRef GenerateAddress(ExpressionBase expression)
+    {
+        switch (expression)
+        {
+            case IdentifierExpression identifier:
+            {
+                if (identifier.ResolvedSymbol == null)
+                    throw new InvalidOperationException($"Identifier '{identifier.Name}' was not resolved during semantic analysis.");
+
+                SymbolBase symbol = identifier.ResolvedSymbol.Symbols.FirstOrDefault();
+                if (!_variables.TryGetValue(symbol, out LLVMValueRef storage))
+                    throw new InvalidOperationException($"Variable '{symbol.Name}' has no storage.");
+
+                return storage;
+            }
+
+            case UnaryExpression { Operator: UnaryOperator.Dereference } unary:
+                return GenerateExpression(unary.Operand);
+            
+            case MemberExpression memberAccess:
+            {
+                LLVMValueRef parentAddress = GenerateAddress(memberAccess.Object);
+
+                SymbolBase symbol = memberAccess.ResolvedSymbol?.Symbols.OfType<SymbolBase>().FirstOrDefault() ?? throw new InvalidOperationException("Member is not a variable.");
+
+                TypeBase objectType = memberAccess.ObjectType ?? throw new InvalidOperationException("Missing member object type.");
+
+                SymbolBase objectSymbol = objectType switch
+                {
+                    EntityType entityType => entityType.Symbol,
+                    StructType structType => structType.Symbol,
+                    _ => throw new InvalidOperationException($"Type '{objectType.GetType().Name}' cannot contain instance fields.")
+                };
+
+                LLVMTypeRef llvmStructType = GetLLVMType(objectType);
+
+                if (!_fields.TryGetValue(objectSymbol, out List<SymbolBase>? fields))
+                    throw new InvalidOperationException("Fields not found.");
+
+                int index = fields.IndexOf(symbol);
+
+                if (index < 0)
+                    throw new InvalidOperationException($"Field '{symbol.Name}' not found.");
+
+                return _builder.BuildStructGEP2(llvmStructType, parentAddress, (uint)index, symbol.Name);
+            }
+
+            // array[index]
+            case IndexExpression indexExpression:
+            {
+                LLVMValueRef arrayPointer = GenerateExpression(indexExpression.Object);
+
+                LLVMValueRef index = GenerateExpression(indexExpression.Index);
+
+                //LLVMTypeRef elementType = GetLLVMType(GetElementType(indexExpression));
+
+                //return _builder.BuildGEP2(elementType, arrayPointer, [index], "element.address");
+                return null;
+            }
+
+            default:
+                throw new NotSupportedException($"Cannot generate address for {expression.GetType().Name}.");
+        }
+    }
 
     private string GetMangledName(IScopedSymbol symbol)
     {
@@ -514,7 +757,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
     private LLVMTypeRef GetLLVMArrayType(ArrayType array)
     {
-        return null;
+        throw new NotImplementedException();
     }
     
     private LLVMTypeRef GetLLVMEntityType(EntityType entityType)

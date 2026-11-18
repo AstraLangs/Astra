@@ -291,6 +291,9 @@ public class TypeSystem(CompilerOptions options)
         if (actualType is NullType)
             return expectedType is PointerType or ArrayType or EntityType or InterfaceType;
         
+        if (expectedType is PointerType expectedPointer && actualType is PointerType actualPointer)
+            return AreTypesCompatible(expectedPointer.BaseType, actualPointer.BaseType);
+        
         if (IsEntityType(actualType, out EntityType actualEntity))
             if (IsEntityType(expectedType, out EntityType expectedEntity))
                 return IsDerivedFrom(actualEntity.Symbol, expectedEntity.Symbol);
@@ -311,6 +314,9 @@ public class TypeSystem(CompilerOptions options)
     
     public static bool IsDerivedFrom(EntitySymbol symbol, EntitySymbol baseEntity)
     {
+        if (symbol == baseEntity)
+            return true;
+        
         EntitySymbol? current = symbol.BaseEntity;
 
         while (current != null)
