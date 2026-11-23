@@ -7,6 +7,7 @@ public enum EmitKind : byte
     Merged_AST,
     Validated_AST,
     IR,
+    Bitcode,
     Assembly,
     Object,
     StaticLibrary,

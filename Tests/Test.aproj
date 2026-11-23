@@ -13,9 +13,10 @@
       "CPU": "generic",
       "Features": null
     },
-    "Emit": "IR",
+    "Emit": "Exe",
     "BackendType": "LLVM",
     "Debug": false,
-    "Verbose": true
+    "Verbose": true,
+    "LinkerType": "LLD"
   }
 }

@@ -1,8 +1,10 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
 using Astra.Objects.Semantic;
 using LLVMSharp.Interop;
+using Architecture = Astra.Objects.Enums.Architecture;
 using OperatingSystem = Astra.Objects.Enums.OperatingSystem;
 
 namespace Astra.Objects.Backend.LLVM;
@@ -65,8 +67,64 @@ public class LLVMBackend() : IBackend
         codeGenerator.Generate(modules);
         
         List<BackendOutput> outputs = [];
-        foreach (LLVMModuleContext moduleContext in modules)
-            outputs.Add(new BackendOutput(moduleContext.Node.Name, OutputLanguage.LLVMIR, Encoding.UTF8.GetBytes(moduleContext.Module.PrintToString())));
+        switch (context.CompilerOptions.Emit)
+        {
+            case EmitKind.IR:
+                foreach (LLVMModuleContext moduleContext in modules)
+                {
+                    byte[] ir = Encoding.UTF8.GetBytes(moduleContext.Module.PrintToString());
+                    outputs.Add(new BackendOutput(moduleContext.Node.Name, OutputLanguage.LLVMIR, ir));
+                }
+                break;
+            case EmitKind.Bitcode:
+                foreach (LLVMModuleContext moduleContext in modules)
+                {
+                    byte[] bitcode = LLVMNative.GetBufferBytes(LLVMNative.WriteBitcodeToMemoryBuffer(moduleContext.Module));
+                    outputs.Add(new BackendOutput(moduleContext.Node.Name, OutputLanguage.LLVMBitcode, bitcode));
+                }
+                break;
+            case EmitKind.Assembly:
+                foreach (LLVMModuleContext moduleContext in modules)
+                {
+                    int failed = LLVMNative.TargetMachineEmitToMemoryBuffer(targetMachine, moduleContext.Module, LLVMCodeGenFileType.LLVMAssemblyFile, out IntPtr errorMessage, out LLVMMemoryBufferRef buffer);
+
+                    if (failed != 0)
+                    {
+                        string error = Marshal.PtrToStringUTF8(errorMessage) ?? "LLVM emission failed.";
+
+                        if (errorMessage != IntPtr.Zero)
+                            LLVMNative.DisposeMessage(errorMessage);
+
+                        throw new InvalidOperationException(error);
+                    }
+                    
+                    byte[] asm = LLVMNative.GetBufferBytes(buffer);                    
+                    outputs.Add(new BackendOutput(moduleContext.Node.Name, OutputLanguage.Asm, asm));
+                }
+                break;
+            case EmitKind.Object:
+            case EmitKind.StaticLibrary:
+            case EmitKind.DynamicLibrary:
+            case EmitKind.Exe:
+                foreach (LLVMModuleContext moduleContext in modules)
+                {
+                    int failed = LLVMNative.TargetMachineEmitToMemoryBuffer(targetMachine, moduleContext.Module, LLVMCodeGenFileType.LLVMObjectFile, out IntPtr errorMessage, out LLVMMemoryBufferRef buffer);
+
+                    if (failed != 0)
+                    {
+                        string error = Marshal.PtrToStringUTF8(errorMessage) ?? "LLVM emission failed.";
+
+                        if (errorMessage != IntPtr.Zero)
+                            LLVMNative.DisposeMessage(errorMessage);
+
+                        throw new InvalidOperationException(error);
+                    }
+
+                    byte[] o = LLVMNative.GetBufferBytes(buffer);                    
+                    outputs.Add(new BackendOutput(moduleContext.Node.Name, OutputLanguage.Object, o));
+                }
+                break;
+        }
 
         return new BackendResult(outputs);
     }

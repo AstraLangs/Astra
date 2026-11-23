@@ -5,6 +5,8 @@ using Astra.Objects.Backend;
 using Astra.Objects.Backend.LLVM;
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
+using Astra.Objects.Linker;
+using Astra.Objects.Linker.LLD;
 using Astra.Objects.Parser;
 using Astra.Objects.Semantic;
 using Astra.Objects.TypeSystem;
@@ -97,7 +99,7 @@ class Program
         }
     }
 
-    private static void Compile(List<List<AstNode>> asts, CompilerOptions options)
+    private static async Task Compile(List<List<AstNode>> asts, CompilerOptions options)
     {
         _logger.SetFile(options.OutputFile);
 
@@ -152,18 +154,45 @@ class Program
         else
             throw new NotImplementedException();
 
-
+        _logger.Debug("Starting AST lowering to IR");
+        
         BackendResult backendResult;
         using (_logger.Measure("Backend"))
             backendResult = backend.Compile(backendContext);
         
         _logger.Debug($"Backend ({options.BackendType.ToString()}) execution result code: {backendResult.ExitCode}");
 
-        if (options.Emit == EmitKind.IR)
+        if (options.Emit is EmitKind.IR or EmitKind.Bitcode or EmitKind.Assembly or EmitKind.Object)
         {
             foreach (BackendOutput output in backendResult.Result)
                 Emit(output, options, output.ModuleName);
+            return;
         }
+        
+        List<string> objectFiles = [];
+        if (options.Emit is EmitKind.StaticLibrary or EmitKind.DynamicLibrary or EmitKind.Exe)
+        {
+            foreach (BackendOutput output in backendResult.Result)
+            {
+                Console.WriteLine(options.Emit);
+
+                Emit(output, options, output.ModuleName, out string path);
+                objectFiles.Add(path);
+            }
+        }
+        
+        ILinker linker;
+        if (options.LinkerType == LinkerType.LLD)
+            linker = new LLDLinker(options, _logger);
+        else
+            throw new NotImplementedException();
+
+        _logger.Debug("Starting Linking");
+        
+        using (_logger.Measure("Linker"))
+            await linker.Link(objectFiles);
+        
+        _logger.Debug($"Linker ({options.LinkerType.ToString()}) execution success");
     }
 
     private static List<Token> TokenizeSource(SourceObject sourceObject, CompilerOptions options, out HashSet<string> knownTypes)
@@ -325,11 +354,15 @@ class Program
 
     #region Helpers
     
-    private static void Emit(object output, CompilerOptions options, string fileName)
+    private static void Emit(object output, CompilerOptions options, string fileName) => Emit(output, options, fileName, out _);
+    
+    private static void Emit(object output, CompilerOptions options, string fileName, out string path)
     {
         IO io  = new(options, fileName, _logger);
-        io.Emit(output);
+        io.Emit(output, out string s);
+        path = s;
     }
+    
     private static List<SourceObject> ParseAProj(string arg, out CompilerOptions compilerOptions)
     {
         List<SourceObject> sourceObjects = [];

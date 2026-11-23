@@ -76,7 +76,8 @@ public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
         
         return nodes;
     }
-    public void Emit(object output)
+    
+    public void Emit(object output, out string path)
     {
         Directory.CreateDirectory(options.OutputPath);
         
@@ -110,22 +111,28 @@ public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
                 outputText = WriteProgramNode(validatedAst);
                 break;
             case EmitKind.IR:
-                extension = ".ir";
+                extension = ".ll";
                 if (output is not BackendOutput ir)
                     throw new InvalidDataException();
                 outputText = Encoding.UTF8.GetString(ir.Output);
                 break;
+            case EmitKind.Bitcode:
+                extension = ".bc";
+                if (output is not BackendOutput bc)
+                    throw new InvalidDataException();
+                outputText = Encoding.UTF8.GetString(bc.Output);
+                break;
             case EmitKind.Assembly:
                 extension = ".asm";
-                if (output is not BackendResult asm)
+                if (output is not BackendOutput asm)
                     throw new InvalidDataException();
-                outputText = "";
+                outputText = Encoding.UTF8.GetString(asm.Output);
                 break;
             case EmitKind.Object:
                 extension = ".o";
-                if (output is not BackendResult obj)
+                if (output is not BackendOutput obj)
                     throw new InvalidDataException();
-                outputText = "";
+                outputText = Encoding.UTF8.GetString(obj.Output);
                 break;
             case EmitKind.Exe:
                 extension = ".exe";
@@ -143,6 +150,8 @@ public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
         File.WriteAllText(outputPath, outputText);
         
         logger.Info($"Output: {outputPath}");
+        
+        path = outputPath;
     }
     
     private string WriteTokens(List<Token> tokens)
