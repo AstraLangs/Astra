@@ -8,10 +8,65 @@
 
 fn main(int64 args) : int32
 {
+
+    int64* input = GetStdHandle(-10);
+
+    int8* buffer = null;
+    int32 charsRead = 0;
+
+    Loop();
+
+    while (true)
+    {
+        ReadConsoleA(input, buffer, 1, &charsRead, null);
+    }
+
     return 0;
 }
 
-external fn hi(int32 a) : void;
+external fn GetStdHandle(int32 nStdHandle) : int64*;
+
+external fn ReadConsoleA(int64* hConsoleInput,int8* lpBuffer,int32 nNumberOfCharsToRead,int32* lpNumberOfCharsRead,int64* lpReserved) : int32;
+
+external fn WriteConsoleA(int64* hConsoleOutput,int8* lpBuffer,int32 nNumberOfCharsToWrite,int32* lpNumberOfCharsWritten,int64* lpReserved) : int32;
+
+fn PutChar(int32 character) : void
+{
+    int64* output = GetStdHandle(-11);
+
+    int8 c = character;
+    int32 written = 0;
+
+    WriteConsoleA(output, &c, 1, &written, null);
+}
+
+fn PrintInt(int64 number) : void
+{
+    if (number < 0)
+    {
+        PutChar(45);
+        number = -number;
+    }
+
+    if (number >= 10)
+    {
+        PrintInt(number / 10);
+    }
+
+    PutChar((number % 10) + 48);
+}
+
+fn Loop() : void
+{
+    for (int32 i = 0; i <= 5; i++)
+    {
+        PrintInt(i);
+        PutChar(10);
+    }
+}
+
+
+
 
 module Math;
 
@@ -27,7 +82,6 @@ fn Swap() : void
 
     a >< b;
 }
-
 
 fn AddToVec(Vector2 v, int amount, char dir) : void
 {
@@ -49,22 +103,6 @@ fn AddToVec(Vector2 v, int amount, char dir) : void
 
     v.x += offset;
     v.y += offset;
-}
-
-fn Loop() : void
-{
-    bool condition = true;
-    int32 value = 0;
-
-    while (condition)
-    {
-        value++;
-    }
-
-    for (int32 i = 0; i <= 5; i++)
-    {
-        value /= 2;
-    }
 }
 
 fn Idk(Player* p) : void

@@ -77,14 +77,21 @@ public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
         return nodes;
     }
     
-    public void Emit(object output, out string path)
+    public void Emit(object output, out string path, EmitKind overrideEmit = EmitKind.None)
     {
         Directory.CreateDirectory(options.OutputPath);
         
-        string outputText;
+        string outputText = null;
+        byte[] outputBytes = null;
         string extension;
 
-        switch (options.Emit)
+        EmitKind emitKind;
+        if (overrideEmit == EmitKind.None)
+            emitKind = options.Emit;
+        else
+            emitKind = overrideEmit;
+        
+        switch (emitKind)
         {
             case EmitKind.Tokens:
                 extension = ".txt";
@@ -111,7 +118,7 @@ public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
                 outputText = WriteProgramNode(validatedAst);
                 break;
             case EmitKind.IR:
-                extension = ".ll";
+                extension = ".ir";
                 if (output is not BackendOutput ir)
                     throw new InvalidDataException();
                 outputText = Encoding.UTF8.GetString(ir.Output);
@@ -120,7 +127,7 @@ public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
                 extension = ".bc";
                 if (output is not BackendOutput bc)
                     throw new InvalidDataException();
-                outputText = Encoding.UTF8.GetString(bc.Output);
+                outputBytes = bc.Output;
                 break;
             case EmitKind.Assembly:
                 extension = ".asm";
@@ -132,25 +139,22 @@ public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
                 extension = ".o";
                 if (output is not BackendOutput obj)
                     throw new InvalidDataException();
-                outputText = Encoding.UTF8.GetString(obj.Output);
-                break;
-            case EmitKind.Exe:
-                extension = ".exe";
-                if (output is not List<AstNode> exe)
-                    throw new InvalidDataException();
-                outputText = "";
+                outputBytes = obj.Output;
                 break;
             default:
                 throw new ArgumentOutOfRangeException();
         }
 
-        string outputName = options.Emit == EmitKind.Exe ? options.OutputFile! : Path.GetFileNameWithoutExtension(fileName);
-        string outputPath = Path.Combine(options.OutputPath, outputName + extension);
+        string outputPath = Path.Combine(options.OutputPath, Path.GetFileNameWithoutExtension(fileName) + extension);
         
-        File.WriteAllText(outputPath, outputText);
+        if (outputText != null)
+            File.WriteAllText(outputPath, outputText);
+        else if (outputBytes != null)
+            File.WriteAllBytes(outputPath, outputBytes);
+        else
+            throw new InvalidDataException();
         
         logger.Info($"Output: {outputPath}");
-        
         path = outputPath;
     }
     

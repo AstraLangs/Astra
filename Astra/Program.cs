@@ -85,7 +85,7 @@ class Program
             if (_logger.errorCount > 0 || options.Emit == EmitKind.AST)
                 return; 
             
-            Compile(parseResult, options);
+            await Compile(parseResult, options);
         }
         finally
         {
@@ -174,9 +174,7 @@ class Program
         {
             foreach (BackendOutput output in backendResult.Result)
             {
-                Console.WriteLine(options.Emit);
-
-                Emit(output, options, output.ModuleName, out string path);
+                Emit(output, options, output.ModuleName, out string path, EmitKind.Object);
                 objectFiles.Add(path);
             }
         }
@@ -188,11 +186,12 @@ class Program
             throw new NotImplementedException();
 
         _logger.Debug("Starting Linking");
-        
+
+        bool success;
         using (_logger.Measure("Linker"))
-            await linker.Link(objectFiles);
-        
-        _logger.Debug($"Linker ({options.LinkerType.ToString()}) execution success");
+            success = await linker.Link(objectFiles);
+
+        _logger.Debug($"Linker ({options.LinkerType}) execution {(success ? "success" : "failure")}");
     }
 
     private static List<Token> TokenizeSource(SourceObject sourceObject, CompilerOptions options, out HashSet<string> knownTypes)
@@ -354,12 +353,12 @@ class Program
 
     #region Helpers
     
-    private static void Emit(object output, CompilerOptions options, string fileName) => Emit(output, options, fileName, out _);
+    private static void Emit(object output, CompilerOptions options, string fileName, EmitKind overrideEmit = EmitKind.None) => Emit(output, options, fileName, out _, overrideEmit);
     
-    private static void Emit(object output, CompilerOptions options, string fileName, out string path)
+    private static void Emit(object output, CompilerOptions options, string fileName, out string path, EmitKind overrideEmit)
     {
         IO io  = new(options, fileName, _logger);
-        io.Emit(output, out string s);
+        io.Emit(output, out string s, overrideEmit);
         path = s;
     }
     

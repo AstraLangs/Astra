@@ -90,8 +90,10 @@ public class TypeSystem(CompilerOptions options)
                 return $"Pointer({GetTypeName(pointerType.BaseType)})";
             case ReferenceType referenceType:
                 return $"Reference({GetTypeName(referenceType.BaseType)})";
+            case NullType:
+                return $"Null";
             default:
-                return "null";
+                return "unknown";
         }
     }
 

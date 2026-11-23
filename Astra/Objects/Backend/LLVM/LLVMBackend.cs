@@ -119,8 +119,8 @@ public class LLVMBackend() : IBackend
 
                         throw new InvalidOperationException(error);
                     }
-
-                    byte[] o = LLVMNative.GetBufferBytes(buffer);                    
+                    
+                    byte[] o = LLVMNative.GetBufferBytes(buffer);
                     outputs.Add(new BackendOutput(moduleContext.Node.Name, OutputLanguage.Object, o));
                 }
                 break;

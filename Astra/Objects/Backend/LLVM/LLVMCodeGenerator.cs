@@ -253,7 +253,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     private void GenerateFunction(FunctionDeclaration functionDecl, Scope scope)
     {
         FunctionSymbol functionSymbol = GetSymbol<FunctionSymbol>(functionDecl.Name, scope);
-
+        
         string name = GetMangledName(functionSymbol);
         
         if (_functions.ContainsKey(name))
@@ -297,6 +297,9 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
     private void GenerateFunctionBody(FunctionDeclaration functionDecl, FunctionSymbol functionSymbol)
     {
+        if (functionDecl.Modifiers.Contains(ModifierKind.External))
+            return;
+        
         string name = GetMangledName(functionSymbol);
 
         if (!_functions.TryGetValue(name, out (LLVMTypeRef, LLVMValueRef) function))
@@ -872,8 +875,14 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
                 type = null;
         }
         else
-            type = GetLLVMPrimitiveType((PrimitiveType)targetType);
-
+        {
+            type = targetType switch
+            {
+                PrimitiveType primitiveType => GetLLVMPrimitiveType(primitiveType),
+                PointerType pointerType => GetLLVMPointerType(pointerType),
+                _ => throw new NotSupportedException($"Unsupported literal target type: {targetType.GetType().Name}")
+            };
+        }
             
         return literal.Kind switch
         {
@@ -882,7 +891,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             LiteralKind.Boolean => LLVMValueRef.CreateConstInt(_context.Int1Type, Convert.ToBoolean(literal.Value) ? 1UL : 0UL, false),
             LiteralKind.Character => LLVMValueRef.CreateConstInt(_context.Int8Type, Convert.ToChar(literal.Value), false),
             LiteralKind.String => _builder.BuildGlobalStringPtr(Convert.ToString(literal.Value) ?? string.Empty, "StringLiteral"),
-            LiteralKind.Null => throw new NotImplementedException("Null literals require contextual pointer type information."),
+            LiteralKind.Null => targetType is PointerType ? LLVMValueRef.CreateConstNull(GetLLVMType(targetType)) : throw new InvalidOperationException("Null literals require a contextual pointer type."),
             LiteralKind.InterpolatedString => throw new NotImplementedException("Interpolated string generation is not implemented."),
             _ => throw new NotSupportedException($"Unsupported literal kind: {literal.Kind}")
         };
@@ -979,6 +988,9 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     {
         if (valueType.Equals(targetType))
             return value;
+        
+        if (valueType is NullType && targetType is PointerType)
+            return LLVMValueRef.CreateConstNull(GetLLVMType(targetType));
 
         LLVMTypeRef sourceLLVMType = GetLLVMType(valueType);
         LLVMTypeRef targetLLVMType = GetLLVMType(targetType);
@@ -1020,6 +1032,9 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
     private string GetMangledName(IScopedSymbol symbol)
     {
+        if (symbol is FunctionSymbol functionSymbol && functionSymbol.Modifiers.Contains(ModifierKind.External))
+            return functionSymbol.Name;
+        
         List<string> parts = [];
         
         parts.Add(((SymbolBase)symbol).Name);
@@ -1035,8 +1050,8 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
         parts.Reverse();
 
-        if (symbol is FunctionSymbol functionSymbol)
-            foreach (ParameterSymbol part in functionSymbol.Parameters)
+        if (symbol is FunctionSymbol functionSymbol1)
+            foreach (ParameterSymbol part in functionSymbol1.Parameters)
                 parts.Add(TypeSystem.TypeSystem.GetMangledTypeName(part.Type));
         
         return string.Join("_", parts);

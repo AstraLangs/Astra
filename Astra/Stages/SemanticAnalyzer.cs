@@ -25,6 +25,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 {
     private readonly SymbolTable _modules = new();
 
+    private ModuleSymbol _globalModule;
     private ModuleSymbol _currentModule;
     private Scope _currentScope = new Scope(null, null, logger);
     private FunctionSymbol _currentFunction;
@@ -43,7 +44,6 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         AnalyzeBodies(mergedAst);
         ValidateAst(mergedAst);
         
-        
         return new SemanticResult(mergedAst, _modules);
     }
 
@@ -56,6 +56,9 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             ModuleSymbol moduleSymbol = new(module.Name, EnterNewScope(module.Name));
             _modules.Add(moduleSymbol);
             _currentModule = moduleSymbol;
+            
+            if (module.Name == "global")
+                _globalModule = moduleSymbol;
             
             CollectDeclarations(module.Declarations);
             
@@ -840,7 +843,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         if (valueType == null)
             return;
         
-        if (!TypeSystem.AreTypesCompatible(valueType, variableDecl.Type))
+        if (!TypeSystem.AreTypesCompatible(variableDecl.Type, valueType))
             throw new SemanticException(DiagnosticSeverity.Error, $"Cannot assign '{TypeSystem.GetTypeName(valueType)}' to '{TypeSystem.GetTypeName(variableDecl.Type)}'.", variableDecl.Span);
     }
 
@@ -1637,6 +1640,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         {
             VariableSymbol variableSymbol => IsModifiable(variableSymbol.Modifiers),
             FieldSymbol fieldSymbol => IsModifiable(fieldSymbol.Modifiers),
+            ParameterSymbol parameterSymbol => true,
             _ => false
         };
     }
@@ -1688,6 +1692,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     private SymbolGroup? GetSymbolGroup(string name, bool local)
     {
         SymbolGroup? group;
+
         if (local)
             group = _currentScope.LookupLocal(name);
         else
@@ -1695,7 +1700,10 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
         if (group == null)
             group = _currentModule.GetSymbolGroupInImport(name);
-        
+
+        if (group == null && _currentModule != _globalModule)
+            group = _globalModule.Scope.Lookup(name);
+
         return group;
     }
     

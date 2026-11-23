@@ -1,18 +1,34 @@
 ; ModuleID = 'global'
 source_filename = "global"
-target datalayout = "e-m:o-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-n32:64-S128-Fn32"
-target triple = "aarch64-apple-darwin"
+target datalayout = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
+target triple = "x86_64-pc-windows-msvc"
 
 define i32 @global_main_int64(i64 %0) {
 entry:
   %args = alloca i64, align 8
   store i64 %0, ptr %args, align 8
+  %input = alloca ptr, align 8
+  %call = call ptr @GetStdHandle(i32 -10)
+  store ptr %call, ptr %input, align 8
+  %buffer = alloca ptr, align 8
+  store ptr null, ptr %buffer, align 8
+  %charsRead = alloca i32, align 4
+  store i32 0, ptr %charsRead, align 4
+  br label %WhileCondition
+
+WhileCondition:                                   ; preds = %WhileBody, %entry
+  br i1 true, label %WhileBody, label %WhileEnd
+
+WhileBody:                                        ; preds = %WhileCondition
+  %input1 = load ptr, ptr %input, align 8
+  %buffer2 = load ptr, ptr %buffer, align 8
+  %call3 = call i32 @ReadConsoleA(ptr %input1, ptr %buffer2, i32 1, ptr %charsRead, ptr null)
+  br label %WhileCondition
+
+WhileEnd:                                         ; preds = %WhileCondition
   ret i32 0
 }
 
-define void @global_hi_int32(i32 %0) {
-entry:
-  %a = alloca i32, align 4
-  store i32 %0, ptr %a, align 4
-  ret void
-}
+declare ptr @GetStdHandle(i32)
+
+declare i32 @ReadConsoleA(ptr, ptr, i32, ptr, ptr)
