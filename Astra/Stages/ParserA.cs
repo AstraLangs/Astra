@@ -930,9 +930,12 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         SourceSpan span = new(op.Line, op.Column, Current.Line, Current.Column, logger.CurrentFile.Value);
 
         if (IsAssignmentOperator(op))
-            return new AssignmentExpression(left, right, ParseBinaryOperator(op), span);
+            return new AssignmentExpression(left, right, ParseAssignmentOperator(op), span);
+        
+        if (IsComparisonOperator(op))
+            return new ComparisonExpression(left, right, ParseComparisonOperator(op), span);
 
-        return new BinaryExpression(ParseBinaryOperator(op), left, right, span);
+        return new BinaryExpression(left, right, ParseBinaryOperator(op), span);
     }
     
     private BinaryOperator ParseBinaryOperator(Token token)
@@ -945,23 +948,10 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             "/" => BinaryOperator.Divide,
             "%" => BinaryOperator.Modulo,
 
-            "=" => BinaryOperator.Assign,
-            "+=" => BinaryOperator.AddAssign,
-            "-=" => BinaryOperator.SubtractAssign,
-            "*=" => BinaryOperator.MultiplyAssign,
-            "/=" => BinaryOperator.DivideAssign,
-            "><" => BinaryOperator.Swap,
-
-            "==" => BinaryOperator.Equal,
-            "!=" => BinaryOperator.NotEqual,
-            "<" => BinaryOperator.Less,
-            ">" => BinaryOperator.Greater,
-            "<=" => BinaryOperator.LessOrEqual,
-            ">=" => BinaryOperator.GreaterOrEqual,
-
             "|" => BinaryOperator.BitwiseOr,
             "^" => BinaryOperator.BitwiseXor,
             "&" => BinaryOperator.BitwiseAnd,
+            
             "<<" => BinaryOperator.ShiftLeft,
             ">>" => BinaryOperator.ShiftRight,
 
@@ -970,6 +960,45 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             "^^" => BinaryOperator.LogicalXor,
             
             _ => throw new InvalidOperationException($"Token '{token.Value}' is not a binary operator.")
+        };
+    }
+    
+    private AssignmentOperator ParseAssignmentOperator(Token token)
+    {
+        return token.Value.ToString() switch
+        {
+            "=" => AssignmentOperator.Assign,
+            "><" => AssignmentOperator.Swap,
+
+            "+=" => AssignmentOperator.AddAssign,
+            "-=" => AssignmentOperator.SubtractAssign,
+            "*=" => AssignmentOperator.MultiplyAssign,
+            "/=" => AssignmentOperator.DivideAssign,
+            "%=" => AssignmentOperator.ModuloAssign,
+            
+            "&=" => AssignmentOperator.AndAssign,
+            "|=" => AssignmentOperator.OrAssign,
+            "^=" => AssignmentOperator.XorAssign,
+            
+            "<<=" => AssignmentOperator.ShiftLeftAssign,
+            ">>=" => AssignmentOperator.ShiftRightAssign,
+            
+            _ => throw new InvalidOperationException($"Token '{token.Value}' is not an assignment operator.")
+        };
+    }
+    
+    private ComparisonOperator ParseComparisonOperator(Token token)
+    {
+        return token.Value.ToString() switch
+        {
+            "==" => ComparisonOperator.Equal,
+            "!=" => ComparisonOperator.NotEqual,
+            "<" => ComparisonOperator.Less,
+            ">" => ComparisonOperator.Greater,
+            "<=" => ComparisonOperator.LessOrEqual,
+            ">=" => ComparisonOperator.GreaterOrEqual,
+            
+            _ => throw new InvalidOperationException($"Token '{token.Value}' is not a comparison operator.")
         };
     }
 
@@ -1012,6 +1041,9 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
     private bool IsRightAssociative(Token token) => token.Value is "=" or "+=" or "-=" or "*=" or "/=" or "**";
     
     private bool IsAssignmentOperator(Token token) => token.Value is "=" or "+=" or "-=" or "*=" or "/=" or "><";
+    
+    private bool IsComparisonOperator(Token token) => token.Value is "==" or "!=" or "<" or ">" or "<=" or ">=";
+
 
     private bool IsType(Token token) => BuiltinTypeNames.Contains(token.Value.ToString()) || 
                                         knownTypes.Contains(token.Value.ToString()) ||

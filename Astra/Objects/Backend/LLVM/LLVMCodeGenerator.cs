@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Numerics;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
@@ -21,12 +22,12 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     private LLVMModuleContext _currentModuleContext;
     private Dictionary<SymbolBase, LLVMTypeRef> _types { get; } = [];
     private readonly Dictionary<SymbolBase, List<SymbolBase>> _fields = [];
-    private Dictionary<string, LLVMValueRef> _functions { get; } = [];
+    private Dictionary<string, (LLVMTypeRef, LLVMValueRef)> _functions { get; } = [];
     private Dictionary<SymbolBase, LLVMValueRef> _variables = [];
     
     private readonly Stack<LLVMBasicBlockRef> _breakTargets = [];
     private readonly Stack<LLVMBasicBlockRef> _continueTargets = [];
-    private LLVMValueRef _currentFunction;
+    private (FunctionDeclaration, LLVMValueRef) _currentFunction;
     
     public void Generate(List<LLVMModuleContext> modules)
     {
@@ -266,7 +267,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         
         LLVMValueRef function = _currentModuleContext.Module.AddFunction(name, functionType);
         
-        _functions.Add(name, function);
+        _functions.Add(name, (functionType, function));
     }
 
     private void GenerateFunctionBodies(LLVMModuleContext moduleContext)
@@ -298,11 +299,11 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     {
         string name = GetMangledName(functionSymbol);
 
-        if (!_functions.TryGetValue(name, out LLVMValueRef function))
+        if (!_functions.TryGetValue(name, out (LLVMTypeRef, LLVMValueRef) function))
             throw new InvalidOperationException($"LLVM function '{name}' has not been declared.");
-        _currentFunction = function;
+        _currentFunction = (functionDecl, function.Item2);
 
-        LLVMBasicBlockRef entryBlock = _context.AppendBasicBlock(function, "entry");
+        LLVMBasicBlockRef entryBlock = _context.AppendBasicBlock(function.Item2, "entry");
 
         _builder.PositionAtEnd(entryBlock);
 
@@ -310,7 +311,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         {
             ParameterSymbol parameterSymbol = functionSymbol.Parameters[(int)i];
 
-            LLVMValueRef parameter = function.GetParam(i);
+            LLVMValueRef parameter = function.Item2.GetParam(i);
             
             LLVMTypeRef parameterType = GetLLVMType(parameterSymbol.Type);
 
@@ -322,6 +323,17 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         }
 
         GenerateBlock(functionDecl.Body, functionSymbol.Scope);
+        
+        LLVMBasicBlockRef currentBlock = LLVMNative.GetInsertBlock(_builder);
+        LLVMValueRef terminator = LLVMNative.GetBasicBlockTerminator(currentBlock);
+
+        if (terminator.Handle == IntPtr.Zero)
+        {
+            if (functionSymbol.ReturnType is PrimitiveType { TypeKind: PrimitiveTypeKind.Void })
+                _builder.BuildRetVoid();
+            else
+                throw new InvalidOperationException($"Function '{functionSymbol.Name}' can reach its end without returning a value.");
+        }
     }
 
     private void GenerateBlock(BlockStatement block, Scope scope)
@@ -374,7 +386,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         
         if (variableDecl.Expression != null)
         {
-            LLVMValueRef value = GenerateExpression(variableDecl.Expression);
+            LLVMValueRef value = GenerateExpression(variableDecl.Expression, variableDecl.Type);
             _builder.BuildStore(value, storage);
         }
     }
@@ -400,10 +412,10 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         if (forStatement.Initializer != null)
             GenerateVariableDecl((VariableDeclaration)forStatement.Initializer, forStatement.Scope);
 
-        LLVMBasicBlockRef conditionBlock = _context.AppendBasicBlock(_currentFunction, "ForCondition");
-        LLVMBasicBlockRef bodyBlock = _context.AppendBasicBlock(_currentFunction, "ForBody");
-        LLVMBasicBlockRef incrementBlock = _context.AppendBasicBlock(_currentFunction, "ForIncrement");
-        LLVMBasicBlockRef endBlock = _context.AppendBasicBlock(_currentFunction, "ForEnd");
+        LLVMBasicBlockRef conditionBlock = _context.AppendBasicBlock(_currentFunction.Item2, "ForCondition");
+        LLVMBasicBlockRef bodyBlock = _context.AppendBasicBlock(_currentFunction.Item2, "ForBody");
+        LLVMBasicBlockRef incrementBlock = _context.AppendBasicBlock(_currentFunction.Item2, "ForIncrement");
+        LLVMBasicBlockRef endBlock = _context.AppendBasicBlock(_currentFunction.Item2, "ForEnd");
 
         _builder.BuildBr(conditionBlock);
 
@@ -437,9 +449,9 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
     private void GenerateIfStatement(IfStatement ifStatement)
     {
-        LLVMBasicBlockRef thenBlock =  _context.AppendBasicBlock(_currentFunction, "IfThen");
-        LLVMBasicBlockRef endBlock = _context.AppendBasicBlock(_currentFunction, "IfEnd");
-        LLVMBasicBlockRef elseBlock = ifStatement.ElseStatement != null ? _context.AppendBasicBlock(_currentFunction, "IfElse") : endBlock;
+        LLVMBasicBlockRef thenBlock =  _context.AppendBasicBlock(_currentFunction.Item2, "IfThen");
+        LLVMBasicBlockRef endBlock = _context.AppendBasicBlock(_currentFunction.Item2, "IfEnd");
+        LLVMBasicBlockRef elseBlock = ifStatement.ElseStatement != null ? _context.AppendBasicBlock(_currentFunction.Item2, "IfElse") : endBlock;
         
         LLVMValueRef condition = GenerateExpression(ifStatement.Condition);
         
@@ -475,15 +487,15 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             return;
         }
 
-        LLVMValueRef value = GenerateExpression(returnStatement.Expression);
+        LLVMValueRef value = GenerateExpression(returnStatement.Expression, _currentFunction.Item1.ReturnType);
         _builder.BuildRet(value);
     }
 
     private void GenerateWhileStatement(WhileStatement whileStatement)
     {
-        LLVMBasicBlockRef conditionBlock = _context.AppendBasicBlock(_currentFunction, "WhileCondition");
-        LLVMBasicBlockRef bodyBlock = _context.AppendBasicBlock(_currentFunction, "WhileBody");
-        LLVMBasicBlockRef endBlock = _context.AppendBasicBlock(_currentFunction, "WhileEnd");
+        LLVMBasicBlockRef conditionBlock = _context.AppendBasicBlock(_currentFunction.Item2, "WhileCondition");
+        LLVMBasicBlockRef bodyBlock = _context.AppendBasicBlock(_currentFunction.Item2, "WhileBody");
+        LLVMBasicBlockRef endBlock = _context.AppendBasicBlock(_currentFunction.Item2, "WhileEnd");
 
         _builder.BuildBr(conditionBlock);
         _builder.PositionAtEnd(conditionBlock);
@@ -511,61 +523,318 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     
     #region Expressions
     
-    private LLVMValueRef GenerateExpression(ExpressionBase expression)
+    private LLVMValueRef GenerateExpression(ExpressionBase expression, TypeBase expectedType = null)
     {
-        return expression switch
+        LLVMValueRef value = expression switch
         {
-            //CallExpression call => GenerateCallExpression(call),
-            //IdentifierExpression identifier => GenerateIdentifierExpression(identifier),
-            //MemberExpression member => GenerateMemberExpression(member),
-            //BinaryExpression binary => GenerateBinaryExpression(binary),
-            //UnaryExpression unary => GenerateUnaryExpression(unary),
+            CallExpression call => GenerateCallExpression(call),
+            IdentifierExpression identifier => GenerateIdentifierExpression(identifier),
+            MemberExpression member => GenerateMemberExpression(member),
+            BinaryExpression binary => GenerateBinaryExpression(binary),
+            ComparisonExpression comparison => GenerateComparisonExpression(comparison),
+            UnaryExpression unary => GenerateUnaryExpression(unary),
             AssignmentExpression assignment => GenerateAssignmentExpression(assignment),
             //IndexExpression index => GenerateIndexExpression(index),
             //CastExpression cast => GenerateCastExpression(cast),
             //ArrayLiteralExpression array => GenerateArrayLiteralExpression(array),
             //StructLiteralExpression structure => GenerateStructLiteralExpression(structure),
-            LiteralExpression literal => GenerateLiteralExpression(literal),
+            LiteralExpression literal => GenerateLiteralExpression(literal, expectedType),
             TypeExpression => throw new NotImplementedException(),
-            //_ => throw new NotSupportedException($"Unsupported expression: {expression.GetType().Name}")
-            _ => null
-        };    
-    }
+            _ => throw new NotSupportedException($"Unsupported expression: {expression.GetType().Name}")
+        };
 
-    //private LLVMValueRef GenerateCallExpression(CallExpression call)
-    //{
-        
-    //}
-
-    //private LLVMValueRef GenerateIdentifierExpression(IdentifierExpression identifier)
-    //{
-        
-    //}
-
-    //private LLVMValueRef GenerateMemberExpression(MemberExpression memberExpression)
-    //{
-        
-    //}
-
-    //private LLVMValueRef GenerateBinaryExpression(BinaryExpression binaryExpression)
-    //{
-        
-    //}
-
-    //private LLVMValueRef GenerateUnaryExpression(UnaryExpression unaryExpression)
-    //{
-        
-    //}
-
-    private LLVMValueRef GenerateAssignmentExpression(
-        AssignmentExpression assignmentExpression)
-    {
-        LLVMValueRef address = GenerateAddress(assignmentExpression.Object);
-        LLVMValueRef value = GenerateExpression(assignmentExpression.Value);
-
-        _builder.BuildStore(value, address);
+        if (expectedType != null)
+            value = ConvertValue(value, GetExpressionType(expression), expectedType);
 
         return value;
+    }
+
+    private LLVMValueRef GenerateCallExpression(CallExpression call)
+    {
+        FunctionSymbol functionSymbol = (FunctionSymbol)call.ResolvedSymbol ?? throw new InvalidOperationException("Unresolved function call.");
+
+        string name = GetMangledName(functionSymbol);
+
+        if (!_functions.TryGetValue(name, out (LLVMTypeRef, LLVMValueRef) function))
+            throw new InvalidOperationException($"Function '{name}' was not declared.");
+
+        List<LLVMValueRef> arguments = [];
+        
+        for (int i = 0; i < call.Args.Count; i++)
+            arguments.Add(GenerateExpression(call.Args[i], functionSymbol.Parameters[i].Type));
+        
+        return _builder.BuildCall2(function.Item1, function.Item2, arguments.ToArray(), functionSymbol.ReturnType is PrimitiveType { TypeKind: PrimitiveTypeKind.Void } ? "" : "call");
+    }
+
+    private LLVMValueRef GenerateIdentifierExpression(IdentifierExpression identifier)
+    {
+        if (identifier.ResolvedSymbol == null)
+            throw new InvalidOperationException($"Identifier '{identifier.Name}' was not resolved during semantic analysis.");
+
+        SymbolBase symbol = identifier.ResolvedSymbol.Symbols.FirstOrDefault();
+        if (!_variables.TryGetValue(symbol, out LLVMValueRef storage))
+            throw new InvalidOperationException($"Variable '{symbol.Name}' has no storage.");
+
+        return _builder.BuildLoad2(GetLLVMType(identifier.ResolvedType!), storage, identifier.Name);
+    }
+
+    private LLVMValueRef GenerateMemberExpression(MemberExpression memberExpression)
+    {
+        LLVMValueRef address = GenerateAddress(memberExpression);
+
+        TypeBase type = memberExpression.ResolvedType ?? throw new InvalidOperationException($"Member '{memberExpression.Member}' has no resolved type.");
+
+        return _builder.BuildLoad2(GetLLVMType(type), address, memberExpression.Member);
+    }
+
+    private LLVMValueRef GenerateBinaryExpression(BinaryExpression binary)
+    {
+        LLVMValueRef left = GenerateExpression(binary.Left);
+        LLVMValueRef right = GenerateExpression(binary.Right);
+        
+        TypeBase operandType = GetExpressionType(binary.Left);
+        
+        bool isFloat = TypeSystem.TypeSystem.IsFloatingType(operandType);
+        bool isSigned = TypeSystem.TypeSystem.IsSignedIntegerType(operandType);
+
+        switch (binary.Operator)
+        {
+            case BinaryOperator.Add:
+                if (isFloat)
+                    return _builder.BuildFAdd(left, right, "fadd");
+                return _builder.BuildAdd(left, right, "add");
+            case BinaryOperator.Subtract:
+                if (isFloat)
+                    return _builder.BuildFSub(left, right, "fsub");
+                return _builder.BuildSub(left, right, "sub");
+            case BinaryOperator.Multiply:
+                if (isFloat)
+                    return _builder.BuildFMul(left, right, "fmul");
+                return _builder.BuildMul(left, right, "mul");
+            case BinaryOperator.Divide:
+                if (isFloat)
+                    return _builder.BuildFDiv(left, right, "fdiv");
+                if (isSigned)
+                    return _builder.BuildSDiv(left, right, "sdiv");
+                return _builder.BuildUDiv(left, right, "udiv");
+            case BinaryOperator.Modulo:
+                if (isFloat)
+                    return _builder.BuildFRem(left, right, "frem");
+                if (isSigned)
+                    return _builder.BuildSRem(left, right, "srem");
+                return _builder.BuildURem(left, right, "urem");
+            case BinaryOperator.BitwiseAnd or BinaryOperator.LogicalAnd:
+                return _builder.BuildAnd(left, right, "and");
+            case BinaryOperator.BitwiseOr or  BinaryOperator.LogicalOr:
+                return _builder.BuildOr(left, right, "or");
+            case BinaryOperator.BitwiseXor or BinaryOperator.LogicalXor:
+                return _builder.BuildXor(left, right, "xor");
+            case BinaryOperator.ShiftLeft:
+                return _builder.BuildShl(left, right, "shl");
+            case BinaryOperator.ShiftRight:
+                if (isSigned)
+                    return _builder.BuildAShr(left, right, "ashr");
+                return _builder.BuildLShr(left, right, "lshr");
+            default:
+                throw new NotSupportedException($"Unsupported binary operator: {binary.Operator}");
+        }
+    }
+    
+    private LLVMValueRef GenerateComparisonExpression(ComparisonExpression comparison)
+    {
+        LLVMValueRef left = GenerateExpression(comparison.Left, comparison.CommonType);
+        LLVMValueRef right = GenerateExpression(comparison.Right, comparison.CommonType);
+        
+        TypeBase operandType = GetExpressionType(comparison.Left);
+        
+        bool isFloat = TypeSystem.TypeSystem.IsFloatingType(operandType);
+        bool isSigned = TypeSystem.TypeSystem.IsSignedIntegerType(operandType);
+
+        switch (comparison.Operator)
+        {
+            case ComparisonOperator.Equal:
+                if (isFloat)
+                    return _builder.BuildFCmp(LLVMRealPredicate.LLVMRealOEQ, left, right, "fcmp");
+                return _builder.BuildICmp(LLVMIntPredicate.LLVMIntEQ, left, right, "icmp");
+            case ComparisonOperator.NotEqual:
+                if (isFloat)
+                    return _builder.BuildFCmp(LLVMRealPredicate.LLVMRealONE, left, right, "fcmp");
+                return _builder.BuildICmp(LLVMIntPredicate.LLVMIntNE, left, right, "icmp");
+            case ComparisonOperator.Less:
+                if (isFloat)
+                    return _builder.BuildFCmp(LLVMRealPredicate.LLVMRealOLT, left, right, "fcmp");
+                if (isSigned)
+                    return _builder.BuildICmp(LLVMIntPredicate.LLVMIntSLT, left, right, "icmp");
+                return _builder.BuildICmp(LLVMIntPredicate.LLVMIntULT, left, right, "icmp");
+            case ComparisonOperator.Greater:
+                if (isFloat)
+                    return _builder.BuildFCmp(LLVMRealPredicate.LLVMRealOGT, left, right, "fcmp");
+                if (isSigned)
+                    return _builder.BuildICmp(LLVMIntPredicate.LLVMIntSGT, left, right, "icmp");
+                return _builder.BuildICmp(LLVMIntPredicate.LLVMIntUGT, left, right, "icmp");
+            case ComparisonOperator.LessOrEqual:
+                if (isFloat)
+                    return _builder.BuildFCmp(LLVMRealPredicate.LLVMRealOLE, left, right, "fcmp");
+                if (isSigned)
+                    return _builder.BuildICmp(LLVMIntPredicate.LLVMIntSLE, left, right, "icmp");
+                return _builder.BuildICmp(LLVMIntPredicate.LLVMIntULE, left, right, "icmp");
+            case ComparisonOperator.GreaterOrEqual:
+                if (isFloat)
+                    return _builder.BuildFCmp(LLVMRealPredicate.LLVMRealOGE, left, right, "fcmp");
+                if (isSigned)
+                    return _builder.BuildICmp(LLVMIntPredicate.LLVMIntSGE, left, right, "icmp");
+                return _builder.BuildICmp(LLVMIntPredicate.LLVMIntUGE, left, right, "icmp");
+            default:
+                throw new NotSupportedException($"Unsupported binary operator: {comparison.Operator}");
+        }
+    }
+
+    private LLVMValueRef GenerateUnaryExpression(UnaryExpression expression)
+    {
+        switch (expression.Operator)
+        {
+            case UnaryOperator.Negate:
+                if (TypeSystem.TypeSystem.IsFloatingType(GetExpressionType(expression.Operand)))
+                    return _builder.BuildFNeg(GenerateExpression(expression.Operand), "fneg");
+                return _builder.BuildNeg(GenerateExpression(expression.Operand), "neg");
+            case UnaryOperator.Not or UnaryOperator.BitwiseNot:
+                return _builder.BuildNot(GenerateExpression(expression.Operand), "not");
+            case UnaryOperator.Increment:
+                return GenerateIncrement(expression.Operand);
+            case UnaryOperator.Decrement:
+                return GenerateDecrement(expression.Operand);
+            case UnaryOperator.AddressOf:
+                return GenerateAddress(expression.Operand);
+            case UnaryOperator.Dereference:
+                return _builder.BuildLoad2(GetLLVMType(((PointerType)GetExpressionType(expression.Operand)).BaseType), GenerateExpression(expression.Operand), "deref");
+            default:
+                throw new NotSupportedException($"Unsupported unary operator: {expression.Operator}");
+        }
+    }
+
+    private LLVMValueRef GenerateIncrement(ExpressionBase operand)
+    {        
+        LLVMValueRef address = GenerateAddress(operand);
+        TypeBase operandType = GetExpressionType(operand);
+        
+        bool isFloat = TypeSystem.TypeSystem.IsFloatingType(operandType);
+
+        LLVMValueRef value = _builder.BuildLoad2(GetLLVMType(operandType), address, "load");
+
+        LLVMValueRef one = isFloat ? LLVMValueRef.CreateConstReal(GetLLVMType(operandType), 1.0) : LLVMValueRef.CreateConstInt(GetLLVMType(operandType), 1);
+
+        LLVMValueRef result = isFloat ? _builder.BuildFAdd(value, one, "inc") : _builder.BuildAdd(value, one, "inc");
+
+        _builder.BuildStore(result, address);
+        return result;
+    }
+    
+    private LLVMValueRef GenerateDecrement(ExpressionBase operand)
+    {
+        LLVMValueRef address = GenerateAddress(operand);
+        TypeBase operandType = GetExpressionType(operand);
+        
+        bool isFloat = TypeSystem.TypeSystem.IsFloatingType(operandType);
+
+        LLVMValueRef value = _builder.BuildLoad2(GetLLVMType(operandType), address, "load");
+
+        LLVMValueRef one = isFloat ? LLVMValueRef.CreateConstReal(GetLLVMType(operandType), 1.0) : LLVMValueRef.CreateConstInt(GetLLVMType(operandType), 1);
+
+        LLVMValueRef result = isFloat ? _builder.BuildFSub(value, one, "inc") : _builder.BuildSub(value, one, "inc");
+
+        _builder.BuildStore(result, address);
+        return result;
+    }
+
+    private LLVMValueRef GenerateAssignmentExpression(AssignmentExpression expression)
+    {
+        LLVMValueRef address = GenerateAddress(expression.Object);
+
+        TypeBase targetType = GetExpressionType(expression.Object);
+
+        LLVMValueRef right = GenerateExpression(expression.Value, targetType);
+
+        if (expression.Operator == AssignmentOperator.Assign)
+        {
+            right = ConvertValue(right, GetExpressionType(expression.Value), targetType);
+            _builder.BuildStore(right, address);
+            return right;
+        }
+
+        if (expression.Operator == AssignmentOperator.Swap)
+        {
+            LLVMValueRef leftAddress = GenerateAddress(expression.Object);
+            LLVMValueRef rightAddress = GenerateAddress(expression.Value);
+
+            TypeBase leftType = GetExpressionType(expression.Object);
+            TypeBase rightType = GetExpressionType(expression.Value);
+
+            LLVMTypeRef leftLLVMType = GetLLVMType(leftType);
+            LLVMTypeRef rightLLVMType = GetLLVMType(rightType);
+
+            LLVMValueRef leftValue = _builder.BuildLoad2(leftLLVMType, leftAddress, "swap.left");
+            LLVMValueRef rightValue = _builder.BuildLoad2(rightLLVMType, rightAddress, "swap.right");
+
+            LLVMValueRef newLeftValue = ConvertValue(rightValue, rightType, leftType);
+
+            LLVMValueRef newRightValue = ConvertValue(leftValue, leftType, rightType);
+
+            _builder.BuildStore(newLeftValue, leftAddress);
+            _builder.BuildStore(newRightValue, rightAddress);
+
+            return newLeftValue;
+        }
+
+        LLVMValueRef left = _builder.BuildLoad2(GetLLVMType(targetType), address, "load");
+
+        LLVMValueRef result = GenerateCompoundOperation(expression.Operator, left, right, targetType);
+
+        result = ConvertValue(result, GetExpressionType(expression.Object), targetType);
+
+        _builder.BuildStore(result, address);
+
+        return result;
+    }
+
+    private LLVMValueRef GenerateCompoundOperation(AssignmentOperator assignmentOperator, LLVMValueRef left, LLVMValueRef right, TypeBase targetType)
+    {
+        bool isFloat = TypeSystem.TypeSystem.IsFloatingType(targetType);
+        bool isSigned = TypeSystem.TypeSystem.IsSignedIntegerType(targetType);
+
+        return assignmentOperator switch
+        {
+            AssignmentOperator.AddAssign => isFloat
+                ? _builder.BuildFAdd(left, right, "fadd")
+                : _builder.BuildAdd(left, right, "add"),
+            AssignmentOperator.SubtractAssign => isFloat
+                ? _builder.BuildFSub(left, right, "fsub")
+                : _builder.BuildSub(left, right, "sub"),
+            AssignmentOperator.MultiplyAssign => isFloat
+                ? _builder.BuildFMul(left, right, "fmul")
+                : _builder.BuildMul(left, right, "mul"),
+            AssignmentOperator.DivideAssign => isFloat
+                ? _builder.BuildFDiv(left, right, "fdiv")
+                : isSigned
+                    ? _builder.BuildSDiv(left, right, "sdiv")
+                    : _builder.BuildUDiv(left, right, "udiv"),
+            AssignmentOperator.ModuloAssign => isFloat
+                ? _builder.BuildFRem(left, right, "frem")
+                : isSigned
+                    ? _builder.BuildSRem(left, right, "srem")
+                    : _builder.BuildURem(left, right, "urem"),
+            AssignmentOperator.AndAssign =>
+                _builder.BuildAnd(left, right, "and"),
+            AssignmentOperator.OrAssign =>
+                _builder.BuildOr(left, right, "or"),
+            AssignmentOperator.XorAssign =>
+                _builder.BuildXor(left, right, "xor"),
+            AssignmentOperator.ShiftLeftAssign =>
+                _builder.BuildShl(left, right, "shl"),
+            AssignmentOperator.ShiftRightAssign => isSigned
+                ? _builder.BuildAShr(left, right, "ashr")
+                : _builder.BuildLShr(left, right, "lshr"),
+            _ => throw new NotSupportedException($"Unsupported compound assignment operator: {assignmentOperator}")
+        };
     }
 
     //private LLVMValueRef GenerateIndexExpression(IndexExpression indexExpression)
@@ -588,12 +857,28 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         
     //}
 
-    private LLVMValueRef GenerateLiteralExpression(LiteralExpression literal)
+    private LLVMValueRef GenerateLiteralExpression(LiteralExpression literal, TypeBase targetType)
     {
+        LLVMTypeRef type;
+        if (targetType == null)
+        {
+            TypeSystem.TypeSystem typeSystem = new TypeSystem.TypeSystem(_backendContext.CompilerOptions);
+            if (literal.Kind == LiteralKind.Integer)
+                type = GetLLVMPrimitiveType((PrimitiveType)typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Int)));
+            else if (literal.Kind == LiteralKind.Float)
+                type = GetLLVMPrimitiveType(
+                    (PrimitiveType)typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Float)));
+            else
+                type = null;
+        }
+        else
+            type = GetLLVMPrimitiveType((PrimitiveType)targetType);
+
+            
         return literal.Kind switch
         {
-            LiteralKind.Integer => LLVMValueRef.CreateConstInt(_context.Int32Type, unchecked((ulong)Convert.ToInt64(literal.Value)), true),
-            LiteralKind.Float => LLVMValueRef.CreateConstReal(_context.DoubleType, Convert.ToDouble(literal.Value)),
+            LiteralKind.Integer => LLVMValueRef.CreateConstInt(type, unchecked((ulong)Convert.ToInt64(literal.Value)), true),
+            LiteralKind.Float => LLVMValueRef.CreateConstReal(type, Convert.ToDouble(literal.Value)),
             LiteralKind.Boolean => LLVMValueRef.CreateConstInt(_context.Int1Type, Convert.ToBoolean(literal.Value) ? 1UL : 0UL, false),
             LiteralKind.Character => LLVMValueRef.CreateConstInt(_context.Int8Type, Convert.ToChar(literal.Value), false),
             LiteralKind.String => _builder.BuildGlobalStringPtr(Convert.ToString(literal.Value) ?? string.Empty, "StringLiteral"),
@@ -615,70 +900,122 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     #endregion
     
     #region Helpers
+    
+    private TypeBase GetExpressionType(ExpressionBase expression) => expression.ResolvedType ?? throw new InvalidOperationException($"Expression type has not been resolved at {expression.Span}.");
 
     private LLVMValueRef GenerateAddress(ExpressionBase expression)
     {
         switch (expression)
         {
             case IdentifierExpression identifier:
-            {
-                if (identifier.ResolvedSymbol == null)
-                    throw new InvalidOperationException($"Identifier '{identifier.Name}' was not resolved during semantic analysis.");
-
-                SymbolBase symbol = identifier.ResolvedSymbol.Symbols.FirstOrDefault();
-                if (!_variables.TryGetValue(symbol, out LLVMValueRef storage))
-                    throw new InvalidOperationException($"Variable '{symbol.Name}' has no storage.");
-
-                return storage;
-            }
-
+                return GenerateIdentifierAddress(identifier);
             case UnaryExpression { Operator: UnaryOperator.Dereference } unary:
                 return GenerateExpression(unary.Operand);
-            
             case MemberExpression memberAccess:
-            {
-                LLVMValueRef parentAddress = GenerateAddress(memberAccess.Object);
-
-                SymbolBase symbol = memberAccess.ResolvedSymbol?.Symbols.OfType<SymbolBase>().FirstOrDefault() ?? throw new InvalidOperationException("Member is not a variable.");
-
-                TypeBase objectType = memberAccess.ObjectType ?? throw new InvalidOperationException("Missing member object type.");
-
-                SymbolBase objectSymbol = objectType switch
-                {
-                    EntityType entityType => entityType.Symbol,
-                    StructType structType => structType.Symbol,
-                    _ => throw new InvalidOperationException($"Type '{objectType.GetType().Name}' cannot contain instance fields.")
-                };
-
-                LLVMTypeRef llvmStructType = GetLLVMType(objectType);
-
-                if (!_fields.TryGetValue(objectSymbol, out List<SymbolBase>? fields))
-                    throw new InvalidOperationException("Fields not found.");
-
-                int index = fields.IndexOf(symbol);
-
-                if (index < 0)
-                    throw new InvalidOperationException($"Field '{symbol.Name}' not found.");
-
-                return _builder.BuildStructGEP2(llvmStructType, parentAddress, (uint)index, symbol.Name);
-            }
-
-            // array[index]
+                return GenerateMemberAccessAddress(memberAccess);
             case IndexExpression indexExpression:
-            {
-                LLVMValueRef arrayPointer = GenerateExpression(indexExpression.Object);
-
-                LLVMValueRef index = GenerateExpression(indexExpression.Index);
-
-                //LLVMTypeRef elementType = GetLLVMType(GetElementType(indexExpression));
-
-                //return _builder.BuildGEP2(elementType, arrayPointer, [index], "element.address");
-                return null;
-            }
-
+                return GenerateIndexAddress(indexExpression);
             default:
                 throw new NotSupportedException($"Cannot generate address for {expression.GetType().Name}.");
         }
+    }
+    
+    private LLVMValueRef GenerateIdentifierAddress(IdentifierExpression identifier)
+    {
+        if (identifier.ResolvedSymbol == null)
+            throw new InvalidOperationException($"Identifier '{identifier.Name}' was not resolved during semantic analysis.");
+
+        SymbolBase symbol = identifier.ResolvedSymbol.Symbols.FirstOrDefault();
+        if (!_variables.TryGetValue(symbol, out LLVMValueRef storage))
+            throw new InvalidOperationException($"Variable '{symbol.Name}' has no storage.");
+
+        return storage;
+    }
+    
+    private LLVMValueRef GenerateMemberAccessAddress(MemberExpression memberAccess)
+    {
+        LLVMValueRef parentAddress = GenerateAddress(memberAccess.Object);
+
+        SymbolBase symbol = memberAccess.ResolvedSymbol?.Symbols.FirstOrDefault() ?? throw new InvalidOperationException("Member is not a variable.");
+                
+        if (symbol is not VariableSymbol && symbol is not FieldSymbol)
+            throw new InvalidOperationException($"Member '{symbol.Name}' is not an instance field.");
+
+        TypeBase objectType = memberAccess.ObjectType ?? throw new InvalidOperationException("Missing member object type.");
+
+        SymbolBase objectSymbol = objectType switch
+        {
+            EntityType entityType => entityType.Symbol,
+            StructType structType => structType.Symbol,
+            _ => throw new InvalidOperationException($"Type '{objectType.GetType().Name}' cannot contain instance fields.")
+        };
+
+        LLVMTypeRef llvmStructType = GetLLVMType(objectType);
+
+        if (!_fields.TryGetValue(objectSymbol, out List<SymbolBase>? fields))
+            throw new InvalidOperationException("Fields not found.");
+
+        int index = fields.IndexOf(symbol);
+
+        if (index < 0)
+            throw new InvalidOperationException($"Field '{symbol.Name}' not found.");
+
+        return _builder.BuildStructGEP2(llvmStructType, parentAddress, (uint)index, symbol.Name);
+    }
+    
+    private LLVMValueRef GenerateIndexAddress(IndexExpression indexExpression)
+    {
+        LLVMValueRef arrayPointer = GenerateExpression(indexExpression.Object);
+
+        LLVMValueRef index = GenerateExpression(indexExpression.Index);
+
+        //LLVMTypeRef elementType = GetLLVMType(GetElementType(indexExpression));
+
+        //return _builder.BuildGEP2(elementType, arrayPointer, [index], "element.address");
+        return null;
+    }
+    
+    private LLVMValueRef ConvertValue(LLVMValueRef value, TypeBase valueType, TypeBase targetType)
+    {
+        if (valueType.Equals(targetType))
+            return value;
+
+        LLVMTypeRef sourceLLVMType = GetLLVMType(valueType);
+        LLVMTypeRef targetLLVMType = GetLLVMType(targetType);
+
+        if (valueType is PrimitiveType source && targetType is PrimitiveType target)
+        {
+            bool sourceFloat = TypeSystem.TypeSystem.IsFloatingType(valueType);
+            bool targetFloat = TypeSystem.TypeSystem.IsFloatingType(targetType);
+            
+            int sourceWidth = TypeSystem.TypeSystem.GetWidth(source);
+            int targetWidth = TypeSystem.TypeSystem.GetWidth(target);
+
+            if (sourceFloat && targetFloat)
+                return sourceWidth > targetWidth ? _builder.BuildFPTrunc(value, targetLLVMType, "fptrunc") : _builder.BuildFPExt(value, targetLLVMType, "fpext");
+
+            if (!sourceFloat && !targetFloat)
+            {
+                if (sourceWidth > targetWidth)
+                    return _builder.BuildTrunc(value, targetLLVMType, "trunc");
+
+                if (sourceWidth < targetWidth)
+                    return TypeSystem.TypeSystem.IsSignedIntegerType(valueType) ? _builder.BuildSExt(value, targetLLVMType, "sext") : _builder.BuildZExt(value, targetLLVMType, "zext");
+
+                return value;
+            }
+
+            if (!sourceFloat && targetFloat)
+                return TypeSystem.TypeSystem.IsSignedIntegerType(valueType) ? _builder.BuildSIToFP(value, targetLLVMType, "sitofp") : _builder.BuildUIToFP(value, targetLLVMType, "uitofp");
+
+            if (sourceFloat && !targetFloat)
+                return TypeSystem.TypeSystem.IsSignedIntegerType(targetType) ? _builder.BuildFPToSI(value, targetLLVMType, "fptosi") : _builder.BuildFPToUI(value, targetLLVMType, "fptoui");
+        }
+        
+        if (valueType is PointerType && targetType is PointerType)
+            return value;
+
+        throw new NotSupportedException($"Cannot convert '{valueType}' to '{targetType}'.");
     }
 
     private string GetMangledName(IScopedSymbol symbol)

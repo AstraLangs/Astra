@@ -8,20 +8,6 @@ public enum BinaryOperator : byte
     Divide,
     Modulo,
 
-    Assign,
-    AddAssign,
-    SubtractAssign,
-    MultiplyAssign,
-    DivideAssign,
-    Swap,
-
-    Equal,
-    NotEqual,
-    Less,
-    Greater,
-    LessOrEqual,
-    GreaterOrEqual,
-
     BitwiseOr,
     BitwiseXor,
     BitwiseAnd,

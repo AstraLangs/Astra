@@ -6,5 +6,5 @@ public class IfStatement(ExpressionBase condition, BlockStatement body, Statemen
 {
     public ExpressionBase Condition = condition;
     public BlockStatement Body = body;
-    public StatementBase ElseStatement = elseStatement;
+    public StatementBase? ElseStatement = elseStatement;
 }

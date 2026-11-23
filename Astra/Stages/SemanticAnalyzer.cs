@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Data;
+using System.Linq.Expressions;
 using System.Reflection.Metadata;
 using Astra.Objects;
 using Astra.Objects.Compiler;
@@ -12,7 +13,11 @@ using Astra.Objects.Parser.Statement.Declaration;
 using Astra.Objects.Semantic;
 using Astra.Objects.TypeSystem;
 using Astra.Objects.TypeSystem.SemanticPhase;
+using BinaryExpression = Astra.Objects.Parser.Expression.BinaryExpression;
+using IndexExpression = Astra.Objects.Parser.Expression.IndexExpression;
+using MemberExpression = Astra.Objects.Parser.Expression.MemberExpression;
 using Parameter = Astra.Objects.Parser.Parameter;
+using UnaryExpression = Astra.Objects.Parser.Expression.UnaryExpression;
 
 namespace Astra.Stages;
 
@@ -23,6 +28,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     private ModuleSymbol _currentModule;
     private Scope _currentScope = new Scope(null, null, logger);
     private FunctionSymbol _currentFunction;
+    private VariableSymbol _currentVariable;
     
     private TypeSystem _typeSystem;
     private int _loopDepth = 0;
@@ -394,6 +400,9 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                     case WhileStatement whileStatement:
                         ResolveWhile(whileStatement);
                         break;
+                    case ReturnStatement returnStatement:
+                        ResolveReturn(returnStatement);
+                        break;
                 }
             }
             catch (SemanticException e)
@@ -479,10 +488,13 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     private void ResolveVariable(VariableDeclaration variableDecl)
     {
         VariableSymbol symbol = GetSymbol<VariableSymbol>(variableDecl.Name);
+        _currentVariable = symbol;
         
         variableDecl.Type = ResolveType(variableDecl.Type);
         symbol.Type = variableDecl.Type;
         ResolveExpression(variableDecl.Expression, variableDecl.Span, variableDecl.Type);
+        
+        _currentVariable = null;
     }
     
     private void ResolveFields(List<AstNode> nodes)
@@ -501,6 +513,12 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     private void ResolveIf(IfStatement ifStatement)
     {
         ResolveExpression(ifStatement.Condition, ifStatement.Span);
+        
+        if (ifStatement.ElseStatement is IfStatement ifElseStatement)
+            ResolveIf(ifElseStatement);
+        else if (ifStatement.ElseStatement is BlockStatement blockStatement)
+            ResolveDeclarations(blockStatement.Statements);
+        
         ResolveDeclarations(ifStatement.Body.Statements);
     }
 
@@ -518,6 +536,11 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         ResolveExpression(whileStatement.Condition, whileStatement.Span);
         ResolveDeclarations(whileStatement.Body.Statements);
+    }
+
+    private void ResolveReturn(ReturnStatement returnStatement)
+    {
+        ResolveExpression(returnStatement.Expression, returnStatement.Span);
     }
     
     private void ResolveExpression(ExpressionBase expression, SourceSpan span, TypeBase expected = null)
@@ -542,6 +565,10 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             case BinaryExpression binary:
                 ResolveExpression(binary.Left, binary.Span);
                 ResolveExpression(binary.Right, binary.Span);
+                break;
+            case ComparisonExpression comparison:
+                ResolveExpression(comparison.Left, comparison.Span);
+                ResolveExpression(comparison.Right, comparison.Span);
                 break;
             case UnaryExpression unary:
                 ResolveExpression(unary.Operand, unary.Span);
@@ -644,6 +671,12 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         if (identifierExpression.ResolvedSymbol != null)
             return;
+
+        if (_currentVariable != null && _currentVariable.Name == identifierExpression.Name)
+        {
+            logger.Report(DiagnosticSeverity.Error, $"Self initialization of variable '{identifierExpression.Name}' is now allowed.", identifierExpression.Span);
+            return;
+        }
         
         SymbolGroup? symbolGroup = GetSymbolGroup(identifierExpression.Name, false);
         
@@ -866,7 +899,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     
     private void AnalyzeIfStatement(IfStatement ifStatement)
     {
-        if (!TypeSystem.IsBoolean(AnalyzeExpression(ifStatement.Condition)))
+        if (!TypeSystem.IsBooleanType(AnalyzeExpression(ifStatement.Condition)))
             throw new SemanticException(DiagnosticSeverity.Error, "Condition must be boolean.", ifStatement.Condition.Span);
         
         _currentScope = ifStatement.Body.Scope;
@@ -894,7 +927,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         {
             AnalyzeVariable((VariableDeclaration)forStatement.Initializer);
 
-            if (!TypeSystem.IsBoolean(AnalyzeExpression(forStatement.Condition)))
+            if (!TypeSystem.IsBooleanType(AnalyzeExpression(forStatement.Condition)))
                 throw new SemanticException(DiagnosticSeverity.Error, "Condition must be boolean.", forStatement.Condition.Span);
 
             AnalyzeExpression(forStatement.Increment);
@@ -920,7 +953,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     
     private void AnalyzeWhileStatement(WhileStatement whileStatement)
     {
-        if (!TypeSystem.IsBoolean(AnalyzeExpression(whileStatement.Condition)))
+        if (!TypeSystem.IsBooleanType(AnalyzeExpression(whileStatement.Condition)))
             throw new SemanticException(DiagnosticSeverity.Error, "Condition must be boolean.", whileStatement.Condition.Span);
 
         _currentScope = whileStatement.Body.Scope;
@@ -948,13 +981,13 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         FunctionSymbol function = _currentFunction;
 
-        if (returnStatement.Expression == null && !TypeSystem.IsVoid(function.ReturnType))
+        if (returnStatement.Expression == null && !TypeSystem.IsVoidType(function.ReturnType))
         {
             logger.Report(DiagnosticSeverity.Error, $"Function '{function.Name}' must return a value.", returnStatement.Span);
             return;
         }
 
-        if (returnStatement.Expression != null && TypeSystem.IsVoid(function.ReturnType))
+        if (returnStatement.Expression != null && TypeSystem.IsVoidType(function.ReturnType))
         {
             logger.Report(DiagnosticSeverity.Error, $"Void function '{function.Name}' cannot return a value.", returnStatement.Span);
             return;
@@ -1058,11 +1091,12 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         if (expression == null)
             throw new SemanticException(DiagnosticSeverity.Error, $"Expression cannot be null", span);
 
-        return expression switch
+        TypeBase resolvedType = expression switch
         {
             ArrayLiteralExpression arrayLiteral => AnalyzeArrayLiteral(arrayLiteral),
             AssignmentExpression assignment => AnalyzeAssignment(assignment),
             BinaryExpression binary => AnalyzeBinary(binary),
+            ComparisonExpression comparison => AnalyzeComparison(comparison),
             CallExpression call => AnalyzeCall(call),
             CastExpression cast => AnalyzeCast(cast),
             IdentifierExpression identifier => AnalyzeIdentifier(identifier),
@@ -1072,8 +1106,12 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             StructLiteralExpression structLiteral => AnalyzeStructLiteral(structLiteral, expectedType),
             TypeExpression type => AnalyzeType(type),
             UnaryExpression unary => AnalyzeUnary(unary),
-            _ => throw new SemanticException(DiagnosticSeverity.Error, $"Unsupported expression '{expression.GetType().Name}'", span)
+            _ => throw new SemanticException(DiagnosticSeverity.Error, $"Unsupported expression '{expression.GetType().Name}", span)
         };
+
+        expression.ResolvedType = resolvedType;
+
+        return resolvedType;
     }
 
     private TypeBase AnalyzeLiteral(LiteralExpression literal)
@@ -1208,28 +1246,69 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         TypeBase targetType = AnalyzeExpression(assignment.Object);
         TypeBase valueType = AnalyzeExpression(assignment.Value);
-        
+
         if (targetType == null || valueType == null)
             return null;
 
-        if (assignment.Operator == BinaryOperator.Swap)
+        if (assignment.Operator == AssignmentOperator.Swap)
         {
             if (!IsAssignable(assignment.Value) || !IsAssignable(assignment.Object))
-                throw new SemanticException(DiagnosticSeverity.Error, $"Expression is not swappable.", assignment.Span);
+                throw new SemanticException(DiagnosticSeverity.Error, "Expression is not swappable.", assignment.Span);
 
             if (!TypeSystem.AreTypesCompatible(targetType, valueType))
                 throw new SemanticException(DiagnosticSeverity.Error, $"Cannot swap '{TypeSystem.GetTypeName(targetType)}' with '{TypeSystem.GetTypeName(valueType)}'.", assignment.Span);
-        }
-        else
-        {
-            if (!IsAssignable(assignment.Object))
-                throw new SemanticException(DiagnosticSeverity.Error, $"Expression is not assignable.", assignment.Span);
-        
-            if (!TypeSystem.AreTypesCompatible(valueType, targetType))
-                throw new SemanticException(DiagnosticSeverity.Error, $"Cannot assign '{TypeSystem.GetTypeName(valueType)}' to '{TypeSystem.GetTypeName(targetType)}'.", assignment.Span);
+
+            return targetType;
         }
 
+        if (!IsAssignable(assignment.Object))
+            throw new SemanticException(DiagnosticSeverity.Error, "Expression is not assignable.", assignment.Span);
+
+        if (assignment.Operator == AssignmentOperator.Assign)
+        {
+            if (!TypeSystem.AreTypesCompatible(valueType, targetType))
+                throw new SemanticException(DiagnosticSeverity.Error, $"Cannot assign '{TypeSystem.GetTypeName(valueType)}' to '{TypeSystem.GetTypeName(targetType)}'.", assignment.Span);
+
+            return targetType;
+        }
+
+        AnalyzeCompoundAssignment(assignment.Operator, targetType, valueType, assignment.Span);
+
         return targetType;
+    }
+    
+    private void AnalyzeCompoundAssignment(AssignmentOperator op, TypeBase targetType, TypeBase valueType, SourceSpan span)
+    {
+        switch (op)
+        {
+            case AssignmentOperator.AddAssign:
+            case AssignmentOperator.SubtractAssign:
+            case AssignmentOperator.MultiplyAssign:
+            case AssignmentOperator.DivideAssign:
+                if (!TypeSystem.IsNumericType(targetType) || !TypeSystem.IsNumericType(valueType))
+                    throw new SemanticException(DiagnosticSeverity.Error, "Arithmetic assignment requires numeric operands.", span);
+                break;
+            case AssignmentOperator.ModuloAssign:
+                if (!TypeSystem.IsIntegerType(targetType) || !TypeSystem.IsIntegerType(valueType))
+                    throw new SemanticException(DiagnosticSeverity.Error, "Modulo assignment requires integer operands.", span);
+                break;
+            case AssignmentOperator.AndAssign:
+            case AssignmentOperator.OrAssign:
+            case AssignmentOperator.XorAssign:
+                if (!TypeSystem.IsBitwiseCompatible(targetType, valueType))
+                    throw new SemanticException(DiagnosticSeverity.Error, "Bitwise assignment requires compatible integer or bitset operands.", span);
+                break;
+            case AssignmentOperator.ShiftLeftAssign:
+            case AssignmentOperator.ShiftRightAssign:
+                if (!TypeSystem.IsIntegerType(targetType) || !TypeSystem.IsIntegerType(valueType))
+                    throw new SemanticException(DiagnosticSeverity.Error, "Shift assignment requires integer operands.", span);
+                break;
+            default:
+                throw new NotSupportedException($"Unsupported assignment operator: {op}");
+        }
+
+        if (!TypeSystem.AreTypesCompatible(valueType, targetType))
+            throw new SemanticException(DiagnosticSeverity.Error, $"Cannot apply '{op}' to '{TypeSystem.GetTypeName(targetType)}' and '{TypeSystem.GetTypeName(valueType)}'.", span);
     }
 
     private TypeBase AnalyzeCall(CallExpression call)
@@ -1253,13 +1332,6 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 or BinaryOperator.Divide
                 or BinaryOperator.Modulo
                 => AnalyzeArithmetic(leftType, rightType, binary),
-            BinaryOperator.Equal
-                or BinaryOperator.NotEqual
-                or BinaryOperator.Less
-                or BinaryOperator.Greater
-                or BinaryOperator.LessOrEqual
-                or BinaryOperator.GreaterOrEqual
-                => AnalyzeComparison(leftType, rightType, binary),
             BinaryOperator.BitwiseAnd
                 or BinaryOperator.BitwiseOr
                 or BinaryOperator.BitwiseXor
@@ -1304,23 +1376,28 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         return _typeSystem.PromoteNumericTypes(leftType, rightType, expression);
     }
 
-    private TypeBase AnalyzeComparison(TypeBase leftType, TypeBase rightType, BinaryExpression expression)
+    private TypeBase AnalyzeComparison(ComparisonExpression comparison)
     {
-        switch (expression.Operator)
+        TypeBase leftType = AnalyzeExpression(comparison.Left, null, comparison.Span);
+        TypeBase rightType = AnalyzeExpression(comparison.Right, null, comparison.Span);
+        
+        switch (comparison.Operator)
         {
-            case BinaryOperator.Equal:
-            case BinaryOperator.NotEqual:
-                AnalyzeEquality(leftType, rightType, expression);
+            case ComparisonOperator.Equal:
+            case ComparisonOperator.NotEqual:
+                AnalyzeEquality(leftType, rightType, comparison);
                 break;
-            case BinaryOperator.Greater:
-            case BinaryOperator.GreaterOrEqual:
-            case BinaryOperator.Less:
-            case BinaryOperator.LessOrEqual:
-                AnalyzeOrdering(leftType, rightType, expression);
+            case ComparisonOperator.Greater:
+            case ComparisonOperator.GreaterOrEqual:
+            case ComparisonOperator.Less:
+            case ComparisonOperator.LessOrEqual:
+                AnalyzeOrdering(leftType, rightType, comparison);
                 break;
             default:
-                throw new SemanticException(DiagnosticSeverity.Error, $"Unknown operator '{expression.Operator}'.", expression.Span);
+                throw new SemanticException(DiagnosticSeverity.Error, $"Unknown operator '{comparison.Operator}'.", comparison.Span);
         }
+
+        comparison.CommonType = _typeSystem.PromoteTypes(leftType, rightType);
         
         return new PrimitiveType(PrimitiveTypeKind.Boolean);
     }
@@ -1357,7 +1434,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeLogical(TypeBase leftType, TypeBase rightType, BinaryExpression expression)
     {
-        if (!TypeSystem.IsBoolean(leftType) ||  !TypeSystem.IsBoolean(rightType))
+        if (!TypeSystem.IsBooleanType(leftType) ||  !TypeSystem.IsBooleanType(rightType))
             throw new SemanticException(DiagnosticSeverity.Error, $"Logical operation requires boolean operands.", expression.Span);
         
         return new PrimitiveType(PrimitiveTypeKind.Boolean);
@@ -1373,7 +1450,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private TypeBase AnalyzeNot(TypeBase operand, UnaryExpression expression)
     {
-        if (TypeSystem.IsBoolean(operand))
+        if (TypeSystem.IsBooleanType(operand))
             return operand;
         
         throw new SemanticException(DiagnosticSeverity.Error,  $"'{expression.Operator}' requires boolean operands.", expression.Span);

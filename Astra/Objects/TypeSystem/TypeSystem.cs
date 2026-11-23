@@ -42,12 +42,23 @@ public class TypeSystem(CompilerOptions options)
     
     #region Type Information
     
-    public int GetWidth(PrimitiveTypeKind type)
+    public int GetPlatformSpecificWidth(PrimitiveTypeKind type)
     {
         return type switch
         {
             PrimitiveTypeKind.Int or PrimitiveTypeKind.UInt or PrimitiveTypeKind.Float => _intWidth,
-            PrimitiveTypeKind.Int8 or PrimitiveTypeKind.UInt8  => 8,
+            _ => GetWidth(type)
+        };
+    }
+
+    public static int GetWidth(TypeBase typeBase) => GetWidth(GetPrimitiveKind(typeBase));
+
+    public static int GetWidth(PrimitiveTypeKind type)
+    {
+        return type switch
+        {
+            PrimitiveTypeKind.Boolean => 1,
+            PrimitiveTypeKind.Int8 or PrimitiveTypeKind.UInt8 or PrimitiveTypeKind.Character  => 8,
             PrimitiveTypeKind.Int16 or PrimitiveTypeKind.UInt16 or PrimitiveTypeKind.Float16 => 16,
             PrimitiveTypeKind.Int32 or PrimitiveTypeKind.UInt32 or PrimitiveTypeKind.Float32 => 32,
             PrimitiveTypeKind.Int64 or PrimitiveTypeKind.UInt64 or PrimitiveTypeKind.Float64 => 64,
@@ -166,11 +177,9 @@ public class TypeSystem(CompilerOptions options)
     }
     
     public static bool IsIntegerType(TypeBase typeBase) => IsIntegerType(GetPrimitiveKind(typeBase));
-
     public static bool IsIntegerType(PrimitiveTypeKind kind) => IsSignedIntegerType(kind) || IsUnsignedIntegerType(kind);
 
     public static bool IsSignedIntegerType(TypeBase typeBase) => IsSignedIntegerType(GetPrimitiveKind(typeBase));
-        
     public static bool IsSignedIntegerType(PrimitiveTypeKind kind)
     {
         return kind is 
@@ -183,7 +192,6 @@ public class TypeSystem(CompilerOptions options)
     }
     
     public static bool IsUnsignedIntegerType(TypeBase typeBase) => IsUnsignedIntegerType(GetPrimitiveKind(typeBase));
-
     public static bool IsUnsignedIntegerType(PrimitiveTypeKind kind)
     {
         return kind is 
@@ -194,7 +202,8 @@ public class TypeSystem(CompilerOptions options)
             PrimitiveTypeKind.UInt64 or
             PrimitiveTypeKind.UInt128;
     }
-
+    
+    public static bool IsFloatingType(TypeBase typeBase) => IsFloatingType(GetPrimitiveKind(typeBase));
     public static bool IsFloatingType(PrimitiveTypeKind kind)
     {
         return kind is
@@ -203,6 +212,15 @@ public class TypeSystem(CompilerOptions options)
             PrimitiveTypeKind.Float32 or
             PrimitiveTypeKind.Float64;
     }
+    
+    public static bool IsBooleanType(TypeBase type) => IsBooleanType(GetPrimitiveKind(type));
+    public static bool IsBooleanType(PrimitiveTypeKind kind) => kind == PrimitiveTypeKind.Boolean;
+    
+    public static bool IsCharacterType(TypeBase type) => IsCharacterType(GetPrimitiveKind(type));
+    public static bool IsCharacterType(PrimitiveTypeKind kind) => kind == PrimitiveTypeKind.Character;
+    
+    public static bool IsStringType(TypeBase type) => IsStringType(GetPrimitiveKind(type));
+    public static bool IsStringType(PrimitiveTypeKind kind) => kind == PrimitiveTypeKind.String;
 
     public static bool IsBitsetType(TypeBase typeBase, out BitsetType bitsetType) => (bitsetType = typeBase as BitsetType) is not null;
     
@@ -215,26 +233,60 @@ public class TypeSystem(CompilerOptions options)
     public static bool IsStructType(TypeBase typeBase, out StructType structType) => (structType = typeBase as StructType) is not null;
     
     public static bool IsArrayType(TypeBase typeBase) => typeBase is ArrayType;
+    
+    public static bool IsVoidType(TypeBase type) => IsPrimitiveKind(type, out PrimitiveTypeKind primitiveType) && primitiveType == PrimitiveTypeKind.Void;
+    
+    public static bool IsBitwiseCompatible(TypeBase targetType, TypeBase valueType)
+    {
+        if (TypeSystem.IsIntegerType(targetType) && TypeSystem.IsIntegerType(valueType))
+            return true;
 
-    public static bool IsBoolean(TypeBase type) => GetPrimitiveKind(type) == PrimitiveTypeKind.Boolean;
-    
-    public static bool IsBoolean(PrimitiveTypeKind kind) => kind == PrimitiveTypeKind.Boolean;
-    
-    public static bool IsVoid(TypeBase type) => IsPrimitiveKind(type, out PrimitiveTypeKind primitiveType) && primitiveType == PrimitiveTypeKind.Void;
+        if (targetType is BitsetType targetBitset && valueType is BitsetType valueBitset)
+            return TypeSystem.AreTypesCompatible(targetBitset, valueBitset);
+
+        return false;
+    }
     
     #endregion
     
     #region Type Promotion
 
-    public TypeBase PromoteNumericTypes(TypeBase leftType,  TypeBase rightType, ExpressionBase expression)
+    public TypeBase PromoteTypes(TypeBase leftType, TypeBase rightType)
     {
-        if (!IsNumericType(leftType) || !IsNumericType(rightType))
-            throw new SemanticException(DiagnosticSeverity.Error, "Types are not numeric.", expression.Span);
+        if (leftType.Equals(rightType))
+            return leftType;
 
-        PrimitiveTypeKind promoted = PromoteNumericKinds(GetPrimitiveKind(leftType), GetPrimitiveKind(rightType));
+        if (IsNumericType(leftType) && IsNumericType(rightType))
+            return PromoteNumericTypes(leftType, rightType);
 
-        return new PrimitiveType(promoted);
+        if (IsBooleanType(leftType) && IsBooleanType(rightType))
+            return leftType;
+
+        if (IsCharacterType(leftType) && IsCharacterType(rightType))
+            return leftType;
+
+        if (leftType is PointerType leftPointer && rightType is PointerType rightPointer)
+            if (leftPointer.Equals(rightPointer))
+                return leftPointer;
+
+        if (leftType is EnumType leftEnum && rightType is EnumType rightEnum)
+            if (leftEnum.Symbol == rightEnum.Symbol)
+                return leftType;
+
+        if (leftType is BitsetType leftBitset && rightType is BitsetType rightBitset)
+            if (leftBitset.Symbol == rightBitset.Symbol)
+                return leftType;
+
+        if (leftType is StructType && rightType is StructType)
+            throw new InvalidOperationException("Cannot promote different struct types.");
+
+        if (leftType is EntityType && rightType is EntityType)
+            throw new InvalidOperationException("Cannot promote different entity types.");
+
+        throw new InvalidOperationException($"Cannot promote types '{leftType}' and '{rightType}'.");
     }
+
+    public TypeBase PromoteNumericTypes(TypeBase leftType,  TypeBase rightType, ExpressionBase expression = null) => new PrimitiveType(PromoteNumericKinds(GetPrimitiveKind(leftType), GetPrimitiveKind(rightType)));
 
     public PrimitiveTypeKind PromoteNumericKinds(PrimitiveTypeKind leftKind, PrimitiveTypeKind rightKind)
     {
@@ -249,21 +301,21 @@ public class TypeSystem(CompilerOptions options)
         return PromoteIntegerKinds(leftKind, rightKind);
     }
     
-    public PrimitiveTypeKind PromoteIntegerKinds(PrimitiveTypeKind left, PrimitiveTypeKind right) => GetWidth(left) >= GetWidth(right) ? left : right;
+    public PrimitiveTypeKind PromoteIntegerKinds(PrimitiveTypeKind left, PrimitiveTypeKind right) => GetPlatformSpecificWidth(left) >= GetPlatformSpecificWidth(right) ? left : right;
 
-    public PrimitiveTypeKind PromoteFloatingKinds(PrimitiveTypeKind left, PrimitiveTypeKind right) => GetWidth(left) >= GetWidth(right) ? left : right;
+    public PrimitiveTypeKind PromoteFloatingKinds(PrimitiveTypeKind left, PrimitiveTypeKind right) => GetPlatformSpecificWidth(left) >= GetPlatformSpecificWidth(right) ? left : right;
 
     public PrimitiveTypeKind PromoteMixedKinds(PrimitiveTypeKind left, PrimitiveTypeKind right)
     {
         PrimitiveTypeKind integer = IsFloatingType(left) ? right : left;
         PrimitiveTypeKind floating = IsFloatingType(left) ? left : right;
             
-        int intBits = GetWidth(integer);
+        int intBits = GetPlatformSpecificWidth(integer);
 
         if (IsSignedIntegerType(integer))
             intBits--;
         
-        if (intBits <= GetWidth(floating))
+        if (intBits <= GetPlatformSpecificWidth(floating))
             return floating;
         
         if (floating == PrimitiveTypeKind.Float16)
