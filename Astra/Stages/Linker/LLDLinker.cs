@@ -40,13 +40,22 @@ public class LLDLinker : ILinker
         
         string path = Path.Combine(_compilerOptions.OutputPath, _compilerOptions.OutputFile + ".exe");
 
-        startInfo.ArgumentList.Add($"-arch {GetLLDMachine()}");
-        startInfo.ArgumentList.Add("/subsystem:console");
+        startInfo.ArgumentList.Add($"/machine:{GetLLDMachine()}");
+        startInfo.ArgumentList.Add($"/subsystem:{_compilerOptions.Target.WindowsSubsystem}");
         startInfo.ArgumentList.Add($"/out:{path}");
         startInfo.ArgumentList.Add("/entry:global_main_int64");
-        //startInfo.ArgumentList.Add(@"C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0\um\x64\kernel32.lib");
-        //startInfo.ArgumentList.Add(@"D:\CheatDev\Visual Studio\VC\Tools\MSVC\14.44.35207\lib\x64\libcmt.lib");
-        //startInfo.ArgumentList.Add(@"C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0\ucrt\x64\libucrt.lib");
+        
+        startInfo.ArgumentList.Add(@"/LIBPATH:""D:\CheatDev\Visual Studio\VC\Tools\MSVC\14.44.35207\lib\x64""");
+        startInfo.ArgumentList.Add(@"/LIBPATH:""C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0\ucrt\x64""");
+        startInfo.ArgumentList.Add(@"/LIBPATH:""C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0\um\x64""");
+        
+        startInfo.ArgumentList.Add("ucrt.lib");
+        startInfo.ArgumentList.Add("vcruntime.lib");
+        startInfo.ArgumentList.Add("msvcrt.lib");
+        startInfo.ArgumentList.Add("oldnames.lib");
+        startInfo.ArgumentList.Add("kernel32.lib");
+        
+        startInfo.ArgumentList.Add(@"D:\Projects\CLion\AstraCLib\cmake-build-release-visual-studio\AstraCLib.lib");
         
         foreach (var args in startInfo.ArgumentList)
             Console.WriteLine($"lld: {args}");

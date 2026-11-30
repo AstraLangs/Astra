@@ -109,7 +109,8 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 "public" => ModifierKind.Public,
                 "private" => ModifierKind.Private,
                 "internal" => ModifierKind.Internal,
-                "external" => ModifierKind.External,
+                "extern" => ModifierKind.Extern,
+                "export" => ModifierKind.Export,
                 "static" => ModifierKind.Static,
                 "const" => ModifierKind.Const,
                 "readonly" => ModifierKind.Readonly,
@@ -181,13 +182,13 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         
         if (Matches(TokenType.Operator, "="))
         {
-            if (modifiers.Contains(ModifierKind.External))
+            if (modifiers.Contains(ModifierKind.Extern))
                 ThrowError("External declarations cannot have an initializer", new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value));
 
             Expect(TokenType.Operator, "=");
             expression = ParseExpression();
         }
-        else if (!bodyless && !modifiers.Contains(ModifierKind.External))
+        else if (!bodyless && !modifiers.Contains(ModifierKind.Extern))
             ThrowError("Declaration requires an initializer", new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value));
 
         
@@ -305,7 +306,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         TypeBase? returnType = ParseType(Advance());
 
         BlockStatement block = new BlockStatement([], new SourceSpan(first.Line, first.Column, Current.Line, Current.Column, logger.CurrentFile.Value));
-        if (!modifiers.Contains(ModifierKind.External) && !bodyless)
+        if (!modifiers.Contains(ModifierKind.Extern) && !bodyless)
              block = ParseBlockStatement();
         else
             Expect(TokenType.Punctuation, ";");

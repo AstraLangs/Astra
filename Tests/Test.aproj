@@ -8,10 +8,11 @@
     "OutputPath": null,
     "Optimization": "O0",
     "Target": {
-      "OS": "Mac",
-      "Arch": "Arm64",
+      "OS": "Windows",
+      "Arch": "x86_64",
       "CPU": "generic",
-      "Features": null
+      "Features": null,
+      "WindowsSubsystem": "Console"
     },
     "Emit": "Exe",
     "BackendType": "LLVM",

@@ -85,7 +85,7 @@ class Program
             if (_logger.errorCount > 0 || options.Emit == EmitKind.AST)
                 return; 
             
-            await Compile(parseResult, options);
+            await Compile(sourceObjects, parseResult, options);
         }
         finally
         {
@@ -99,7 +99,7 @@ class Program
         }
     }
 
-    private static async Task Compile(List<List<AstNode>> asts, CompilerOptions options)
+    private static async Task Compile(List<SourceObject> sourceObjects, List<List<AstNode>> asts, CompilerOptions options)
     {
         _logger.SetFile(options.OutputFile);
 
@@ -178,6 +178,10 @@ class Program
                 objectFiles.Add(path);
             }
         }
+        
+        foreach (SourceObject sourceObject in sourceObjects)
+            if (sourceObject.Language == SourceLanguage.Object)
+                objectFiles.Add(sourceObject.FilePath);
         
         ILinker linker;
         if (options.LinkerType == LinkerType.LLD)
@@ -341,10 +345,13 @@ class Program
                 options = compilerOptions;
                 break;
             case "asm":
+            case "s":
+            case "S":
                 sourceObjects.Add(new SourceObject(file, SourceLanguage.Asm));
                 break;
             case "o":
-                sourceObjects.Add(new SourceObject(file, SourceLanguage.Object) );
+            case "obj":
+                sourceObjects.Add(new SourceObject(file, SourceLanguage.Object));
                 break;
         }
         
@@ -378,6 +385,8 @@ class Program
             {
                 ".a" => SourceLanguage.A,
                 ".as" => SourceLanguage.ASharp,
+                ".asm" or ".s" or ".S" => SourceLanguage.Asm,
+                ".o"  or ".obj" => SourceLanguage.Object,
                 _ => throw new ArgumentException($"unsupported file type in project: {Path.GetExtension(source)}")
             };
 

@@ -12,6 +12,8 @@ public class Target
     public string CPU = "generic";
     public string Features = "";
     
+    public LLDWindowsSubsystem WindowsSubsystem = LLDWindowsSubsystem.Console;
+    
     [JsonIgnore]
     public int IntWidth;
 

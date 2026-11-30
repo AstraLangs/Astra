@@ -3,8 +3,8 @@ namespace Astra.Objects.Enums;
 public enum SymbolKind
 {
     Module,
-    Struct,
     Entity,
+    Struct,
     Interface,
     Enum,
     EnumMember,

@@ -297,7 +297,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
     private void GenerateFunctionBody(FunctionDeclaration functionDecl, FunctionSymbol functionSymbol)
     {
-        if (functionDecl.Modifiers.Contains(ModifierKind.External))
+        if (functionDecl.Modifiers.Contains(ModifierKind.Extern))
             return;
         
         string name = GetMangledName(functionSymbol);
@@ -1032,7 +1032,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
     private string GetMangledName(IScopedSymbol symbol)
     {
-        if (symbol is FunctionSymbol functionSymbol && functionSymbol.Modifiers.Contains(ModifierKind.External))
+        if (symbol is FunctionSymbol functionSymbol && (functionSymbol.Modifiers.Contains(ModifierKind.Extern) || functionSymbol.Modifiers.Contains(ModifierKind.Export)))
             return functionSymbol.Name;
         
         List<string> parts = [];

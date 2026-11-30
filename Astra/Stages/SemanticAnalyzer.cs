@@ -543,7 +543,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private void ResolveReturn(ReturnStatement returnStatement)
     {
-        ResolveExpression(returnStatement.Expression, returnStatement.Span);
+        if (returnStatement.Expression != null)
+            ResolveExpression(returnStatement.Expression, returnStatement.Span);
     }
     
     private void ResolveExpression(ExpressionBase expression, SourceSpan span, TypeBase expected = null)
@@ -1576,7 +1577,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 ModifierKind.Public
                     or ModifierKind.Private
                     or ModifierKind.Internal
-                    => symbolKind is SymbolKind.Entity
+                    or ModifierKind.Export
+                    => symbolKind is SymbolKind.Entity 
                         or SymbolKind.Struct
                         or SymbolKind.Interface
                         or SymbolKind.Enum
@@ -1584,7 +1586,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                         or SymbolKind.Function
                         or SymbolKind.Variable
                         or SymbolKind.Field,
-                ModifierKind.External
+                ModifierKind.Extern
                     or ModifierKind.Const
                     or ModifierKind.Readonly
                     or ModifierKind.Static
@@ -1735,8 +1737,12 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         (ModifierKind.Public, ModifierKind.Private),
         (ModifierKind.Public, ModifierKind.Internal),
         (ModifierKind.Private, ModifierKind.Internal),
-        (ModifierKind.Static, ModifierKind.External),
-        (ModifierKind.Generic, ModifierKind.External),
+        
+        (ModifierKind.Export, ModifierKind.Private),
+        (ModifierKind.Export, ModifierKind.Internal),
+
+        (ModifierKind.Static, ModifierKind.Extern),
+        (ModifierKind.Generic, ModifierKind.Extern),
         (ModifierKind.Const, ModifierKind.Readonly),
     ];
 

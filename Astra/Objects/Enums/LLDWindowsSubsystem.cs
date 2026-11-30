@@ -1,6 +1,15 @@
 namespace Astra.Objects.Enums;
 
-public class LLDWindowsSubsystem
+public enum LLDWindowsSubsystem : byte
 {
-    
+    Default,
+    Native,
+    Windows,
+    Console,
+    Posix,
+    EfiApplication,
+    EfiBootServiceDriver,
+    EfiRuntimeDriver,
+    EfiRom,
+    BootApplication
 }
