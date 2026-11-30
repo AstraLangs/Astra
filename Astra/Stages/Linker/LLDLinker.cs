@@ -19,10 +19,12 @@ public class LLDLinker : ILinker
         _linkerPath = typeof(LLDLinker).Assembly
                           .GetCustomAttributes<AssemblyMetadataAttribute>()
                           .FirstOrDefault(x => x.Key == "LLD_PATH")?.Value 
-                      ?? throw new InvalidOperationException("LLD_PATH metadata is missing.");    
+                      ?? throw new InvalidOperationException("LLD_PATH metadata is missing.");
         
         if (!File.Exists(_linkerPath))
             throw new FileNotFoundException("LLD linker executable was not found.", _linkerPath);
+        
+        _logger.Debug($"LLD linker path: {_linkerPath}");
     }
 
     public async Task<bool> Link(IEnumerable<string> objectFiles, IEnumerable<string>? libraries = null)
@@ -38,13 +40,16 @@ public class LLDLinker : ILinker
         
         string path = Path.Combine(_compilerOptions.OutputPath, _compilerOptions.OutputFile + ".exe");
 
-        startInfo.ArgumentList.Add("/machine:x64");
+        startInfo.ArgumentList.Add($"-arch {GetLLDMachine()}");
         startInfo.ArgumentList.Add("/subsystem:console");
         startInfo.ArgumentList.Add($"/out:{path}");
         startInfo.ArgumentList.Add("/entry:global_main_int64");
-        startInfo.ArgumentList.Add(@"C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0\um\x64\kernel32.lib");
-        startInfo.ArgumentList.Add(@"D:\CheatDev\Visual Studio\VC\Tools\MSVC\14.44.35207\lib\x64\libcmt.lib");
-        startInfo.ArgumentList.Add(@"C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0\ucrt\x64\libucrt.lib");
+        //startInfo.ArgumentList.Add(@"C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0\um\x64\kernel32.lib");
+        //startInfo.ArgumentList.Add(@"D:\CheatDev\Visual Studio\VC\Tools\MSVC\14.44.35207\lib\x64\libcmt.lib");
+        //startInfo.ArgumentList.Add(@"C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0\ucrt\x64\libucrt.lib");
+        
+        foreach (var args in startInfo.ArgumentList)
+            Console.WriteLine($"lld: {args}");
         
         foreach (string objectFile in objectFiles)
             startInfo.ArgumentList.Add(objectFile);
@@ -76,4 +81,22 @@ public class LLDLinker : ILinker
         _logger.Debug($"LLD exit code: {process.ExitCode}");
         return process.ExitCode == 0;
     }
+    
+    #region Helpers
+    
+    private string GetLLDMachine()
+    {
+        return _compilerOptions.Target.Arch switch
+        {
+            Architecture.i386   => "X86",
+            Architecture.x86_64 => "X64",
+            Architecture.Arm32  => "ARM",
+            Architecture.Arm64  => "ARM64",
+
+            _ => throw new NotSupportedException(
+                $"Architecture '{_compilerOptions.Target.Arch}' is not supported by LLD.")
+        };
+    }
+    
+    #endregion
 }

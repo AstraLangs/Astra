@@ -58,6 +58,10 @@
       <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="Objects\Assembler\" />
+    </ItemGroup>
+
     <PropertyGroup>
         <LLDHostRID Condition="'$(LLDHostRID)' == '' and $([MSBuild]::IsOSPlatform('Windows')) and $([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture) == 'X64'">win-x64</LLDHostRID>
         <LLDHostRID Condition="'$(LLDHostRID)' == '' and $([MSBuild]::IsOSPlatform('Windows')) and $([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture) == 'Arm64'">win-arm64</LLDHostRID>
