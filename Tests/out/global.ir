@@ -4,21 +4,155 @@ target datalayout = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:
 target triple = "x86_64-pc-windows-msvc"
 
 @StringLiteral = private unnamed_addr constant [13 x i8] c"Hello World!\00", align 1
-@StringLiteral.1 = private unnamed_addr constant [13 x i8] c"Hello World!\00", align 1
+@StringLiteral.1 = private unnamed_addr constant [22 x i8] c"Cislo musi byt kladne\00", align 1
 
-define i64 @global_main_int64(i64 %0) {
+declare void @AstraCLib_PrintLine(ptr)
+
+declare void @AstraCLib_PrintInt(i64)
+
+declare void @AstraCLib_PrintFloat(double)
+
+declare void @AstraCLib_PrintChar(i8)
+
+declare i8 @AstraCLib_ReadChar()
+
+declare i32 @AstraCLib_ReadInt()
+
+declare void @AstraCLib_Clear()
+
+declare double @AstraCLib_Pow(i32, i32)
+
+define i32 @global_main_int64(i64 %0) {
 entry:
   %args = alloca i64, align 8
   store i64 %0, ptr %args, align 8
-  %string2 = alloca ptr, align 8
-  store ptr @StringLiteral, ptr %string2, align 8
-  %string21 = load ptr, ptr %string2, align 8
-  call void @test(ptr %string21)
-  call void @test(ptr @StringLiteral.1)
-  call void @testint(i32 5)
-  ret i64 0
+  br label %WhileCondition
+
+WhileCondition:                                   ; preds = %IfEnd, %entry
+  br i1 true, label %WhileBody, label %WhileEnd
+
+WhileBody:                                        ; preds = %WhileCondition
+  %character = alloca i8, align 1
+  %call = call i8 @AstraCLib_ReadChar()
+  store i8 %call, ptr %character, align 1
+  %character1 = load i8, ptr %character, align 1
+  %icmp = icmp eq i8 %character1, 104
+  br i1 %icmp, label %IfThen, label %IfElse
+
+WhileEnd:                                         ; preds = %IfThen8, %WhileCondition
+  ret i32 0
+
+IfThen:                                           ; preds = %WhileBody
+  %hello = alloca ptr, align 8
+  store ptr @StringLiteral, ptr %hello, align 8
+  %hello2 = load ptr, ptr %hello, align 8
+  call void @AstraCLib_PrintLine(ptr %hello2)
+  br label %IfEnd
+
+IfEnd:                                            ; preds = %IfEnd4, %IfThen
+  br label %WhileCondition
+
+IfElse:                                           ; preds = %WhileBody
+  %character6 = load i8, ptr %character, align 1
+  %icmp7 = icmp eq i8 %character6, 99
+  br i1 %icmp7, label %IfThen3, label %IfElse5
+
+IfThen3:                                          ; preds = %IfElse
+  call void @AstraCLib_Clear()
+  br label %IfEnd4
+
+IfEnd4:                                           ; preds = %IfEnd9, %IfThen3
+  br label %IfEnd
+
+IfElse5:                                          ; preds = %IfElse
+  %character11 = load i8, ptr %character, align 1
+  %icmp12 = icmp eq i8 %character11, 120
+  br i1 %icmp12, label %IfThen8, label %IfElse10
+
+IfThen8:                                          ; preds = %IfElse5
+  br label %WhileEnd
+
+IfEnd9:                                           ; preds = %IfEnd14
+  br label %IfEnd4
+
+IfElse10:                                         ; preds = %IfElse5
+  %character16 = load i8, ptr %character, align 1
+  %icmp17 = icmp eq i8 %character16, 108
+  br i1 %icmp17, label %IfThen13, label %IfElse15
+
+IfThen13:                                         ; preds = %IfElse10
+  %loopCount = alloca i32, align 4
+  %call18 = call i32 @AstraCLib_ReadInt()
+  store i32 %call18, ptr %loopCount, align 4
+  %loopCount19 = load i32, ptr %loopCount, align 4
+  call void @global_Loop_int32(i32 %loopCount19)
+  br label %IfEnd14
+
+IfEnd14:                                          ; preds = %IfEnd21, %IfThen13
+  br label %IfEnd9
+
+IfElse15:                                         ; preds = %IfElse10
+  %character22 = load i8, ptr %character, align 1
+  %icmp23 = icmp eq i8 %character22, 112
+  br i1 %icmp23, label %IfThen20, label %IfEnd21
+
+IfThen20:                                         ; preds = %IfElse15
+  %base = alloca i32, align 4
+  %call24 = call i32 @AstraCLib_ReadInt()
+  store i32 %call24, ptr %base, align 4
+  %exponent = alloca i32, align 4
+  %call25 = call i32 @AstraCLib_ReadInt()
+  store i32 %call25, ptr %exponent, align 4
+  %result = alloca double, align 8
+  %base26 = load i32, ptr %base, align 4
+  %exponent27 = load i32, ptr %exponent, align 4
+  %call28 = call double @AstraCLib_Pow(i32 %base26, i32 %exponent27)
+  store double %call28, ptr %result, align 8
+  %result29 = load double, ptr %result, align 8
+  call void @AstraCLib_PrintFloat(double %result29)
+  br label %IfEnd21
+
+IfEnd21:                                          ; preds = %IfThen20, %IfElse15
+  br label %IfEnd14
 }
 
-declare void @test(ptr)
+define void @global_Loop_int32(i32 %0) {
+entry:
+  %num = alloca i32, align 4
+  store i32 %0, ptr %num, align 4
+  %num1 = load i32, ptr %num, align 4
+  %sext = sext i32 %num1 to i64
+  %icmp = icmp slt i64 %sext, 0
+  br i1 %icmp, label %IfThen, label %IfEnd
 
-declare void @testint(i32)
+IfThen:                                           ; preds = %entry
+  call void @AstraCLib_PrintLine(ptr @StringLiteral.1)
+  ret void
+
+IfEnd:                                            ; preds = %entry
+  %i = alloca i32, align 4
+  store i32 0, ptr %i, align 4
+  br label %ForCondition
+
+ForCondition:                                     ; preds = %ForIncrement, %IfEnd
+  %i2 = load i32, ptr %i, align 4
+  %num3 = load i32, ptr %num, align 4
+  %icmp4 = icmp sle i32 %i2, %num3
+  br i1 %icmp4, label %ForBody, label %ForEnd
+
+ForBody:                                          ; preds = %ForCondition
+  %i5 = load i32, ptr %i, align 4
+  %sext6 = sext i32 %i5 to i64
+  call void @AstraCLib_PrintInt(i64 %sext6)
+  call void @AstraCLib_PrintChar(i8 10)
+  br label %ForIncrement
+
+ForIncrement:                                     ; preds = %ForBody
+  %load = load i32, ptr %i, align 4
+  %inc = add i32 %load, 1
+  store i32 %inc, ptr %i, align 4
+  br label %ForCondition
+
+ForEnd:                                           ; preds = %ForCondition
+  ret void
+}

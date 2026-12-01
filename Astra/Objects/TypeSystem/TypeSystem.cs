@@ -4,6 +4,7 @@ using Astra.Objects.Enums;
 using Astra.Objects.Parser.Expression;
 using Astra.Objects.Semantic;
 using Astra.Objects.TypeSystem.SemanticPhase;
+using Microsoft.VisualBasic.CompilerServices;
 
 namespace Astra.Objects.TypeSystem;
 
@@ -235,6 +236,8 @@ public class TypeSystem(CompilerOptions options)
     
     public static bool IsArrayType(TypeBase typeBase) => typeBase is ArrayType;
     
+    public static bool IsPointerType(TypeBase typeBase) => typeBase is PointerType;
+    
     public static bool IsVoidType(TypeBase type) => IsPrimitiveKind(type, out PrimitiveTypeKind primitiveType) && primitiveType == PrimitiveTypeKind.Void;
     
     public static bool IsBitwiseCompatible(TypeBase targetType, TypeBase valueType)
@@ -358,6 +361,12 @@ public class TypeSystem(CompilerOptions options)
             
         if (IsStructType(actualType, out StructType actualStruct) && IsStructType(expectedType, out StructType expectedStruct))
             return actualStruct.Symbol == expectedStruct.Symbol;
+        
+        if (IsStringType(expectedType) && (actualType is PointerType actualPointer1 && IsCharacterType(actualPointer1.BaseType)))
+            return true;
+
+        if ((expectedType is PointerType expectedPointer1 && IsCharacterType(expectedPointer1.BaseType)) && IsStringType(actualType))
+            return true;
         
         if (expectedType == actualType)
             return true;

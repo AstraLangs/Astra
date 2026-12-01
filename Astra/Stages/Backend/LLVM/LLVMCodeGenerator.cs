@@ -47,7 +47,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         foreach (LLVMModuleContext moduleContext in modules)
             GenerateFunctionBodies(moduleContext);
         
-        DeclareStringRuntime();
+        //DeclareStringRuntime();
     }
     
     #region Declaration Generation
@@ -544,9 +544,9 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             //InterpolatedStringExpression interpolatedString => GenerateInterpolatedStringExpression(interpolatedString),
             //CastExpression cast => GenerateCastExpression(cast),
             //ArrayLiteralExpression array => GenerateArrayLiteralExpression(array),
-            //StructLiteralExpression structure => GenerateStructLiteralExpression(structure),
+            StructLiteralExpression structure => GenerateStructLiteralExpression(structure),
             LiteralExpression literal => GenerateLiteralExpression(literal, expectedType),
-            TypeExpression => throw new NotImplementedException(),
+            //TypeExpression => throw new NotImplementedException(),
             _ => throw new NotSupportedException($"Unsupported expression: {expression.GetType().Name}")
         };
 
@@ -849,8 +849,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         
     //}
     
-    private LLVMValueRef GenerateInterpolatedStringExpression(
-        InterpolatedStringExpression interpolatedStringExpression)
+    private LLVMValueRef GenerateInterpolatedStringExpression(InterpolatedStringExpression interpolatedStringExpression)
     {
         LLVMValueRef result = default;
         bool hasValue = false;
@@ -871,7 +870,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
                 continue;
             }
 
-            result = CallStringConcat(result, value);
+            //result = CallStringConcat(result, value);
         }
 
         return hasValue ? result : _builder.BuildGlobalStringPtr(string.Empty, "EmptyString");
@@ -882,7 +881,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         if (type is PrimitiveType primitive)
         {
             return primitive.TypeKind switch
-            {
+            {/*
                 PrimitiveTypeKind.String => value,
                 PrimitiveTypeKind.Int8 or
                     PrimitiveTypeKind.UInt8 or
@@ -901,7 +900,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
                 PrimitiveTypeKind.Boolean =>
                     CallStringConversion("String_FromBool", value),
                 PrimitiveTypeKind.Character =>
-                    CallStringConversion("String_FromChar", value),
+                    CallStringConversion("String_FromChar", value),*/
                 _ => throw new NotSupportedException($"Cannot convert {primitive.TypeKind} to string.")
             };
         }
@@ -920,10 +919,37 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         
     //}
 
-    //private LLVMValueRef GenerateStructLiteralExpression(StructLiteralExpression structLiteral)
-    //{
-        
-    //}
+    private LLVMValueRef GenerateStructLiteralExpression(StructLiteralExpression structLiteral)
+    {
+        TypeBase expressionType = GetExpressionType(structLiteral);
+
+        if (expressionType is not StructType structType)
+            throw new InvalidOperationException("Struct literal does not have a struct type.");
+
+        StructSymbol structSymbol = structType.Symbol;
+
+        LLVMTypeRef llvmStructType = GetLLVMType(structType);
+
+        LLVMValueRef result = LLVMValueRef.CreateConstNull(llvmStructType);
+
+        foreach (ExpressionBase element in structLiteral.Elements)
+        {
+            if (element is not AssignmentExpression assignment)
+                throw new InvalidOperationException("Invalid struct initializer.");
+            
+            if (!_fields.TryGetValue(structSymbol, out List<SymbolBase>? fields))
+                throw new InvalidOperationException("Fields not found.");
+            
+            FieldSymbol fieldSymbol = GetSymbol<FieldSymbol>(((IdentifierExpression)assignment.Object).Name, structSymbol.Scope);
+            uint fieldIndex = (uint)fields.IndexOf(fieldSymbol);
+
+            LLVMValueRef fieldValue = GenerateExpression(assignment.Value, fieldSymbol.Type);
+
+            result = _builder.BuildInsertValue(result, fieldValue, fieldIndex, "struct.field");
+        }
+
+        return result;
+    }
 
     private LLVMValueRef GenerateLiteralExpression(LiteralExpression literal, TypeBase targetType)
     {
@@ -976,7 +1002,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     
     #region Helpers
     
-    private unsafe LLVMValueRef DeclareRuntimeFunction(string name, LLVMTypeRef returnType, params LLVMTypeRef[] parameterTypes)
+    /*private unsafe LLVMValueRef DeclareRuntimeFunction(string name, LLVMTypeRef returnType, params LLVMTypeRef[] parameterTypes)
     {
         LLVMValueRef existing = _currentModuleContext.Module.GetNamedFunction(name);
 
@@ -994,7 +1020,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             0
         );
         return _currentModuleContext.Module.AddFunction(name, functionType);
-    }
+    } 
     
     private void DeclareStringRuntime()
     {
@@ -1005,7 +1031,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         DeclareRuntimeFunction("String_FromFloat64", stringType, _context.DoubleType);
         DeclareRuntimeFunction("String_FromBool", stringType, _context.Int1Type);
         DeclareRuntimeFunction("String_FromChar", stringType, _context.Int8Type);
-    }
+    }*/
     
     private TypeBase GetExpressionType(ExpressionBase expression) => expression.ResolvedType ?? throw new InvalidOperationException($"Expression type has not been resolved at {expression.Span}.");
 
@@ -1125,6 +1151,12 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         }
         
         if (valueType is PointerType && targetType is PointerType)
+            return value;
+        
+        if (TypeSystem.TypeSystem.IsStringType(valueType) && targetType is PointerType targetPointer && TypeSystem.TypeSystem.IsCharacterType(targetPointer.BaseType))
+            return value;
+        
+        if (valueType is PointerType sourcePointer && TypeSystem.TypeSystem.IsCharacterType(sourcePointer.BaseType) && TypeSystem.TypeSystem.IsStringType(targetType))
             return value;
 
         throw new NotSupportedException($"Cannot convert '{valueType}' to '{targetType}'.");

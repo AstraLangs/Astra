@@ -338,6 +338,9 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
             case '\\':
                 esc = '\\';
                 break;
+            case '0':
+                esc = '\0';
+                break;
             default:
                 ThrowError(start, "Invalid escape sequence");
                 break;

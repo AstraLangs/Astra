@@ -510,7 +510,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             fieldDecl.Type = ResolveType(fieldDecl.Type);
             symbol.Type = fieldDecl.Type;
             if (fieldDecl.Expression != null)
-                ResolveExpression(fieldDecl.Expression, fieldDecl.Span);
+                ResolveExpression(fieldDecl.Expression, fieldDecl.Span, symbol.Type);
         }
     }
 
@@ -518,12 +518,18 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     {
         ResolveExpression(ifStatement.Condition, ifStatement.Span);
         
+        _currentScope = ifStatement.Body.Scope;
+        ResolveDeclarations(ifStatement.Body.Statements);
+        ExitScope();
+        
         if (ifStatement.ElseStatement is IfStatement ifElseStatement)
             ResolveIf(ifElseStatement);
         else if (ifStatement.ElseStatement is BlockStatement blockStatement)
+        {
+            _currentScope = blockStatement.Scope;
             ResolveDeclarations(blockStatement.Statements);
-        
-        ResolveDeclarations(ifStatement.Body.Statements);
+            ExitScope();
+        }
     }
 
     private void ResolveFor(ForStatement forStatement)
@@ -538,8 +544,10 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
     private void ResolveWhile(WhileStatement whileStatement)
     {
+        _currentScope = whileStatement.Body.Scope;
         ResolveExpression(whileStatement.Condition, whileStatement.Span);
         ResolveDeclarations(whileStatement.Body.Statements);
+        ExitScope();
     }
 
     private void ResolveReturn(ReturnStatement returnStatement)
@@ -548,7 +556,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             ResolveExpression(returnStatement.Expression, returnStatement.Span);
     }
     
-    private void ResolveExpression(ExpressionBase expression, SourceSpan span, TypeBase expected = null)
+    private void ResolveExpression(ExpressionBase expression, SourceSpan span, TypeBase? expected = null)
     {
         if (expression == null)
             throw new SemanticException(DiagnosticSeverity.Error, $"Expression cannot be null", span);
@@ -558,7 +566,6 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             case CallExpression callExpression:
                 foreach (ExpressionBase argument in callExpression.Args)
                     ResolveExpression(argument, expression.Span);
-                
                 ResolveCall(callExpression);
                 break;
             case IdentifierExpression identifierExpression:
@@ -580,7 +587,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 break;
             case AssignmentExpression assignment:
                 ResolveExpression(assignment.Object, assignment.Span);
-                ResolveExpression(assignment.Value, assignment.Span);
+                ResolveExpression(assignment.Value, assignment.Span, expected);
                 break;
             case IndexExpression index:
                 ResolveExpression(index.Object, index.Span);
@@ -614,9 +621,12 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                     throw new SemanticException(DiagnosticSeverity.Error, $"Cannot assign a struct literal to {TypeSystem.GetTypeName(expected)}", span);
                 _currentScope = structType.Symbol.Scope;
                 if (structLiteral.Elements.Count > 0)
-                    foreach (ExpressionBase item in structLiteral.Elements)
+                    foreach (AssignmentExpression item in structLiteral.Elements)
                         if (item != null)
-                            ResolveExpression(item, item.Span);
+                        {
+                            TypeBase expectedItemType = _currentScope.LookupLocal(((IdentifierExpression)item.Object).Name).Symbols.OfType<FieldSymbol>().First().Type;
+                            ResolveExpression(item, item.Span, expectedItemType);
+                        }
                 _currentScope = previousScope;
                 break;
             case TypeExpression:
@@ -1256,8 +1266,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 }
                 _currentScope = previousScope;
 
-                TypeBase value = AnalyzeExpression(assignment.Value);
                 TypeBase field = group.Symbols.OfType<FieldSymbol>().First().Type;
+                TypeBase value = AnalyzeExpression(assignment.Value, field);
                 
                 if (!TypeSystem.AreTypesCompatible(value, field))
                     throw new SemanticException(DiagnosticSeverity.Error, $"Cannot assign type '{TypeSystem.GetTypeName(value)}' to '{TypeSystem.GetTypeName(field)}'.");
