@@ -2,6 +2,7 @@ using Astra.Objects;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
 using Astra.Objects.Parser.Expression;
+using Astra.Objects.Parser.Expression.InterpolatedString;
 using Astra.Objects.Parser.Statement;
 using Astra.Objects.Parser.Statement.ControlFlow;
 using Astra.Objects.Parser.Statement.Declaration;
@@ -828,7 +829,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             case TokenType.String:
                 return new LiteralExpression(token.Value.ToString(), LiteralKind.String, span);
             case TokenType.InterpolatedString:
-                return new LiteralExpression(token.Value.ToString(), LiteralKind.InterpolatedString, span);
+                return ParseInterpolatedString(token, span);
             case TokenType.Identifier:
                 if (IsType(token))
                     return new TypeExpression(ParseType(token), span);
@@ -859,7 +860,46 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
 
         return null!;
     }
+    
+    private ExpressionBase ParseInterpolatedString(Token token, SourceSpan span)
+    {
+        if (token.Value is not InterpolatedStringToken.Start)
+            throw new InvalidOperationException("Expected interpolated string start.");
 
+        List<InterpolatedStringSegment> segments = [];
+
+        while (!Matches(TokenType.InterpolatedString, nameof(InterpolatedStringToken.End)))
+        {
+            if (Matches(TokenType.String))
+            {
+                Token textToken = Advance();
+
+                segments.Add(new StringSegment(textToken.Value?.ToString() ?? string.Empty));
+
+                continue;
+            }
+
+            if (Matches(TokenType.Punctuation, "{"))
+            {
+                Advance();
+
+                ExpressionBase expression = ParseExpression();
+
+                Expect(TokenType.Punctuation, "}");
+
+                segments.Add(new ExpressionSegment(expression));
+
+                continue;
+            }
+
+            ThrowError($"Unexpected token ({token.Value}) in interpolated string.",  new SourceSpan(token.Line, token.Column, 0, 0, logger.CurrentFile.Value));
+        }
+
+        Advance();
+
+        return new InterpolatedStringExpression(segments, span);
+    }
+    
     private ExpressionBase ParseParenthesis(Token token, SourceSpan span)
     {
         ExpressionBase expression = ParseExpression();

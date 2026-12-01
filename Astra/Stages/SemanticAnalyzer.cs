@@ -7,6 +7,7 @@ using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
 using Astra.Objects.Parser.Expression;
+using Astra.Objects.Parser.Expression.InterpolatedString;
 using Astra.Objects.Parser.Statement;
 using Astra.Objects.Parser.Statement.ControlFlow;
 using Astra.Objects.Parser.Statement.Declaration;
@@ -588,6 +589,19 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             case CastExpression cast:
                 ResolveExpression(cast.Value, cast.Span);
                 break;
+            case InterpolatedStringExpression interpolatedString:
+                foreach (InterpolatedStringSegment segment in interpolatedString.Segments)
+                {
+                    switch (segment)
+                    {
+                        case StringSegment:
+                            continue;
+                        case ExpressionSegment expressionSegment:
+                            ResolveExpression(expressionSegment.Expression, expressionSegment.Expression.Span);
+                            break;
+                    }
+                }
+                break;
             case ArrayLiteralExpression arrayLiteral:
                 if (arrayLiteral.Elements.Count > 0)
                     foreach (ExpressionBase item in arrayLiteral.Elements)
@@ -1105,6 +1119,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             CastExpression cast => AnalyzeCast(cast),
             IdentifierExpression identifier => AnalyzeIdentifier(identifier),
             IndexExpression index => AnalyzeIndex(index),
+            InterpolatedStringExpression interpolatedString => AnalyzeInterpolatedString(interpolatedString),
             LiteralExpression literal => AnalyzeLiteral(literal),
             MemberExpression member => AnalyzeMember(member),
             StructLiteralExpression structLiteral => AnalyzeStructLiteral(structLiteral, expectedType),
@@ -1143,6 +1158,24 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             FieldSymbol field => field.Type,
             _ => throw new SemanticException(DiagnosticSeverity.Error, $"'{identifier.Name}' is not a value.", identifier.Span)
         };
+    }
+
+    private TypeBase AnalyzeInterpolatedString(InterpolatedStringExpression interpolatedString)
+    {
+        foreach (InterpolatedStringSegment segment in interpolatedString.Segments)
+        {
+            switch (segment)
+            {
+                case StringSegment:
+                    continue;
+                case ExpressionSegment expressionSegment:
+                    AnalyzeExpression(expressionSegment.Expression);
+                    ValidateStringConversion(expressionSegment.Expression.ResolvedType);
+                    break;
+            }
+        }
+        
+        return new PrimitiveType(PrimitiveTypeKind.String);
     }
 
     private TypeBase AnalyzeMember(MemberExpression member)
@@ -1565,6 +1598,26 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 throw new SemanticException(DiagnosticSeverity.Error, $"Inheritance cycle found!", currentBase.BaseEntity.Span);
             currentBase = currentBase.BaseEntity;
         }
+    }
+    
+    private void ValidateStringConversion(TypeBase? type)
+    {
+        if (type == null)
+            throw new InvalidOperationException("Expression has no resolved type.");
+
+        if (TypeSystem.IsStringType(type))
+            return;
+
+        if (TypeSystem.IsNumericType(type))
+            return;
+
+        if (TypeSystem.IsBooleanType(type))
+            return;
+
+        if (TypeSystem.IsCharacterType(type))
+            return;
+
+        throw new SemanticException(DiagnosticSeverity.Error, $"Type '{type}' cannot be converted to string.");
     }
 
     private void ValidateModifiers(List<ModifierKind> modifiers, SymbolKind symbolKind, SourceSpan span)

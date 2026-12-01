@@ -184,13 +184,12 @@ public class TypeSystem(CompilerOptions options)
     public static bool IsSignedIntegerType(TypeBase typeBase) => IsSignedIntegerType(GetPrimitiveKind(typeBase));
     public static bool IsSignedIntegerType(PrimitiveTypeKind kind)
     {
-        return kind is 
-            PrimitiveTypeKind.Int or
-            PrimitiveTypeKind.Int8 or
-            PrimitiveTypeKind.Int16 or
-            PrimitiveTypeKind.Int32 or
-            PrimitiveTypeKind.Int64 or
-            PrimitiveTypeKind.Int128;
+        return kind is PrimitiveTypeKind.Int 
+            or PrimitiveTypeKind.Int8 
+            or PrimitiveTypeKind.Int16 
+            or PrimitiveTypeKind.Int32 
+            or PrimitiveTypeKind.Int64 
+            or PrimitiveTypeKind.Int128;
     }
     
     public static bool IsUnsignedIntegerType(TypeBase typeBase) => IsUnsignedIntegerType(GetPrimitiveKind(typeBase));

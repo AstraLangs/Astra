@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using Astra.Objects;
 using Astra.Objects.Backend;
@@ -33,6 +34,7 @@ class Program
             _logger.Debug($"Host: {RuntimeInformation.OSDescription} {RuntimeInformation.OSArchitecture}");
             _logger.Debug($"Target: {options.Target.ToLLVMTriple()}");
             _logger.Debug($"Backend: {options.BackendType}");
+            _logger.Debug($"Linker: {options.LinkerType}");
             _logger.Debug($"Optimization Level: {options.Optimization}");
             _logger.Debug($"Emit Kind: {options.Emit}");
             _logger.Debug($"Working Directory: {Path.GetDirectoryName(args[0])}");
@@ -185,7 +187,7 @@ class Program
         
         ILinker linker;
         if (options.LinkerType == LinkerType.LLD)
-            linker = new LLDLinker(options, _logger);
+            linker = new LLDWindowsLinker(options, _logger);
         else
             throw new NotImplementedException();
 

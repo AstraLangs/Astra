@@ -17,47 +17,49 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
     public List<Token> Tokenize()
     {
         while (_currentIndex < input.Length)
-        {
-            char ch = Peek();
+            ReadToken(Peek());
 
-            if (IsLetter(ch) || ch == '_')
-                ReadIdentifier();
-            else if (IsDigit(ch))
-                ReadNumber();
-            else if (IsWhiteSpace(ch))
-                Advance();
-            else switch (ch)
-            {
-                case '\'':
-                    ReadChar();
-                    break;
-                case '"':
-                    ReadString();
-                    break;
-                case '$':
-                    ReadInterpolatedString();
-                    break;
-                case '/':
-                    if (Peek(1) == '/')
-                        ReadComment();
-                    else 
-                        ReadOperator();
-                    break;
-                case '(' or ')' or '[' or ']' or '{' or '}' or ';' or ',' or ':':
-                    EmitToken(new Token(TokenType.Punctuation, _currentLine,  _currentColumn, ch));
-                    Advance();
-                    break;
-                default:
-                    ReadOperator();
-                    break;
-            } 
-        }
         EmitToken(new Token(TokenType.Eof, _currentLine, _currentColumn));
 
         return _tokens;
     }
 
-    #region ReadMethods
+    #region Read Methods
+
+    private void ReadToken(char ch)
+    {
+        if (IsLetter(ch) || ch == '_')
+            ReadIdentifier();
+        else if (IsDigit(ch))
+            ReadNumber();
+        else if (IsWhiteSpace(ch))
+            Advance();
+        else switch (ch)
+        {
+            case '\'':
+                ReadChar();
+                break;
+            case '"':
+                ReadString();
+                break;
+            case '$':
+                ReadInterpolatedString();
+                break;
+            case '/':
+                if (Peek(1) == '/')
+                    ReadComment();
+                else 
+                    ReadOperator();
+                break;
+            case '(' or ')' or '[' or ']' or '{' or '}' or ';' or ',' or ':':
+                EmitToken(new Token(TokenType.Punctuation, _currentLine,  _currentColumn, ch));
+                Advance();
+                break;
+            default:
+                ReadOperator();
+                break;
+        } 
+    }
 
     private void ReadIdentifier()
     { 
@@ -123,7 +125,6 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
             if (ch == '"')
             {
                 EmitToken(new Token(TokenType.String, _currentLine, startColumn, buffer.ToString()));
-                
                 return;
             }
             if (ch == '\\')
@@ -135,29 +136,83 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
     
     private void ReadInterpolatedString()
     {
+        int startLine = _currentLine;
         int startColumn = _currentColumn;
-        StringBuilder buffer = new();
 
         Advance();
-        
+
         if (Advance() != '"')
             ThrowError(startColumn, "Expected \" after $ (interpolated string)");
-        
+
+        EmitToken(new Token(
+            TokenType.InterpolatedString,
+            startLine,
+            startColumn,
+            InterpolatedStringToken.Start));
+
+        StringBuilder buffer = new();
+
+        int segmentLine = _currentLine;
+        int segmentColumn = _currentColumn;
+
         while (_currentIndex < input.Length)
         {
+            int charLine = _currentLine;
+            int charColumn = _currentColumn;
+
             char ch = Advance();
-            
-            if (ch == '"')
+
+            switch (ch)
             {
-                EmitToken(new Token(TokenType.InterpolatedString, _currentLine, startColumn, buffer.ToString()));
-                
-                return;
+                case '"':
+                    EmitStringSegment(buffer, segmentLine, segmentColumn);
+
+                    EmitToken(new Token(TokenType.InterpolatedString, charLine, charColumn, InterpolatedStringToken.End));
+
+                    return;
+                case '{':
+                {
+                    EmitStringSegment(buffer, segmentLine, segmentColumn);
+
+                    EmitToken(new Token(TokenType.Punctuation, charLine, charColumn, "{"));
+
+                    ReadInterpolationExpression();
+
+                    int closingLine = _currentLine;
+                    int closingColumn = _currentColumn;
+
+                    if (Advance() != '}')
+                        ThrowError(startColumn, "Missing closing bracket } for interpolated string");
+
+                    EmitToken(new Token(TokenType.Punctuation, closingLine, closingColumn, "}"));
+
+                    segmentLine = _currentLine;
+                    segmentColumn = _currentColumn;
+
+                    continue;
+                }
+                case '\\':
+                    ch = HandleEscapeSequence(charColumn, "string");
+                    break;
             }
-            if (ch == '\\')
-                ch = HandleEscapeSequence(startColumn, "string");
+
             buffer.Append(ch);
         }
-        ThrowError(startColumn, "Unterminated string (reached EOF)");
+
+        ThrowError(startColumn, "Unterminated interpolated string (reached EOF)");
+    }
+
+    private void ReadInterpolationExpression()
+    {
+        while (_currentIndex < input.Length)
+        {
+            char ch = Peek();
+            
+            if (ch == '}')
+                return;
+            
+            ReadToken(ch);
+        }
     }
 
     private void ReadChar()
@@ -221,6 +276,15 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
     private bool IsWhiteSpace(char ch) => ch == ' ' || (uint)(ch - '\t') <= 4;
     
     private void EmitToken(Token token) => _tokens.Add(token);
+    
+    private void EmitStringSegment(StringBuilder buffer, int line, int column)
+    {
+        if (buffer.Length == 0)
+            return;
+
+        EmitToken(new Token(TokenType.String, line, column, buffer.ToString()));
+        buffer.Clear();
+    }
     
     private void ThrowError(int column, string message) => logger.Report(DiagnosticSeverity.Error, message, new SourceSpan(column, _currentLine, _currentColumn, 0, logger.CurrentFile.Value));
     

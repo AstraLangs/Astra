@@ -5,18 +5,18 @@ using Astra.Objects.Enums;
 
 namespace Astra.Objects.Linker.LLD;
 
-public class LLDLinker : ILinker
+public class LLDWindowsLinker : ILinker
 {
     private readonly string _linkerPath;
     private CompilerOptions _compilerOptions;
     private ConsoleLogger _logger;
 
-    public LLDLinker(CompilerOptions compilerOptions, ConsoleLogger logger)
+    public LLDWindowsLinker(CompilerOptions compilerOptions, ConsoleLogger logger)
     {
         _compilerOptions = compilerOptions;
         _logger = logger;
 
-        _linkerPath = typeof(LLDLinker).Assembly
+        _linkerPath = typeof(LLDWindowsLinker).Assembly
                           .GetCustomAttributes<AssemblyMetadataAttribute>()
                           .FirstOrDefault(x => x.Key == "LLD_PATH")?.Value 
                       ?? throw new InvalidOperationException("LLD_PATH metadata is missing.");

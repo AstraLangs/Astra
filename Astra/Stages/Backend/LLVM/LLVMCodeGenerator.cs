@@ -3,6 +3,7 @@ using System.Numerics;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
 using Astra.Objects.Parser.Expression;
+using Astra.Objects.Parser.Expression.InterpolatedString;
 using Astra.Objects.Parser.Statement;
 using Astra.Objects.Parser.Statement.ControlFlow;
 using Astra.Objects.Parser.Statement.Declaration;
@@ -45,6 +46,8 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         
         foreach (LLVMModuleContext moduleContext in modules)
             GenerateFunctionBodies(moduleContext);
+        
+        DeclareStringRuntime();
     }
     
     #region Declaration Generation
@@ -335,7 +338,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             if (functionSymbol.ReturnType is PrimitiveType { TypeKind: PrimitiveTypeKind.Void })
                 _builder.BuildRetVoid();
             else
-                throw new InvalidOperationException($"Function '{functionSymbol.Name}' can reach its end without returning a value.");
+                throw new InvalidOperationException($"Function '{functionSymbol.Name}' has to have a return value.");
         }
     }
 
@@ -538,6 +541,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             UnaryExpression unary => GenerateUnaryExpression(unary),
             AssignmentExpression assignment => GenerateAssignmentExpression(assignment),
             //IndexExpression index => GenerateIndexExpression(index),
+            //InterpolatedStringExpression interpolatedString => GenerateInterpolatedStringExpression(interpolatedString),
             //CastExpression cast => GenerateCastExpression(cast),
             //ArrayLiteralExpression array => GenerateArrayLiteralExpression(array),
             //StructLiteralExpression structure => GenerateStructLiteralExpression(structure),
@@ -844,6 +848,67 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     //{
         
     //}
+    
+    private LLVMValueRef GenerateInterpolatedStringExpression(
+        InterpolatedStringExpression interpolatedStringExpression)
+    {
+        LLVMValueRef result = default;
+        bool hasValue = false;
+
+        foreach (InterpolatedStringSegment segment in interpolatedStringExpression.Segments)
+        {
+            LLVMValueRef value = segment switch
+            {
+                StringSegment stringSegment => _builder.BuildGlobalStringPtr(stringSegment.Value, "StringSegment"),
+                ExpressionSegment expressionSegment => GenerateStringConversion(GenerateExpression(expressionSegment.Expression), GetExpressionType(expressionSegment.Expression)),
+                _ => throw new NotSupportedException($"Unsupported interpolated string segment: {segment.GetType().Name}")
+            };
+
+            if (!hasValue)
+            {
+                result = value;
+                hasValue = true;
+                continue;
+            }
+
+            result = CallStringConcat(result, value);
+        }
+
+        return hasValue ? result : _builder.BuildGlobalStringPtr(string.Empty, "EmptyString");
+    }
+    
+    private LLVMValueRef GenerateStringConversion(LLVMValueRef value, TypeBase type)
+    {
+        if (type is PrimitiveType primitive)
+        {
+            return primitive.TypeKind switch
+            {
+                PrimitiveTypeKind.String => value,
+                PrimitiveTypeKind.Int8 or
+                    PrimitiveTypeKind.UInt8 or
+                    PrimitiveTypeKind.Int16 or
+                    PrimitiveTypeKind.UInt16 or
+                    PrimitiveTypeKind.Int32 or
+                    PrimitiveTypeKind.UInt32 or
+                    PrimitiveTypeKind.Int64 or
+                    PrimitiveTypeKind.UInt64 =>
+                    CallStringConversion("String_FromInt", value),
+                PrimitiveTypeKind.Float16 or
+                    PrimitiveTypeKind.Float32 or
+                    PrimitiveTypeKind.Float64 or
+                    PrimitiveTypeKind.Float128 =>
+                    CallStringConversion("String_FromFloat", value),
+                PrimitiveTypeKind.Boolean =>
+                    CallStringConversion("String_FromBool", value),
+                PrimitiveTypeKind.Character =>
+                    CallStringConversion("String_FromChar", value),
+                _ => throw new NotSupportedException($"Cannot convert {primitive.TypeKind} to string.")
+            };
+        }
+
+        throw new NotSupportedException(
+            $"Cannot convert {type.GetType().Name} to string.");
+    }
 
     //private LLVMValueRef GenerateCastExpression(CastExpression castExpression)
     //{
@@ -865,14 +930,16 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         LLVMTypeRef type;
         if (targetType == null)
         {
-            TypeSystem.TypeSystem typeSystem = new TypeSystem.TypeSystem(_backendContext.CompilerOptions);
-            if (literal.Kind == LiteralKind.Integer)
-                type = GetLLVMPrimitiveType((PrimitiveType)typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Int)));
-            else if (literal.Kind == LiteralKind.Float)
-                type = GetLLVMPrimitiveType(
-                    (PrimitiveType)typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Float)));
-            else
-                type = null;
+            TypeSystem.TypeSystem typeSystem = new(_backendContext.CompilerOptions);
+            type = literal.Kind switch
+            {
+                LiteralKind.Integer => GetLLVMPrimitiveType((PrimitiveType)typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Int))),
+                LiteralKind.Float => GetLLVMPrimitiveType((PrimitiveType)typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Float))),
+                LiteralKind.Boolean => GetLLVMPrimitiveType(new PrimitiveType(PrimitiveTypeKind.Boolean)),
+                LiteralKind.Character => GetLLVMPrimitiveType(new PrimitiveType(PrimitiveTypeKind.Character)),
+                LiteralKind.String => GetLLVMPrimitiveType(new PrimitiveType(PrimitiveTypeKind.String)),
+                _ => null
+            };
         }
         else
         {
@@ -892,7 +959,6 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             LiteralKind.Character => LLVMValueRef.CreateConstInt(_context.Int8Type, Convert.ToChar(literal.Value), false),
             LiteralKind.String => _builder.BuildGlobalStringPtr(Convert.ToString(literal.Value) ?? string.Empty, "StringLiteral"),
             LiteralKind.Null => targetType is PointerType ? LLVMValueRef.CreateConstNull(GetLLVMType(targetType)) : throw new InvalidOperationException("Null literals require a contextual pointer type."),
-            LiteralKind.InterpolatedString => throw new NotImplementedException("Interpolated string generation is not implemented."),
             _ => throw new NotSupportedException($"Unsupported literal kind: {literal.Kind}")
         };
     }
@@ -909,6 +975,37 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     #endregion
     
     #region Helpers
+    
+    private unsafe LLVMValueRef DeclareRuntimeFunction(string name, LLVMTypeRef returnType, params LLVMTypeRef[] parameterTypes)
+    {
+        LLVMValueRef existing = _currentModuleContext.Module.GetNamedFunction(name);
+
+        if (!existing.IsNull)
+            return existing;
+
+        LLVMOpaqueType*[] parameters = parameterTypes
+            .Select(type => type.Handle)
+            .ToArray();
+
+        LLVMOpaqueType* functionType = LLVMSharp.Interop.LLVM.FunctionType(
+            returnType.Handle,
+            parameters,
+            (uint)parameters.Length,
+            0
+        );
+        return _currentModuleContext.Module.AddFunction(name, functionType);
+    }
+    
+    private void DeclareStringRuntime()
+    {
+        LLVMTypeRef stringType = GetLLVMPrimitiveType(new PrimitiveType(PrimitiveTypeKind.String));
+
+        DeclareRuntimeFunction("String_Concat", stringType, stringType, stringType);
+        DeclareRuntimeFunction("String_FromInt64", stringType, _context.Int64Type);
+        DeclareRuntimeFunction("String_FromFloat64", stringType, _context.DoubleType);
+        DeclareRuntimeFunction("String_FromBool", stringType, _context.Int1Type);
+        DeclareRuntimeFunction("String_FromChar", stringType, _context.Int8Type);
+    }
     
     private TypeBase GetExpressionType(ExpressionBase expression) => expression.ResolvedType ?? throw new InvalidOperationException($"Expression type has not been resolved at {expression.Span}.");
 
@@ -997,6 +1094,9 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
         if (valueType is PrimitiveType source && targetType is PrimitiveType target)
         {
+            if (source.TypeKind == target.TypeKind)
+                return value;
+            
             bool sourceFloat = TypeSystem.TypeSystem.IsFloatingType(valueType);
             bool targetFloat = TypeSystem.TypeSystem.IsFloatingType(targetType);
             
@@ -1098,6 +1198,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             PrimitiveTypeKind.Float128 => _context.FP128Type,
 
             PrimitiveTypeKind.Character => _context.Int8Type,
+            PrimitiveTypeKind.String => LLVMTypeRef.CreatePointer(_context.Int8Type, 0),
 
             PrimitiveTypeKind.Boolean => _context.Int1Type,
             PrimitiveTypeKind.Void => _context.VoidType,

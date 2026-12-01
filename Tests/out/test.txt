@@ -1,18 +1,44 @@
-	.def	@feat.00;
-	.scl	3;
-	.type	0;
-	.endef
-	.globl	@feat.00
-.set @feat.00, 0
-	.file	"Math"
-	.def	main;
-	.scl	2;
-	.type	32;
-	.endef
-	.text
-	.globl	main
-	.p2align	4
-main:
-	movl	$30, %eax
-	retq
-
+Tokens
+────────────────────────────────────────────────────────────
+Location     Kind                     Value
+────────────────────────────────────────────────────────────
+1:1          Keyword                  "str"
+1:5          Identifier               "string"
+1:12         Operator                 "="
+1:14         InterpolatedString       Start
+1:16         Punctuation              "{"
+1:17         Identifier               "first"
+1:22         Punctuation              "}"
+1:23         String                   " + "
+1:26         Punctuation              "{"
+1:27         Identifier               "second"
+1:33         Punctuation              "}"
+1:34         String                   " = "
+1:37         Punctuation              "{"
+1:38         Identifier               "first"
+1:44         Operator                 "+"
+1:46         Identifier               "second"
+1:52         Punctuation              "}"
+1:53         InterpolatedString       End
+1:54         Punctuation              ';'
+2:1          Keyword                  "str"
+2:5          Identifier               "string"
+2:12         Operator                 "="
+2:14         InterpolatedString       Start
+2:16         String                   "Outer "
+2:22         Punctuation              "{"
+2:23         Identifier               "GetText"
+2:30         Punctuation              '('
+2:31         InterpolatedString       Start
+2:33         String                   "Inner "
+2:39         Punctuation              "{"
+2:40         Identifier               "value"
+2:45         Punctuation              "}"
+2:46         InterpolatedString       End
+2:47         Punctuation              ')'
+2:48         Punctuation              "}"
+2:49         InterpolatedString       End
+2:50         Punctuation              ';'
+2:51         Eof                      
+────────────────────────────────────────────────────────────
+38 token(s)
