@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
 using Astra.Objects.Parser.Expression;
@@ -20,6 +21,8 @@ namespace Astra.Objects.Backend.LLVM;
 
 public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _builder, BackendContext _backendContext)
 {
+    private TypeSystem.TypeSystem _typeSystem;
+    
     private LLVMModuleContext _currentModuleContext;
     private Dictionary<SymbolBase, LLVMTypeRef> _types { get; } = [];
     private readonly Dictionary<SymbolBase, List<SymbolBase>> _fields = [];
@@ -32,6 +35,8 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     
     public void Generate(List<LLVMModuleContext> modules)
     {
+        _typeSystem = new TypeSystem.TypeSystem(_backendContext.CompilerOptions);
+        
         foreach (LLVMModuleContext moduleContext in modules)
             GenerateDeclarations(moduleContext);
 
@@ -603,13 +608,13 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
     private LLVMValueRef GenerateBinaryExpression(BinaryExpression binary)
     {
-        LLVMValueRef left = GenerateExpression(binary.Left);
-        LLVMValueRef right = GenerateExpression(binary.Right);
+        TypeBase commonType = _typeSystem.PromoteTypes(GetExpressionType(binary.Left),  GetExpressionType(binary.Right));
         
-        TypeBase operandType = GetExpressionType(binary.Left);
+        LLVMValueRef left = GenerateExpression(binary.Left, commonType);
+        LLVMValueRef right = GenerateExpression(binary.Right, commonType);
         
-        bool isFloat = TypeSystem.TypeSystem.IsFloatingType(operandType);
-        bool isSigned = TypeSystem.TypeSystem.IsSignedIntegerType(operandType);
+        bool isFloat = TypeSystem.TypeSystem.IsFloatingType(commonType);
+        bool isSigned = TypeSystem.TypeSystem.IsSignedIntegerType(commonType);
 
         switch (binary.Operator)
         {
@@ -914,8 +919,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             };
         }
 
-        throw new NotSupportedException(
-            $"Cannot convert {type.GetType().Name} to string.");
+        throw new NotSupportedException($"Cannot convert {type.GetType().Name} to string.");
     }
 
     private LLVMValueRef GenerateCastExpression(CastExpression castExpression)
@@ -927,8 +931,8 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         LLVMValueRef value = GenerateExpression(castExpression.Value);
         LLVMTypeRef llvmTargetType = GetLLVMType(targetType);
 
-        bool sourceInt = TypeSystem.TypeSystem.IsIntegerType(sourceType);
-        bool targetInt = TypeSystem.TypeSystem.IsIntegerType(targetType);
+        bool sourceInt = TypeSystem.TypeSystem.IsIntegerType(sourceType) || TypeSystem.TypeSystem.IsCharacterType(sourceType);
+        bool targetInt = TypeSystem.TypeSystem.IsIntegerType(targetType) || TypeSystem.TypeSystem.IsCharacterType(targetType);
         
         bool sourceUInt = TypeSystem.TypeSystem.IsUnsignedIntegerType(sourceType);
         bool targetUInt = TypeSystem.TypeSystem.IsUnsignedIntegerType(targetType);
@@ -989,8 +993,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         if (sourcePointer && targetBool)
             return _builder.BuildIsNotNull(value, "ptrtobool");
 
-        throw new InvalidOperationException(
-            $"Unsupported cast from {sourceType} to {targetType}.");
+        throw new InvalidOperationException($"Unsupported cast from {TypeSystem.TypeSystem.GetTypeName(sourceType)} to {TypeSystem.TypeSystem.GetTypeName(targetType)}.");
     }
 
     private LLVMValueRef GenerateArrayLiteralExpression(ArrayLiteralExpression arrayLiteral)
@@ -1091,13 +1094,15 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             {
                 PrimitiveType primitiveType => GetLLVMPrimitiveType(primitiveType),
                 PointerType pointerType => GetLLVMPointerType(pointerType),
-                _ => throw new NotSupportedException($"Unsupported literal target type: {targetType.GetType().Name}")
+                _ => throw new NotSupportedException($"Unsupported literal target type: {TypeSystem.TypeSystem.GetTypeName(targetType)}")
             };
         }
-            
+        
         return literal.Kind switch
         {
-            LiteralKind.Integer => LLVMValueRef.CreateConstInt(type, unchecked((ulong)Convert.ToInt64(literal.Value)), true),
+            LiteralKind.Integer => TypeSystem.TypeSystem.IsFloatingType(targetType)
+                ? LLVMValueRef.CreateConstReal(type, Convert.ToDouble(literal.Value))
+                : LLVMValueRef.CreateConstInt(type, unchecked((ulong)Convert.ToInt64(literal.Value)), true),
             LiteralKind.Float => LLVMValueRef.CreateConstReal(type, Convert.ToDouble(literal.Value)),
             LiteralKind.Boolean => LLVMValueRef.CreateConstInt(_context.Int1Type, Convert.ToBoolean(literal.Value) ? 1UL : 0UL, false),
             LiteralKind.Character => LLVMValueRef.CreateConstInt(_context.Int8Type, Convert.ToChar(literal.Value), false),
@@ -1121,11 +1126,11 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     {
         _currentModuleContext = moduleContext;
 
-        foreach (VariableDeclaration variable in moduleContext.Node.Declarations.OfType<VariableDeclaration>())
-            GenerateGlobalDeclaration(variable);
+        //foreach (VariableDeclaration variable in moduleContext.Node.Declarations.OfType<VariableDeclaration>())
+            //GenerateGlobalDeclaration(variable);
 
-        foreach (VariableDeclaration variable in moduleContext.Node.Declarations.OfType<VariableDeclaration>())
-            GenerateGlobalInitializer(variable);
+        //foreach (VariableDeclaration variable in moduleContext.Node.Declarations.OfType<VariableDeclaration>())
+            //GenerateGlobalInitializer(variable);
     }
 
     #endregion
@@ -1176,7 +1181,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         {
             EntityType entityType => entityType.Symbol,
             StructType structType => structType.Symbol,
-            _ => throw new InvalidOperationException($"Type '{objectType.GetType().Name}' cannot contain instance fields.")
+            _ => throw new InvalidOperationException($"Type '{TypeSystem.TypeSystem.GetTypeName(objectType)}' cannot contain instance fields.")
         };
 
         LLVMTypeRef llvmStructType = GetLLVMType(objectType);
@@ -1194,11 +1199,32 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     
     private LLVMValueRef GenerateIndexAddress(IndexExpression indexExpression)
     {
-        LLVMValueRef arrayPointer = GenerateExpression(indexExpression.Object);
+        LLVMValueRef arrayAddress = GenerateAddress(indexExpression.Object);
         LLVMValueRef index = GenerateExpression(indexExpression.Index);
-        LLVMTypeRef elementType = GetLLVMType(indexExpression.ResolvedType);
 
-        return _builder.BuildGEP2(elementType, arrayPointer, new[] { index }, "element.address");
+        TypeBase arrayType = GetExpressionType(indexExpression.Object);
+
+        switch (arrayType)
+        {
+            case ArrayType array:
+            {
+                if (array.ArraySize is not LiteralExpression)
+                {
+                    LLVMValueRef arrayPointer = GenerateExpression(indexExpression.Object);
+                    LLVMTypeRef arrayElementType = GetLLVMType(array.BaseType);
+                    return _builder.BuildGEP2(arrayElementType, arrayPointer, new[] { index }, "element.address");
+                }
+
+                LLVMTypeRef llvmArrayType = GetLLVMType(arrayType);
+                return _builder.BuildGEP2(llvmArrayType, arrayAddress, new[] { LLVMValueRef.CreateConstInt(LLVMTypeRef.Int32, 0), index }, "element.address");
+            }
+            case PointerType pointerType:
+                LLVMValueRef pointer = GenerateExpression(indexExpression.Object);
+                LLVMTypeRef pointerElementType = GetLLVMType(pointerType.BaseType);
+                return _builder.BuildGEP2(pointerElementType, pointer, new[] { index }, "element.address");
+            default:
+                throw new NotSupportedException($"Cannot index type '{TypeSystem.TypeSystem.GetTypeName(arrayType)}'.");
+        }
     }
     
     #endregion
@@ -1285,10 +1311,20 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
                 return TypeSystem.TypeSystem.IsSignedIntegerType(targetType) ? _builder.BuildFPToSI(value, targetLLVMType, "fptosi") : _builder.BuildFPToUI(value, targetLLVMType, "fptoui");
         }
         
+        if (valueType is ArrayType sourceArray && targetType is PointerType targetPointer)
+        {
+            TypeBase elementType = sourceArray.BaseType;
+
+            if(!TypeSystem.TypeSystem.AreTypesCompatible(targetPointer, elementType))
+                throw new NotSupportedException($"Cannot convert '{TypeSystem.TypeSystem.GetTypeName(valueType)}' to '{TypeSystem.TypeSystem.GetTypeName(targetType)}'.");
+
+            return value;
+        }
+        
         if (valueType is PointerType && targetType is PointerType)
             return value;
         
-        if (TypeSystem.TypeSystem.IsStringType(valueType) && targetType is PointerType targetPointer && TypeSystem.TypeSystem.IsCharacterType(targetPointer.BaseType))
+        if (TypeSystem.TypeSystem.IsStringType(valueType) && targetType is PointerType targetPointer1 && TypeSystem.TypeSystem.IsCharacterType(targetPointer1.BaseType))
             return value;
         
         if (valueType is PointerType sourcePointer && TypeSystem.TypeSystem.IsCharacterType(sourcePointer.BaseType) && TypeSystem.TypeSystem.IsStringType(targetType))
@@ -1357,7 +1393,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             EnumType enumType => GetLLVMEnumType(enumType),
             BitsetType bitsetType => GetLLVMBitsetType(bitsetType),
             
-            _ => throw new NotSupportedException($"Unsupported type: {type?.GetType().Name ?? "unknown"}")
+            _ => throw new NotSupportedException($"Unsupported type: {TypeSystem.TypeSystem.GetTypeName(type)}")
         };
     }
 

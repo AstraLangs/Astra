@@ -337,6 +337,15 @@ public class TypeSystem(CompilerOptions options)
     
     public static bool AreTypesCompatible(TypeBase expectedType, TypeBase actualType)
     {
+        if (expectedType is PointerType expectedPointer && expectedPointer.BaseType is PrimitiveType { TypeKind: PrimitiveTypeKind.Void })
+            return true;
+        
+        if (IsIntegerType(expectedType) && IsCharacterType(actualType))
+            return true;
+        
+        if (IsPointerType(expectedType) && IsArrayType(actualType))
+            return true;
+            
         if (expectedType is PrimitiveType expectedPrimitive && actualType is PrimitiveType actualPrimitive &&
             expectedPrimitive.TypeKind == actualPrimitive.TypeKind)
             return true;
@@ -347,8 +356,8 @@ public class TypeSystem(CompilerOptions options)
         if (actualType is NullType)
             return expectedType is PointerType or ArrayType or EntityType or InterfaceType;
         
-        if (expectedType is PointerType expectedPointer && actualType is PointerType actualPointer)
-            return AreTypesCompatible(expectedPointer.BaseType, actualPointer.BaseType);
+        if (expectedType is PointerType expectedPointer1 && actualType is PointerType actualPointer)
+            return AreTypesCompatible(expectedPointer1.BaseType, actualPointer.BaseType);
         
         if (IsEntityType(actualType, out EntityType actualEntity))
             if (IsEntityType(expectedType, out EntityType expectedEntity))
@@ -365,7 +374,7 @@ public class TypeSystem(CompilerOptions options)
         if (IsStringType(expectedType) && (actualType is PointerType actualPointer1 && IsCharacterType(actualPointer1.BaseType)))
             return true;
 
-        if ((expectedType is PointerType expectedPointer1 && IsCharacterType(expectedPointer1.BaseType)) && IsStringType(actualType))
+        if ((expectedType is PointerType expectedPointer2 && IsCharacterType(expectedPointer2.BaseType)) && IsStringType(actualType))
             return true;
         
         if (expectedType == actualType)

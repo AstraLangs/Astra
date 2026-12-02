@@ -108,6 +108,24 @@ public class LLVMBackend() : IBackend
             case EmitKind.Exe:
                 foreach (LLVMModuleContext moduleContext in modules)
                 {
+                    unsafe
+                    {
+                        sbyte* moduleErrorSbyte = null;
+
+                        int result = LLVMSharp.Interop.LLVM.VerifyModule(moduleContext.Module, LLVMVerifierFailureAction.LLVMReturnStatusAction, &moduleErrorSbyte);
+
+                        if (result != 0)
+                        {
+                            string moduleError = moduleErrorSbyte != null ? Marshal.PtrToStringUTF8((IntPtr)moduleErrorSbyte) ?? "Unknown error" : "Unknown LLVM error";
+
+                            if (moduleErrorSbyte != null)
+                                LLVMNative.DisposeMessage((IntPtr)moduleErrorSbyte);
+
+                            context.ConsoleLogger.Report(DiagnosticSeverity.Error, $"LLVM verification failed:\n{moduleError}");
+                            continue;
+                        }
+                    }
+
                     int failed = LLVMNative.TargetMachineEmitToMemoryBuffer(targetMachine, moduleContext.Module, LLVMCodeGenFileType.LLVMObjectFile, out IntPtr errorMessage, out LLVMMemoryBufferRef buffer);
 
                     if (failed != 0)

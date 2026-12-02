@@ -1,0 +1,29 @@
+extern fn AstraCLib_PrintLine(char* text) : void;
+extern fn AstraCLib_PrintChar(char text) : void;
+extern fn AstraCLib_PrintFloat(float64 value) : void; 
+extern fn AstraCLib_ReadChar() : char;
+
+fn Main(int32 argc, str* argv) : int32
+{
+    AstraCLib_PrintLine("Hello World!");
+
+    float64 a = 2.0 + 2;
+    float64 b = 1 / 5.0;
+    float64 c = 30 * 2.0;
+    float64 d = 8.0 / 2;
+
+    AstraCLib_PrintFloat(a);
+    AstraCLib_PrintChar('\n');
+    AstraCLib_PrintFloat(b);
+    AstraCLib_PrintChar('\n');
+    AstraCLib_PrintFloat(c);
+    AstraCLib_PrintChar('\n');
+    AstraCLib_PrintFloat(d);
+
+    while (true)
+    {
+        AstraCLib_ReadChar();
+    }
+
+    return 0;
+}

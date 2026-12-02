@@ -43,7 +43,7 @@ public class LLDWindowsLinker : ILinker
         startInfo.ArgumentList.Add($"/machine:{GetLLDMachine()}");
         startInfo.ArgumentList.Add($"/subsystem:{_compilerOptions.Target.WindowsSubsystem}");
         startInfo.ArgumentList.Add($"/out:{path}");
-        startInfo.ArgumentList.Add("/entry:global_main_int64");
+        startInfo.ArgumentList.Add("/entry:global_Main_int32_stringPtr");
         
         startInfo.ArgumentList.Add(@"/LIBPATH:""D:\CheatDev\Visual Studio\VC\Tools\MSVC\14.44.35207\lib\x64""");
         startInfo.ArgumentList.Add(@"/LIBPATH:""C:\Program Files (x86)\Windows Kits\10\Lib\10.0.26100.0\ucrt\x64""");

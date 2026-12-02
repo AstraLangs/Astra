@@ -1,7 +1,7 @@
 {
   "Name": "Test",
   "Sources": [
-    "test.a"
+    "donut.a"
   ],
   "CompilerOptions": {
     "OutputFile": null,
@@ -14,7 +14,7 @@
       "Features": null,
       "WindowsSubsystem": "Console"
     },
-    "Emit": "IR",
+    "Emit": "Exe",
     "BackendType": "LLVM",
     "Debug": false,
     "Verbose": true,
