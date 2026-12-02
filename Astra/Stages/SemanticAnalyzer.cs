@@ -714,6 +714,20 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             return;
         }
         
+        
+        SymbolBase? symbol = symbolGroup.Symbols.FirstOrDefault();
+
+        if (symbol == null)
+            return;
+        
+        identifierExpression.ResolvedType = symbol switch
+        {
+            VariableSymbol variable => variable.Type,
+            ParameterSymbol parameter => parameter.Type,
+            FieldSymbol field => field.Type,
+            FunctionSymbol function => function.ReturnType,
+            _ => null
+        };
         identifierExpression.ResolvedSymbol = symbolGroup;
     }
 
@@ -761,6 +775,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 return ResolveNamedType(namedType);
             case ArrayType arrayType:
                 arrayType.BaseType = ResolveType(arrayType.BaseType);
+                ResolveExpression(arrayType.ArraySize, arrayType.ArraySize.Span);
                 return arrayType;
             case PointerType pointerType:
                 pointerType.BaseType = ResolveType(pointerType.BaseType);
@@ -1121,7 +1136,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
 
         TypeBase resolvedType = expression switch
         {
-            ArrayLiteralExpression arrayLiteral => AnalyzeArrayLiteral(arrayLiteral),
+            ArrayLiteralExpression arrayLiteral => AnalyzeArrayLiteral(arrayLiteral, expectedType),
             AssignmentExpression assignment => AnalyzeAssignment(assignment),
             BinaryExpression binary => AnalyzeBinary(binary),
             ComparisonExpression comparison => AnalyzeComparison(comparison),
@@ -1220,6 +1235,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         if (objectType is not ArrayType type)
             throw new SemanticException(DiagnosticSeverity.Error, $"cannot index the type '{TypeSystem.GetTypeName(objectType)}' as its not an array.");
         
+        index.ResolvedType = type.BaseType;
+        
         return type.BaseType;
     }
 
@@ -1235,13 +1252,34 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         return cast.Type;
     }
 
-    private TypeBase AnalyzeArrayLiteral(ArrayLiteralExpression arrayLiteral)
+    private TypeBase AnalyzeArrayLiteral(ArrayLiteralExpression arrayLiteral, TypeBase? expectedType = null)
     {
+        if (arrayLiteral.Elements.Count == 0)
+        {
+            if (expectedType is ArrayType expectedArray)
+                return expectedArray;
+
+            throw new SemanticException(DiagnosticSeverity.Error, "Cannot infer the element type of an empty array literal.", arrayLiteral.Span);
+        }
+
         TypeBase first = AnalyzeExpression(arrayLiteral.Elements[0]);
+
         for (int i = 1; i < arrayLiteral.Elements.Count; i++)
-            if (!TypeSystem.AreTypesCompatible(first, AnalyzeExpression(arrayLiteral.Elements[1])))
-                throw new SemanticException(DiagnosticSeverity.Error, $"Array literal elements types dont match.", arrayLiteral.Span);
-        
+        {
+            TypeBase current = AnalyzeExpression(arrayLiteral.Elements[i]);
+
+            if (!TypeSystem.AreTypesCompatible(first, current))
+                throw new SemanticException(DiagnosticSeverity.Error, "Array literal elements types don't match.", arrayLiteral.Span);
+        }
+
+        if (expectedType is ArrayType expected)
+        {
+            if (!TypeSystem.AreTypesCompatible(expected.BaseType, first))
+                throw new SemanticException(DiagnosticSeverity.Error, "Array literal element type doesn't match the expected array type.", arrayLiteral.Span);
+
+            return expected;
+        }
+
         return new ArrayType(first);
     }
 

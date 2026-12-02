@@ -379,22 +379,28 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     #endregion
 
     #region Statements
-
+    
     private void GenerateVariableDecl(VariableDeclaration variableDecl, Scope scope)
     {
         VariableSymbol variableSymbol = GetSymbol<VariableSymbol>(variableDecl.Name, scope);
-            
-        LLVMTypeRef variableType = GetLLVMType(variableSymbol.Type);
 
-        LLVMValueRef storage = _builder.BuildAlloca(variableType, variableSymbol.Name);
-        
-        _variables.Add(variableSymbol, storage);
-        
-        if (variableDecl.Expression != null)
+        LLVMValueRef storage;
+
+        if (variableDecl.Expression is ArrayLiteralExpression arrayLiteral && variableSymbol.Type is ArrayType { ArraySize: not LiteralExpression } arrayType)            
+            storage = GenerateRuntimeArrayLiteral(arrayLiteral, arrayType);
+        else
         {
-            LLVMValueRef value = GenerateExpression(variableDecl.Expression, variableDecl.Type);
-            _builder.BuildStore(value, storage);
+            LLVMTypeRef variableType = GetLLVMType(variableSymbol.Type);
+            storage = _builder.BuildAlloca(variableType, variableSymbol.Name);
+
+            if (variableDecl.Expression != null)
+            {
+                LLVMValueRef value = GenerateExpression(variableDecl.Expression, variableDecl.Type);
+                _builder.BuildStore(value, storage);
+            }
         }
+
+        _variables.Add(variableSymbol, storage);
     }
 
     private void GenerateBreakStatement()
@@ -540,13 +546,13 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             ComparisonExpression comparison => GenerateComparisonExpression(comparison),
             UnaryExpression unary => GenerateUnaryExpression(unary),
             AssignmentExpression assignment => GenerateAssignmentExpression(assignment),
-            //IndexExpression index => GenerateIndexExpression(index),
+            IndexExpression index => GenerateIndexExpression(index),
             //InterpolatedStringExpression interpolatedString => GenerateInterpolatedStringExpression(interpolatedString),
-            //CastExpression cast => GenerateCastExpression(cast),
-            //ArrayLiteralExpression array => GenerateArrayLiteralExpression(array),
+            CastExpression cast => GenerateCastExpression(cast),
+            ArrayLiteralExpression array => GenerateArrayLiteralExpression(array),
             StructLiteralExpression structure => GenerateStructLiteralExpression(structure),
             LiteralExpression literal => GenerateLiteralExpression(literal, expectedType),
-            //TypeExpression => throw new NotImplementedException(),
+            //TypeExpression type => GenerateTypeExpression(type),
             _ => throw new NotSupportedException($"Unsupported expression: {expression.GetType().Name}")
         };
 
@@ -573,16 +579,17 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         return _builder.BuildCall2(function.Item1, function.Item2, arguments.ToArray(), functionSymbol.ReturnType is PrimitiveType { TypeKind: PrimitiveTypeKind.Void } ? "" : "call");
     }
 
-    private LLVMValueRef GenerateIdentifierExpression(IdentifierExpression identifier)
+    private LLVMValueRef GenerateIdentifierExpression(IdentifierExpression identifierExpression)
     {
-        if (identifier.ResolvedSymbol == null)
-            throw new InvalidOperationException($"Identifier '{identifier.Name}' was not resolved during semantic analysis.");
+        SymbolBase symbol = identifierExpression.ResolvedSymbol.Symbols.FirstOrDefault();
 
-        SymbolBase symbol = identifier.ResolvedSymbol.Symbols.FirstOrDefault();
         if (!_variables.TryGetValue(symbol, out LLVMValueRef storage))
-            throw new InvalidOperationException($"Variable '{symbol.Name}' has no storage.");
+            throw new InvalidOperationException("Variable storage not found.");
 
-        return _builder.BuildLoad2(GetLLVMType(identifier.ResolvedType!), storage, identifier.Name);
+        if (symbol is VariableSymbol { Type: ArrayType arrayType } && arrayType.ArraySize is not LiteralExpression)
+            return storage;
+
+        return _builder.BuildLoad2(GetLLVMType(identifierExpression.ResolvedType), storage, identifierExpression.Name);
     }
 
     private LLVMValueRef GenerateMemberExpression(MemberExpression memberExpression)
@@ -844,10 +851,12 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         };
     }
 
-    //private LLVMValueRef GenerateIndexExpression(IndexExpression indexExpression)
-    //{
-        
-    //}
+    private LLVMValueRef GenerateIndexExpression(IndexExpression indexExpression)
+    {
+        LLVMValueRef elementAddress = GenerateIndexAddress(indexExpression);
+
+        return _builder.BuildLoad2(GetLLVMType(indexExpression.ResolvedType), elementAddress, "element.value");
+    }
     
     private LLVMValueRef GenerateInterpolatedStringExpression(InterpolatedStringExpression interpolatedStringExpression)
     {
@@ -909,15 +918,126 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             $"Cannot convert {type.GetType().Name} to string.");
     }
 
-    //private LLVMValueRef GenerateCastExpression(CastExpression castExpression)
-    //{
-        
-    //}
+    private LLVMValueRef GenerateCastExpression(CastExpression castExpression)
+    {
+        TypeBase sourceType = castExpression.Value.ResolvedType ?? throw new InvalidOperationException("Missing source type.");
 
-    //private LLVMValueRef GenerateArrayLiteralExpression(ArrayLiteralExpression arrayLiteral)
-    //{
+        TypeBase targetType = castExpression.Type ?? throw new InvalidOperationException("Missing target type.");
+
+        LLVMValueRef value = GenerateExpression(castExpression.Value);
+        LLVMTypeRef llvmTargetType = GetLLVMType(targetType);
+
+        bool sourceInt = TypeSystem.TypeSystem.IsIntegerType(sourceType);
+        bool targetInt = TypeSystem.TypeSystem.IsIntegerType(targetType);
         
-    //}
+        bool sourceUInt = TypeSystem.TypeSystem.IsUnsignedIntegerType(sourceType);
+        bool targetUInt = TypeSystem.TypeSystem.IsUnsignedIntegerType(targetType);
+
+        bool sourceFloat = TypeSystem.TypeSystem.IsFloatingType(sourceType);
+        bool targetFloat = TypeSystem.TypeSystem.IsFloatingType(targetType);
+
+        bool sourceBool = TypeSystem.TypeSystem.IsBooleanType(sourceType);
+        bool targetBool = TypeSystem.TypeSystem.IsBooleanType(targetType);
+
+        bool sourcePointer = TypeSystem.TypeSystem.IsPointerType(sourceType);
+        bool targetPointer = TypeSystem.TypeSystem.IsPointerType(targetType);
+
+        if (sourceInt && targetInt)
+            return _builder.BuildIntCast(value, llvmTargetType, "intcast");
+
+        if (sourceFloat && targetFloat)
+            return _builder.BuildFPCast(value, llvmTargetType, "fpcast");
+
+        if (sourceInt && targetFloat)
+        {
+            return sourceUInt
+                ? _builder.BuildUIToFP(value, llvmTargetType, "uitofp")
+                : _builder.BuildSIToFP(value, llvmTargetType, "sitofp");
+        }
+
+        if (sourceFloat && targetInt)
+        {
+            return targetUInt
+                ? _builder.BuildFPToUI(value, llvmTargetType, "fptoui")
+                : _builder.BuildFPToSI(value, llvmTargetType, "fptosi");
+        }
+
+        if (sourceInt && targetBool)
+            return _builder.BuildIsNotNull(value, "inttobool");
+
+        if (sourceFloat && targetBool)
+        {
+            LLVMValueRef zero = LLVMValueRef.CreateConstReal(GetLLVMType(sourceType), 0.0);
+            return _builder.BuildFCmp(LLVMRealPredicate.LLVMRealONE, value, zero, "fptobool");
+        }
+
+        if (sourceBool && targetInt)
+            return _builder.BuildIntCast(value, llvmTargetType, "booltoint");
+
+        if (sourceBool && targetFloat)
+            return _builder.BuildUIToFP(value, llvmTargetType, "booltofloat");
+
+        if (sourcePointer && targetPointer)
+            return _builder.BuildBitCast(value, llvmTargetType, "ptrcast");
+
+        if (sourcePointer && targetInt)
+            return _builder.BuildPtrToInt(value, llvmTargetType, "ptrtoint");
+
+        if (sourceInt && targetPointer)
+            return _builder.BuildIntToPtr(value, llvmTargetType, "inttoptr");
+
+        if (sourcePointer && targetBool)
+            return _builder.BuildIsNotNull(value, "ptrtobool");
+
+        throw new InvalidOperationException(
+            $"Unsupported cast from {sourceType} to {targetType}.");
+    }
+
+    private LLVMValueRef GenerateArrayLiteralExpression(ArrayLiteralExpression arrayLiteral)
+    {
+        TypeBase expressionType = GetExpressionType(arrayLiteral);
+
+        if (expressionType is not ArrayType arrayType)
+            throw new InvalidOperationException("Array literal does not have an array type.");
+        
+        if (arrayType.ArraySize is not LiteralExpression)
+            return GenerateRuntimeArrayLiteral(arrayLiteral, arrayType);
+
+        LLVMTypeRef llvmArrayType = GetLLVMType(arrayType);
+
+        LLVMValueRef result = LLVMValueRef.CreateConstNull(llvmArrayType);
+
+        for (uint i = 0; i < arrayLiteral.Elements.Count; i++)
+        {
+            LLVMValueRef elementValue = GenerateExpression(arrayLiteral.Elements[(int)i], arrayType.BaseType);
+
+            result = _builder.BuildInsertValue(result, elementValue, i, "array.element");
+        }
+
+        return result;
+    }
+    
+    private LLVMValueRef GenerateRuntimeArrayLiteral(ArrayLiteralExpression arrayLiteral, ArrayType arrayType)
+    {
+        LLVMTypeRef elementType = GetLLVMType(arrayType.BaseType);
+
+        LLVMValueRef size = GenerateExpression(arrayType.ArraySize);
+
+        LLVMValueRef arrayPointer = _builder.BuildArrayAlloca(elementType, size, "runtime.array");
+
+        for (uint i = 0; i < arrayLiteral.Elements.Count; i++)
+        {
+            LLVMValueRef index = LLVMValueRef.CreateConstInt(LLVMTypeRef.Int64, i);
+
+            LLVMValueRef address = _builder.BuildGEP2(elementType, arrayPointer, new[] { index }, "element.address");
+
+            LLVMValueRef value = GenerateExpression(arrayLiteral.Elements[(int)i], arrayType.BaseType);
+
+            _builder.BuildStore(value, address);
+        }
+
+        return arrayPointer;
+    }
 
     private LLVMValueRef GenerateStructLiteralExpression(StructLiteralExpression structLiteral)
     {
@@ -925,9 +1045,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
         if (expressionType is not StructType structType)
             throw new InvalidOperationException("Struct literal does not have a struct type.");
-
-        StructSymbol structSymbol = structType.Symbol;
-
+        
         LLVMTypeRef llvmStructType = GetLLVMType(structType);
 
         LLVMValueRef result = LLVMValueRef.CreateConstNull(llvmStructType);
@@ -937,10 +1055,10 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             if (element is not AssignmentExpression assignment)
                 throw new InvalidOperationException("Invalid struct initializer.");
             
-            if (!_fields.TryGetValue(structSymbol, out List<SymbolBase>? fields))
+            if (!_fields.TryGetValue(structType.Symbol, out List<SymbolBase>? fields))
                 throw new InvalidOperationException("Fields not found.");
             
-            FieldSymbol fieldSymbol = GetSymbol<FieldSymbol>(((IdentifierExpression)assignment.Object).Name, structSymbol.Scope);
+            FieldSymbol fieldSymbol = GetSymbol<FieldSymbol>(((IdentifierExpression)assignment.Object).Name, structType.Symbol.Scope);
             uint fieldIndex = (uint)fields.IndexOf(fieldSymbol);
 
             LLVMValueRef fieldValue = GenerateExpression(assignment.Value, fieldSymbol.Type);
@@ -989,6 +1107,12 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         };
     }
 
+    /*private LLVMValueRef GenerateTypeExpression(TypeExpression expression)
+    {
+        TypeBase targetType = expression.Type ?? throw new InvalidOperationException("Missing resolved type.");
+        return GetLLVMType(targetType);
+    }*/
+
     #endregion
     
     #region Global Declarations
@@ -996,45 +1120,18 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     private void GenerateGlobals(LLVMModuleContext moduleContext)
     {
         _currentModuleContext = moduleContext;
+
+        foreach (VariableDeclaration variable in moduleContext.Node.Declarations.OfType<VariableDeclaration>())
+            GenerateGlobalDeclaration(variable);
+
+        foreach (VariableDeclaration variable in moduleContext.Node.Declarations.OfType<VariableDeclaration>())
+            GenerateGlobalInitializer(variable);
     }
 
     #endregion
     
-    #region Helpers
+    #region Address Generation
     
-    /*private unsafe LLVMValueRef DeclareRuntimeFunction(string name, LLVMTypeRef returnType, params LLVMTypeRef[] parameterTypes)
-    {
-        LLVMValueRef existing = _currentModuleContext.Module.GetNamedFunction(name);
-
-        if (!existing.IsNull)
-            return existing;
-
-        LLVMOpaqueType*[] parameters = parameterTypes
-            .Select(type => type.Handle)
-            .ToArray();
-
-        LLVMOpaqueType* functionType = LLVMSharp.Interop.LLVM.FunctionType(
-            returnType.Handle,
-            parameters,
-            (uint)parameters.Length,
-            0
-        );
-        return _currentModuleContext.Module.AddFunction(name, functionType);
-    } 
-    
-    private void DeclareStringRuntime()
-    {
-        LLVMTypeRef stringType = GetLLVMPrimitiveType(new PrimitiveType(PrimitiveTypeKind.String));
-
-        DeclareRuntimeFunction("String_Concat", stringType, stringType, stringType);
-        DeclareRuntimeFunction("String_FromInt64", stringType, _context.Int64Type);
-        DeclareRuntimeFunction("String_FromFloat64", stringType, _context.DoubleType);
-        DeclareRuntimeFunction("String_FromBool", stringType, _context.Int1Type);
-        DeclareRuntimeFunction("String_FromChar", stringType, _context.Int8Type);
-    }*/
-    
-    private TypeBase GetExpressionType(ExpressionBase expression) => expression.ResolvedType ?? throw new InvalidOperationException($"Expression type has not been resolved at {expression.Span}.");
-
     private LLVMValueRef GenerateAddress(ExpressionBase expression)
     {
         switch (expression)
@@ -1098,14 +1195,52 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     private LLVMValueRef GenerateIndexAddress(IndexExpression indexExpression)
     {
         LLVMValueRef arrayPointer = GenerateExpression(indexExpression.Object);
-
         LLVMValueRef index = GenerateExpression(indexExpression.Index);
+        LLVMTypeRef elementType = GetLLVMType(indexExpression.ResolvedType);
 
-        //LLVMTypeRef elementType = GetLLVMType(GetElementType(indexExpression));
-
-        //return _builder.BuildGEP2(elementType, arrayPointer, [index], "element.address");
-        return null;
+        return _builder.BuildGEP2(elementType, arrayPointer, new[] { index }, "element.address");
     }
+    
+    #endregion
+
+    #region Runtime Declarations
+
+    /*private unsafe LLVMValueRef DeclareRuntimeFunction(string name, LLVMTypeRef returnType, params LLVMTypeRef[] parameterTypes)
+    {
+        LLVMValueRef existing = _currentModuleContext.Module.GetNamedFunction(name);
+
+        if (!existing.IsNull)
+            return existing;
+
+        LLVMOpaqueType*[] parameters = parameterTypes
+            .Select(type => type.Handle)
+            .ToArray();
+
+        LLVMOpaqueType* functionType = LLVMSharp.Interop.LLVM.FunctionType(
+            returnType.Handle,
+            parameters,
+            (uint)parameters.Length,
+            0
+        );
+        return _currentModuleContext.Module.AddFunction(name, functionType);
+    }
+
+    private void DeclareStringRuntime()
+    {
+        LLVMTypeRef stringType = GetLLVMPrimitiveType(new PrimitiveType(PrimitiveTypeKind.String));
+
+        DeclareRuntimeFunction("String_Concat", stringType, stringType, stringType);
+        DeclareRuntimeFunction("String_FromInt64", stringType, _context.Int64Type);
+        DeclareRuntimeFunction("String_FromFloat64", stringType, _context.DoubleType);
+        DeclareRuntimeFunction("String_FromBool", stringType, _context.Int1Type);
+        DeclareRuntimeFunction("String_FromChar", stringType, _context.Int8Type);
+    }*/
+
+    #endregion
+    
+    #region Helpers
+    
+    private TypeBase GetExpressionType(ExpressionBase expression) => expression.ResolvedType ?? throw new InvalidOperationException($"Expression type has not been resolved at {expression.Span}.");
     
     private LLVMValueRef ConvertValue(LLVMValueRef value, TypeBase valueType, TypeBase targetType)
     {
@@ -1197,6 +1332,17 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         
         return symbol;
     }
+    
+    private ulong GetConstantArraySize(ExpressionBase expression)
+    {
+        if (expression is not LiteralExpression literal)
+            throw new InvalidOperationException("Array size is not a constant expression.");
+
+        if (!ulong.TryParse(literal.Value.ToString(), out ulong size))
+            throw new InvalidOperationException("Array size must be a non-negative integer.");
+
+        return size;
+    }
 
     private LLVMTypeRef GetLLVMType(TypeBase type)
     {
@@ -1211,7 +1357,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             EnumType enumType => GetLLVMEnumType(enumType),
             BitsetType bitsetType => GetLLVMBitsetType(bitsetType),
             
-            _ => throw new NotSupportedException($"Unsupported type: {type.GetType().Name}")
+            _ => throw new NotSupportedException($"Unsupported type: {type?.GetType().Name ?? "unknown"}")
         };
     }
 
@@ -1242,8 +1388,16 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
     private LLVMTypeRef GetLLVMArrayType(ArrayType array)
     {
-        throw new NotImplementedException();
+        if (array.ArraySize is not LiteralExpression)
+            return GetLLVMArrayPointerType(array);
+
+        LLVMTypeRef elementType = GetLLVMType(array.BaseType);
+        ulong size = GetConstantArraySize(array.ArraySize);
+
+        return LLVMTypeRef.CreateArray2(elementType, size);
     }
+    
+    private LLVMTypeRef GetLLVMArrayPointerType(ArrayType array) => LLVMTypeRef.CreatePointer(GetLLVMType(array.BaseType), 0);
     
     private LLVMTypeRef GetLLVMEntityType(EntityType entityType)
     {

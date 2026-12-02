@@ -1,7 +1,7 @@
 {
   "Name": "Test",
   "Sources": [
-    "program.a"
+    "test.a"
   ],
   "CompilerOptions": {
     "OutputFile": null,
@@ -14,7 +14,7 @@
       "Features": null,
       "WindowsSubsystem": "Console"
     },
-    "Emit": "Exe",
+    "Emit": "IR",
     "BackendType": "LLVM",
     "Debug": false,
     "Verbose": true,
