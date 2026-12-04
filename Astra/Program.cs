@@ -163,6 +163,9 @@ class Program
             backendResult = backend.Compile(backendContext);
         
         _logger.Debug($"Backend ({options.BackendType.ToString()}) execution result code: {backendResult.ExitCode}");
+        
+        if (_logger.errorCount > 0)
+            return; 
 
         if (options.Emit is EmitKind.IR or EmitKind.Bitcode or EmitKind.Assembly or EmitKind.Object)
         {

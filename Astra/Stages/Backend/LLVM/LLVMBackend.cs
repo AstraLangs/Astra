@@ -61,10 +61,10 @@ public class LLVMBackend() : IBackend
             ));
         }
         
-        using LLVMBuilderRef builder = llvmContext.CreateBuilder();
-
-        LLVMCodeGenerator codeGenerator = new(llvmContext, builder, context);
+        LLVMCodeGenerator codeGenerator = new(llvmContext, context);
         codeGenerator.Generate(modules);
+
+        int exitCode = 0;
         
         List<BackendOutput> outputs = [];
         switch (context.CompilerOptions.Emit)
@@ -87,7 +87,8 @@ public class LLVMBackend() : IBackend
                 foreach (LLVMModuleContext moduleContext in modules)
                 {
                     int failed = LLVMNative.TargetMachineEmitToMemoryBuffer(targetMachine, moduleContext.Module, LLVMCodeGenFileType.LLVMAssemblyFile, out IntPtr errorMessage, out LLVMMemoryBufferRef buffer);
-
+                    exitCode = failed;
+                    
                     if (failed != 0)
                     {
                         string error = Marshal.PtrToStringUTF8(errorMessage) ?? "LLVM emission failed.";
@@ -95,7 +96,7 @@ public class LLVMBackend() : IBackend
                         if (errorMessage != IntPtr.Zero)
                             LLVMNative.DisposeMessage(errorMessage);
 
-                        throw new InvalidOperationException(error);
+                        context.ConsoleLogger.Report(DiagnosticSeverity.Error, $"Assembly emission failed:\n{errorMessage}");
                     }
                     
                     byte[] asm = LLVMNative.GetBufferBytes(buffer);                    
@@ -108,7 +109,39 @@ public class LLVMBackend() : IBackend
             case EmitKind.Exe:
                 foreach (LLVMModuleContext moduleContext in modules)
                 {
+                    unsafe
+                    {
+                        sbyte* moduleErrorSbyte = null;
+
+                        int result = LLVMSharp.Interop.LLVM.VerifyModule(moduleContext.Module, LLVMVerifierFailureAction.LLVMReturnStatusAction, &moduleErrorSbyte);
+                        exitCode = result;
+
+                        if (result != 0)
+                        {
+                            string moduleError = moduleErrorSbyte != null ? Marshal.PtrToStringUTF8((IntPtr)moduleErrorSbyte) ?? "Unknown error" : "Unknown LLVM error";
+
+                            if (moduleErrorSbyte != null)
+                                LLVMNative.DisposeMessage((IntPtr)moduleErrorSbyte);
+
+                            context.ConsoleLogger.Report(DiagnosticSeverity.Error, $"LLVM validation failed:\n{moduleError}");
+                            continue;
+                        }
+                    }
+                    
+                    /*unsafe
+                    {
+                        LLVMPassBuilderOptionsRef options = LLVMSharp.Interop.LLVM.CreatePassBuilderOptions();
+                        
+                        LLVMErrorRef error = LLVMSharp.Interop.LLVM.RunPasses(
+                            moduleContext.Module,
+                            (sbyte*)Marshal.StringToHGlobalAnsi("default<O3>"),
+                            targetMachine,
+                            options
+                        );
+                    }*/
+
                     int failed = LLVMNative.TargetMachineEmitToMemoryBuffer(targetMachine, moduleContext.Module, LLVMCodeGenFileType.LLVMObjectFile, out IntPtr errorMessage, out LLVMMemoryBufferRef buffer);
+                    exitCode = failed;
 
                     if (failed != 0)
                     {
@@ -117,7 +150,7 @@ public class LLVMBackend() : IBackend
                         if (errorMessage != IntPtr.Zero)
                             LLVMNative.DisposeMessage(errorMessage);
 
-                        throw new InvalidOperationException(error);
+                        context.ConsoleLogger.Report(DiagnosticSeverity.Error, $"Assembly emission failed:\n{error}");
                     }
                     
                     byte[] o = LLVMNative.GetBufferBytes(buffer);
@@ -126,6 +159,6 @@ public class LLVMBackend() : IBackend
                 break;
         }
 
-        return new BackendResult(outputs);
+        return new BackendResult(outputs, exitCode);
     }
 }

@@ -535,10 +535,15 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
     private void ResolveFor(ForStatement forStatement)
     {
         _currentScope = forStatement.Scope;
+        
         ResolveVariable((VariableDeclaration)forStatement.Initializer);
         ResolveExpression(forStatement.Condition, forStatement.Span);
         ResolveExpression(forStatement.Increment, forStatement.Span);
+        
+        _currentScope = forStatement.Body.Scope;
         ResolveDeclarations(forStatement.Body.Statements);
+        ExitScope();
+        
         ExitScope();
     }
 
@@ -785,10 +790,8 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 return referenceType;
             case GenericType genericType:
                 genericType.BaseType = ResolveType(genericType.BaseType);
-                
                 for (int i = 0; i < genericType.TypeArguments.Count; i++)
                     genericType.TypeArguments[i] = ResolveType(genericType.TypeArguments[i]);
-                
                 return genericType;
             case PrimitiveType primitiveType:
                 return _typeSystem.ResolveSizedType(primitiveType);
