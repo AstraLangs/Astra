@@ -19,7 +19,7 @@ using UnaryExpression = Astra.Objects.Parser.Expression.UnaryExpression;
 
 namespace Astra.Objects.Backend.LLVM;
 
-public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _builder, BackendContext _backendContext)
+public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _backendContext)
 {
     private TypeSystem.TypeSystem _typeSystem;
     
@@ -31,11 +31,18 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     
     private readonly Stack<LLVMBasicBlockRef> _breakTargets = [];
     private readonly Stack<LLVMBasicBlockRef> _continueTargets = [];
+    
     private (FunctionDeclaration, LLVMValueRef) _currentFunction;
+    
+    private LLVMBuilderRef _builder;
+    private LLVMBuilderRef _allocaBuilder;
     
     public void Generate(List<LLVMModuleContext> modules)
     {
         _typeSystem = new TypeSystem.TypeSystem(_backendContext.CompilerOptions);
+        
+        _builder = _context.CreateBuilder();
+        _allocaBuilder = _context.CreateBuilder();
         
         foreach (LLVMModuleContext moduleContext in modules)
             GenerateDeclarations(moduleContext);
@@ -132,7 +139,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         int requiredBits = BitOperations.Log2(memberCount - 1) + 1;
         uint storageWidth = BitOperations.RoundUpToPowerOf2((uint)Math.Max(8, requiredBits));
         
-        LLVMTypeRef type = LLVMTypeRef.CreateInt(storageWidth);
+        LLVMTypeRef type = _context.GetIntType(storageWidth);
         _types.Add(enumSymbol, type);
     }
     
@@ -148,7 +155,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         
         uint storageWidth = BitOperations.RoundUpToPowerOf2((uint)memberCount);
         
-        LLVMTypeRef type = LLVMTypeRef.CreateInt(storageWidth);
+        LLVMTypeRef type = _context.GetIntType(storageWidth);
         _types.Add(bitsetSymbol, type);
     }
 
@@ -396,7 +403,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         else
         {
             LLVMTypeRef variableType = GetLLVMType(variableSymbol.Type);
-            storage = _builder.BuildAlloca(variableType, variableSymbol.Name);
+            storage = CreateEntryAlloca(variableType, variableSymbol.Name);
 
             if (variableDecl.Expression != null)
             {
@@ -577,10 +584,18 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             throw new InvalidOperationException($"Function '{name}' was not declared.");
 
         List<LLVMValueRef> arguments = [];
-        
+
         for (int i = 0; i < call.Args.Count; i++)
-            arguments.Add(GenerateExpression(call.Args[i], functionSymbol.Parameters[i].Type));
-        
+        {
+            TypeBase sourceType = GetExpressionType(call.Args[i]);
+            TypeBase targetType = functionSymbol.Parameters[i].Type;
+
+            LLVMValueRef argument = GenerateExpression(call.Args[i], sourceType);
+            argument = ConvertValue(argument, sourceType, targetType);
+
+            arguments.Add(argument);
+        }
+
         return _builder.BuildCall2(function.Item1, function.Item2, arguments.ToArray(), functionSymbol.ReturnType is PrimitiveType { TypeKind: PrimitiveTypeKind.Void } ? "" : "call");
     }
 
@@ -615,6 +630,19 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
         
         bool isFloat = TypeSystem.TypeSystem.IsFloatingType(commonType);
         bool isSigned = TypeSystem.TypeSystem.IsSignedIntegerType(commonType);
+        
+        bool shouldWiden = !isFloat && binary.Operator is
+            BinaryOperator.Add or
+            BinaryOperator.Subtract or
+            BinaryOperator.Multiply;
+
+        if (shouldWiden)
+        {
+            LLVMTypeRef widerType = GetWiderIntegerType(left.TypeOf);
+
+            left = ExtendInteger(left, widerType, isSigned);
+            right = ExtendInteger(right, widerType, isSigned);
+        }
 
         switch (binary.Operator)
         {
@@ -661,13 +689,19 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     
     private LLVMValueRef GenerateComparisonExpression(ComparisonExpression comparison)
     {
-        LLVMValueRef left = GenerateExpression(comparison.Left, comparison.CommonType);
-        LLVMValueRef right = GenerateExpression(comparison.Right, comparison.CommonType);
+        TypeBase commonType = comparison.CommonType;
+
+        LLVMValueRef left = GenerateExpression(comparison.Left, commonType);
+        LLVMValueRef right = GenerateExpression(comparison.Right, commonType);
         
-        TypeBase operandType = GetExpressionType(comparison.Left);
+        bool isFloat = TypeSystem.TypeSystem.IsFloatingType(commonType);
+        bool isSigned = TypeSystem.TypeSystem.IsSignedIntegerType(commonType);
         
-        bool isFloat = TypeSystem.TypeSystem.IsFloatingType(operandType);
-        bool isSigned = TypeSystem.TypeSystem.IsSignedIntegerType(operandType);
+        if (!isFloat)
+            (left, right) = NormalizeIntegerOperands(left, right, isSigned);
+        
+        LLVMTypeRef leftType = left.TypeOf;
+        LLVMTypeRef rightType = right.TypeOf;
 
         switch (comparison.Operator)
         {
@@ -1030,7 +1064,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
         for (uint i = 0; i < arrayLiteral.Elements.Count; i++)
         {
-            LLVMValueRef index = LLVMValueRef.CreateConstInt(LLVMTypeRef.Int64, i);
+            LLVMValueRef index = LLVMValueRef.CreateConstInt(_context.Int64Type, i);
 
             LLVMValueRef address = _builder.BuildGEP2(elementType, arrayPointer, new[] { index }, "element.address");
 
@@ -1216,7 +1250,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
                 }
 
                 LLVMTypeRef llvmArrayType = GetLLVMType(arrayType);
-                return _builder.BuildGEP2(llvmArrayType, arrayAddress, new[] { LLVMValueRef.CreateConstInt(LLVMTypeRef.Int32, 0), index }, "element.address");
+                return _builder.BuildGEP2(llvmArrayType, arrayAddress, new[] { LLVMValueRef.CreateConstInt(_context.Int32Type, 0), index }, "element.address");
             }
             case PointerType pointerType:
                 LLVMValueRef pointer = GenerateExpression(indexExpression.Object);
@@ -1266,6 +1300,20 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
     
     #region Helpers
     
+    private unsafe LLVMValueRef CreateEntryAlloca(LLVMTypeRef type, string name)
+    {
+        LLVMBasicBlockRef entryBlock = LLVMSharp.Interop.LLVM.GetEntryBasicBlock(_currentFunction.Item2);
+        
+        LLVMValueRef firstInstruction = LLVMSharp.Interop.LLVM.GetFirstInstruction(entryBlock);
+
+        if (firstInstruction.IsNull)
+            _allocaBuilder.PositionAtEnd(entryBlock);
+        else
+            _allocaBuilder.PositionBefore(firstInstruction);
+
+        return _allocaBuilder.BuildAlloca(type, name);
+    }
+    
     private TypeBase GetExpressionType(ExpressionBase expression) => expression.ResolvedType ?? throw new InvalidOperationException($"Expression type has not been resolved at {expression.Span}.");
     
     private LLVMValueRef ConvertValue(LLVMValueRef value, TypeBase valueType, TypeBase targetType)
@@ -1287,9 +1335,9 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             bool sourceFloat = TypeSystem.TypeSystem.IsFloatingType(valueType);
             bool targetFloat = TypeSystem.TypeSystem.IsFloatingType(targetType);
             
-            int sourceWidth = TypeSystem.TypeSystem.GetWidth(source);
-            int targetWidth = TypeSystem.TypeSystem.GetWidth(target);
-
+            uint sourceWidth = value.TypeOf.IntWidth;
+            uint targetWidth = targetLLVMType.IntWidth;
+            
             if (sourceFloat && targetFloat)
                 return sourceWidth > targetWidth ? _builder.BuildFPTrunc(value, targetLLVMType, "fptrunc") : _builder.BuildFPExt(value, targetLLVMType, "fpext");
 
@@ -1379,6 +1427,44 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
 
         return size;
     }
+    
+    private LLVMTypeRef GetWiderIntegerType(LLVMTypeRef type)
+    {
+        uint width = type.IntWidth;
+
+        return width switch
+        {
+            8 => _context.Int16Type,
+            16 => _context.Int32Type,
+            32 => _context.Int64Type,
+            64 => _context.GetIntType(128),
+            _ => type
+        };
+    }
+    
+    private (LLVMValueRef Left, LLVMValueRef Right) NormalizeIntegerOperands(LLVMValueRef left, LLVMValueRef right, bool isSigned)
+    {
+        LLVMTypeRef leftType = left.TypeOf;
+        LLVMTypeRef rightType = right.TypeOf;
+
+        if (leftType.IntWidth == rightType.IntWidth)
+            return (left, right);
+
+        if (leftType.IntWidth < rightType.IntWidth)
+            left = ExtendInteger(left, rightType, isSigned);
+        else
+            right = ExtendInteger(right, leftType, isSigned);
+
+        return (left, right);
+    }
+
+    private LLVMValueRef ExtendInteger(LLVMValueRef value, LLVMTypeRef targetType, bool isSigned)
+    {
+        if (value.TypeOf == targetType)
+            return value;
+
+        return isSigned ? _builder.BuildSExt(value, targetType, "sext") : _builder.BuildZExt(value, targetType, "zext");
+    }
 
     private LLVMTypeRef GetLLVMType(TypeBase type)
     {
@@ -1405,6 +1491,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, LLVMBuilderRef _b
             PrimitiveTypeKind.Int16 or PrimitiveTypeKind.UInt16 => _context.Int16Type,
             PrimitiveTypeKind.Int32 or PrimitiveTypeKind.UInt32 => _context.Int32Type,
             PrimitiveTypeKind.Int64 or PrimitiveTypeKind.UInt64 => _context.Int64Type,
+            PrimitiveTypeKind.Int128 or PrimitiveTypeKind.UInt128 => _context.GetIntType(128),
 
             PrimitiveTypeKind.Float16 => _context.HalfType,
             PrimitiveTypeKind.Float32 => _context.FloatType,

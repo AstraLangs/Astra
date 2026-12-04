@@ -1,9 +1,6 @@
 extern fn AstraCLib_MemSet(void* dst, int32 value, uint64 size) : void;
 
-extern fn AstraCLib_Print(char* text) : void;
-extern fn AstraCLib_PrintInt(int64 text) : void;
 extern fn AstraCLib_PrintChar(char value) : void;
-
 extern fn AstraCLib_ReadChar() : char;
 
 extern fn AstraCLib_Clear() : void;
@@ -12,7 +9,6 @@ extern fn AstraCLib_CursorHide() : void;
 extern fn AstraCLib_CursorShow() : void;
 
 extern fn AstraCLib_Clamp(float64 value, float64 min, float64 max) : float64;
-
 extern fn AstraCLib_Sin(float64 value) : float64;
 extern fn AstraCLib_Cos(float64 value) : float64;
 
@@ -21,11 +17,11 @@ extern fn AstraCLib_Sleep(uint32 milliseconds) : void;
  
 fn Main(int32 argc, str* argv) : int32
 {
-      int32 Width = 80;
-      int32 Height = 22;
+      uint8 Width = 80;
+      uint8 Height = 22;
 
-      float64 A = 0;
-      float64 B = 0;
+      float32 A = 0;
+      float32 B = 0;
 
       float64[Width * Height] zbuffer = [];
       char[Width * Height] output = [];
@@ -35,59 +31,43 @@ fn Main(int32 argc, str* argv) : int32
       AstraCLib_Clear();
       AstraCLib_CursorHide();
 
-      float64 cosA = 0.0;
-      float64 sinA = 0.0;
-      float64 cosB = 0.0;
-      float64 sinB = 0.0;
-      float64 cosTheta = 0.0;
-      float64 sinTheta = 0.0;
-      float64 cosPhi = 0.0;
-      float64 sinPhi = 0.0;
-      float64 h = 0.0;
-      float64 D = 0.0;
-      float64 t = 0.0;
-      int32 x = 0;
-      int32 y = 0;
-      int32 o = 0;
-      int32 N = 0;
-
       while (true)
       {
             AstraCLib_MemSet(output, (int32)' ', Width * Height);
             AstraCLib_MemSet(zbuffer, 0, Width * Height * 8);
 
-             cosA = AstraCLib_Cos(A);
-             sinA = AstraCLib_Sin(A);
+            float32 cosA = AstraCLib_Cos(A);
+            float32 sinA = AstraCLib_Sin(A);
 
-             cosB = AstraCLib_Cos(B);
-             sinB = AstraCLib_Sin(B);
+            float32 cosB = AstraCLib_Cos(B);
+            float32 sinB = AstraCLib_Sin(B);
             
-            for (float64 theta = 0; theta < 6.28; theta += 0.07)
+            for (float32 theta = 0; theta < 6.28; theta += 0.07)
             {
-                   cosTheta = AstraCLib_Cos(theta);
-                   sinTheta = AstraCLib_Sin(theta);
+                  float32 cosTheta = AstraCLib_Cos(theta);
+                  float32 sinTheta = AstraCLib_Sin(theta);
                   
-                  for (float64 phi = 0; phi < 6.28; phi += 0.02)
+                  for (float32 phi = 0; phi < 6.28; phi += 0.02)
                   {
-                         cosPhi = AstraCLib_Cos(phi);
-                         sinPhi = AstraCLib_Sin(phi);
+                        float32 cosPhi = AstraCLib_Cos(phi);
+                        float32 sinPhi = AstraCLib_Sin(phi);
 
-                         h = cosTheta + 2;
-                         D = 1 / (sinPhi * h * sinA + sinTheta * cosA + 5);
-                         t = sinPhi * h * cosA - sinTheta * sinA;
+                        float32 h = cosTheta + 2;
+                        float32 D = 1 / (sinPhi * h * sinA + sinTheta * cosA + 5);
+                        float32 t = sinPhi * h * cosA - sinTheta * sinA;
 
-                         x = Width / 2 + 30 * D * (cosPhi * h * cosB - t * sinB);
-                         y = Height / 2 + 15 * D * (cosPhi * h * sinB + t * cosB);
+                        int16 x = Width / 2 + 30 * D * (cosPhi * h * cosB - t * sinB);
+                        int16 y = Height / 2 + 15 * D * (cosPhi * h * sinB + t * cosB);
 
-                         o = x + Width * y;
+                        uint16 o = x + Width * y;
 
-                        N = 8 * ((sinTheta * sinA -
+                        uint8 N = 8 * ((sinTheta * sinA -
                               sinPhi * cosTheta * cosA) * cosB -
                               sinTheta * cosA -
                               sinPhi * cosTheta * sinA -
                               cosPhi * cosTheta * sinB);
 
-                        N = (int32)AstraCLib_Clamp((float64)N, 0.0, 11.0);
+                        N = (uint8)AstraCLib_Clamp((float64)N, 0.0, 11.0);
 
                         if (y >= 0 && y < Height && x >= 0 && x < Width)
                         {
@@ -109,7 +89,7 @@ fn Main(int32 argc, str* argv) : int32
 
             AstraCLib_CursorReset();
 
-            for (int32 i = 0; i < Width * Height; i++)
+            for (uint16 i = 0; i < Width * Height; i++)
             {
                   AstraCLib_PrintChar(output[i]);
 

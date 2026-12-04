@@ -3,377 +3,196 @@ source_filename = "global"
 target datalayout = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:128-n8:16:32:64-S128"
 target triple = "x86_64-pc-windows-msvc"
 
-declare void @AstraCLib_MemSet(ptr, i32, i64)
+declare void @AstraCLib_MemSet(ptr, i32, i64) local_unnamed_addr
 
-declare i64 @AstraCLib_SizeOf(ptr)
+declare void @AstraCLib_PrintChar(i8) local_unnamed_addr
 
-declare void @AstraCLib_Print(ptr)
+declare void @AstraCLib_Clear() local_unnamed_addr
 
-declare void @AstraCLib_PrintInt(i64)
+declare void @AstraCLib_CursorReset() local_unnamed_addr
 
-declare void @AstraCLib_PrintChar(i8)
+declare void @AstraCLib_CursorHide() local_unnamed_addr
 
-declare i8 @AstraCLib_ReadChar()
+declare double @AstraCLib_Clamp(double, double, double) local_unnamed_addr
 
-declare void @AstraCLib_Clear()
+declare double @AstraCLib_Sin(double) local_unnamed_addr
 
-declare void @AstraCLib_CursorReset()
+declare double @AstraCLib_Cos(double) local_unnamed_addr
 
-declare double @AstraCLib_Clamp(double, double, double)
-
-declare double @AstraCLib_Sin(double)
-
-declare double @AstraCLib_Cos(double)
-
-declare void @AstraCLib_Sleep(i32)
-
-define i32 @global_Main_int32_stringPtr(i32 %0, ptr %1) {
+; Function Attrs: noreturn
+define noundef i32 @global_Main_int32_stringPtr(i32 %0, ptr nocapture readnone %1) local_unnamed_addr #0 {
 entry:
-  %argc = alloca i32, align 4
-  store i32 %0, ptr %argc, align 4
-  %argv = alloca ptr, align 8
-  store ptr %1, ptr %argv, align 8
-  %Width = alloca i32, align 4
-  store i32 80, ptr %Width, align 4
-  %Height = alloca i32, align 4
-  store i32 22, ptr %Height, align 4
-  %A = alloca double, align 8
-  store double 0.000000e+00, ptr %A, align 8
-  %B = alloca double, align 8
-  store double 0.000000e+00, ptr %B, align 8
-  %Width1 = load i32, ptr %Width, align 4
-  %Height2 = load i32, ptr %Height, align 4
-  %mul = mul i32 %Width1, %Height2
-  %runtime.array = alloca double, i32 %mul, align 8
-  %Width3 = load i32, ptr %Width, align 4
-  %Height4 = load i32, ptr %Height, align 4
-  %mul5 = mul i32 %Width3, %Height4
-  %runtime.array6 = alloca i8, i32 %mul5, align 1
   %shades = alloca [12 x i8], align 1
-  store [12 x i8] c".,-~:;=!*#$@", ptr %shades, align 1
-  call void @AstraCLib_Clear()
-  %cosA = alloca double, align 8
-  store double 0.000000e+00, ptr %cosA, align 8
-  %sinA = alloca double, align 8
-  store double 0.000000e+00, ptr %sinA, align 8
-  %cosB = alloca double, align 8
-  store double 0.000000e+00, ptr %cosB, align 8
-  %sinB = alloca double, align 8
-  store double 0.000000e+00, ptr %sinB, align 8
-  %cosTheta = alloca double, align 8
-  store double 0.000000e+00, ptr %cosTheta, align 8
-  %sinTheta = alloca double, align 8
-  store double 0.000000e+00, ptr %sinTheta, align 8
-  %cosPhi = alloca double, align 8
-  store double 0.000000e+00, ptr %cosPhi, align 8
-  %sinPhi = alloca double, align 8
-  store double 0.000000e+00, ptr %sinPhi, align 8
-  %h = alloca double, align 8
-  store double 0.000000e+00, ptr %h, align 8
-  %D = alloca double, align 8
-  store double 0.000000e+00, ptr %D, align 8
-  %t = alloca double, align 8
-  store double 0.000000e+00, ptr %t, align 8
-  %x = alloca i32, align 4
-  store i32 0, ptr %x, align 4
-  %y = alloca i32, align 4
-  store i32 0, ptr %y, align 4
-  %o = alloca i32, align 4
-  store i32 0, ptr %o, align 4
-  %N = alloca i32, align 4
-  store i32 0, ptr %N, align 4
+  %runtime.array261 = alloca [1760 x double], align 8
+  %runtime.array9262 = alloca [1760 x i8], align 1
+  %.fca.1.gep = getelementptr inbounds nuw i8, ptr %shades, i64 1
+  store <8 x i8> <i8 44, i8 45, i8 126, i8 58, i8 59, i8 61, i8 33, i8 42>, ptr %.fca.1.gep, align 1
+  %.fca.9.gep = getelementptr inbounds nuw i8, ptr %shades, i64 9
+  store i8 35, ptr %.fca.9.gep, align 1
+  %.fca.10.gep = getelementptr inbounds nuw i8, ptr %shades, i64 10
+  store i8 36, ptr %.fca.10.gep, align 1
+  %.fca.11.gep = getelementptr inbounds nuw i8, ptr %shades, i64 11
+  store i8 64, ptr %.fca.11.gep, align 1
+  tail call void @AstraCLib_Clear()
+  tail call void @AstraCLib_CursorHide()
   br label %WhileCondition
 
-WhileCondition:                                   ; preds = %ForEnd166, %entry
-  br i1 true, label %WhileBody, label %WhileEnd
+WhileCondition:                                   ; preds = %ForEnd207, %entry
+  %2 = phi <2 x float> [ zeroinitializer, %entry ], [ %34, %ForEnd207 ]
+  call void @AstraCLib_MemSet(ptr nonnull %runtime.array9262, i32 32, i64 1760)
+  call void @AstraCLib_MemSet(ptr nonnull %runtime.array261, i32 0, i64 14080)
+  %3 = extractelement <2 x float> %2, i64 1
+  %fpext = fpext float %3 to double
+  %call = call double @AstraCLib_Cos(double %fpext)
+  %fpext24 = fptrunc double %call to float
+  %call27 = call double @AstraCLib_Sin(double %fpext)
+  %fpext28 = fptrunc double %call27 to float
+  %4 = extractelement <2 x float> %2, i64 0
+  %fpext30 = fpext float %4 to double
+  %call31 = call double @AstraCLib_Cos(double %fpext30)
+  %call35 = call double @AstraCLib_Sin(double %fpext30)
+  %5 = insertelement <2 x double> poison, double %call35, i64 0
+  %6 = insertelement <2 x double> %5, double %call31, i64 1
+  %7 = fptrunc <2 x double> %6 to <2 x float>
+  %8 = extractelement <2 x float> %7, i64 0
+  %9 = extractelement <2 x float> %7, i64 1
+  br label %ForBody
 
-WhileBody:                                        ; preds = %WhileCondition
-  %Width7 = load i32, ptr %Width, align 4
-  %Height8 = load i32, ptr %Height, align 4
-  %mul9 = mul i32 %Width7, %Height8
-  %sext = sext i32 %mul9 to i64
-  call void @AstraCLib_MemSet(ptr %runtime.array6, i32 32, i64 %sext)
-  %Width10 = load i32, ptr %Width, align 4
-  %Height11 = load i32, ptr %Height, align 4
-  %mul12 = mul i32 %Width10, %Height11
-  %sext13 = sext i32 %mul12 to i64
-  %mul14 = mul i64 %sext13, 8
-  call void @AstraCLib_MemSet(ptr %runtime.array, i32 0, i64 %mul14)
-  %A15 = load double, ptr %A, align 8
-  %call = call double @AstraCLib_Cos(double %A15)
-  store double %call, ptr %cosA, align 8
-  %A16 = load double, ptr %A, align 8
-  %call17 = call double @AstraCLib_Sin(double %A16)
-  store double %call17, ptr %sinA, align 8
-  %B18 = load double, ptr %B, align 8
-  %call19 = call double @AstraCLib_Cos(double %B18)
-  store double %call19, ptr %cosB, align 8
-  %B20 = load double, ptr %B, align 8
-  %call21 = call double @AstraCLib_Sin(double %B20)
-  store double %call21, ptr %sinB, align 8
-  %theta = alloca double, align 8
-  store double 0.000000e+00, ptr %theta, align 8
-  br label %ForCondition
+ForBody:                                          ; preds = %WhileCondition, %ForEnd50
+  %fpext38266 = phi double [ 0.000000e+00, %WhileCondition ], [ %fpext38, %ForEnd50 ]
+  %theta.0265 = phi float [ 0.000000e+00, %WhileCondition ], [ %fadd203, %ForEnd50 ]
+  %call41 = call double @AstraCLib_Cos(double %fpext38266)
+  %fpext42 = fptrunc double %call41 to float
+  %call45 = call double @AstraCLib_Sin(double %fpext38266)
+  %fpext46 = fptrunc double %call45 to float
+  %fpext64 = fadd float %fpext42, 2.000000e+00
+  %fmul71 = fmul float %fpext24, %fpext46
+  %fmul83 = fmul float %fpext28, %fpext46
+  br label %ForBody48
 
-WhileEnd:                                         ; preds = %WhileCondition
-  ret i32 0
+ForEnd:                                           ; preds = %ForEnd50
+  call void @AstraCLib_CursorReset()
+  br label %ForBody205
 
-ForCondition:                                     ; preds = %ForIncrement, %WhileBody
-  %theta22 = load double, ptr %theta, align 8
-  %fcmp = fcmp olt double %theta22, 6.280000e+00
+ForBody48:                                        ; preds = %ForBody, %IfEnd
+  %fpext52264 = phi double [ 0.000000e+00, %ForBody ], [ %fpext52, %IfEnd ]
+  %phi.0263 = phi float [ 0.000000e+00, %ForBody ], [ %fadd201, %IfEnd ]
+  %call56 = call double @AstraCLib_Cos(double %fpext52264)
+  %fpext57 = fptrunc double %call56 to float
+  %call60 = call double @AstraCLib_Sin(double %fpext52264)
+  %fpext61 = fptrunc double %call60 to float
+  %fmul = fmul float %fpext64, %fpext61
+  %fmul68 = fmul float %fmul, %fpext28
+  %fadd72 = fadd float %fmul71, %fmul68
+  %fpext73 = fpext float %fadd72 to double
+  %fadd74 = fadd double %fpext73, 5.000000e+00
+  %fdiv = fdiv double 1.000000e+00, %fadd74
+  %fpext75 = fptrunc double %fdiv to float
+  %fmul80 = fmul float %fmul, %fpext24
+  %fsub = fsub float %fmul80, %fmul83
+  %fpext87 = fpext float %fpext75 to double
+  %fmul91 = fmul float %fpext64, %fpext57
+  %fmul135 = fmul float %fpext42, %fpext61
+  %fmul137 = fmul float %fmul135, %fpext24
+  %fsub138 = fsub float %fmul83, %fmul137
+  %fmul140 = fmul float %fsub138, %9
+  %fsub144 = fsub float %fmul140, %fmul71
+  %fmul149 = fmul float %fmul135, %fpext28
+  %fsub150 = fsub float %fsub144, %fmul149
+  %fmul153 = fmul float %fpext42, %fpext57
+  %fmul155 = fmul float %fmul153, %8
+  %fsub156 = fsub float %fsub150, %fmul155
+  %fpext157 = fpext float %fsub156 to double
+  %fmul158 = fmul double %fpext157, 8.000000e+00
+  %fptoui = fptoui double %fmul158 to i8
+  %uitofp = uitofp i8 %fptoui to double
+  %call160 = call double @AstraCLib_Clamp(double %uitofp, double 0.000000e+00, double 1.100000e+01)
+  %fptoui161 = fptoui double %call160 to i8
+  %10 = insertelement <2 x double> poison, double %fpext87, i64 0
+  %11 = shufflevector <2 x double> %10, <2 x double> poison, <2 x i32> zeroinitializer
+  %12 = fmul <2 x double> %11, <double 1.500000e+01, double 3.000000e+01>
+  %13 = insertelement <2 x float> poison, float %fmul91, i64 0
+  %14 = shufflevector <2 x float> %13, <2 x float> poison, <2 x i32> zeroinitializer
+  %15 = fmul <2 x float> %14, %7
+  %16 = insertelement <2 x float> poison, float %fsub, i64 0
+  %17 = shufflevector <2 x float> %16, <2 x float> poison, <2 x i32> zeroinitializer
+  %18 = fmul <2 x float> %17, %7
+  %19 = shufflevector <2 x float> %18, <2 x float> poison, <2 x i32> <i32 1, i32 0>
+  %20 = fadd <2 x float> %15, %19
+  %21 = fsub <2 x float> %15, %19
+  %22 = shufflevector <2 x float> %20, <2 x float> %21, <2 x i32> <i32 0, i32 3>
+  %23 = fpext <2 x float> %22 to <2 x double>
+  %24 = fmul <2 x double> %12, %23
+  %25 = fadd <2 x double> %24, <double 1.100000e+01, double 4.000000e+01>
+  %26 = fptosi <2 x double> %25 to <2 x i16>
+  %27 = icmp ult <2 x i16> %26, <i16 22, i16 80>
+  %shift = shufflevector <2 x i1> %27, <2 x i1> poison, <2 x i32> <i32 1, i32 poison>
+  %28 = and <2 x i1> %27, %shift
+  %and176 = extractelement <2 x i1> %28, i64 0
+  br i1 %and176, label %IfThen, label %IfEnd
+
+ForEnd50:                                         ; preds = %IfEnd
+  %fadd203 = fadd float %theta.0265, 0x3FB1EB8520000000
+  %fpext38 = fpext float %fadd203 to double
+  %fcmp = fcmp olt double %fpext38, 6.280000e+00
   br i1 %fcmp, label %ForBody, label %ForEnd
 
-ForBody:                                          ; preds = %ForCondition
-  %theta23 = load double, ptr %theta, align 8
-  %call24 = call double @AstraCLib_Cos(double %theta23)
-  store double %call24, ptr %cosTheta, align 8
-  %theta25 = load double, ptr %theta, align 8
-  %call26 = call double @AstraCLib_Sin(double %theta25)
-  store double %call26, ptr %sinTheta, align 8
-  %phi = alloca double, align 8
-  store double 0.000000e+00, ptr %phi, align 8
-  br label %ForCondition27
-
-ForIncrement:                                     ; preds = %ForEnd30
-  %load161 = load double, ptr %theta, align 8
-  %fadd162 = fadd double %load161, 7.000000e-02
-  store double %fadd162, ptr %theta, align 8
-  br label %ForCondition
-
-ForEnd:                                           ; preds = %ForCondition
-  call void @AstraCLib_CursorReset()
-  %i = alloca i32, align 4
-  store i32 0, ptr %i, align 4
-  br label %ForCondition163
-
-ForCondition27:                                   ; preds = %ForIncrement29, %ForBody
-  %phi31 = load double, ptr %phi, align 8
-  %fcmp32 = fcmp olt double %phi31, 6.280000e+00
-  br i1 %fcmp32, label %ForBody28, label %ForEnd30
-
-ForBody28:                                        ; preds = %ForCondition27
-  %phi33 = load double, ptr %phi, align 8
-  %call34 = call double @AstraCLib_Cos(double %phi33)
-  store double %call34, ptr %cosPhi, align 8
-  %phi35 = load double, ptr %phi, align 8
-  %call36 = call double @AstraCLib_Sin(double %phi35)
-  store double %call36, ptr %sinPhi, align 8
-  %cosTheta37 = load double, ptr %cosTheta, align 8
-  %fadd = fadd double %cosTheta37, 2.000000e+00
-  store double %fadd, ptr %h, align 8
-  %sinPhi38 = load double, ptr %sinPhi, align 8
-  %h39 = load double, ptr %h, align 8
-  %fmul = fmul double %sinPhi38, %h39
-  %cosA40 = load double, ptr %cosA, align 8
-  %fmul41 = fmul double %fmul, %cosA40
-  %sinTheta42 = load double, ptr %sinTheta, align 8
-  %cosA43 = load double, ptr %cosA, align 8
-  %fmul44 = fmul double %sinTheta42, %cosA43
-  %fadd45 = fadd double %fmul41, %fmul44
-  %fadd46 = fadd double %fadd45, 5.000000e+00
-  %fdiv = fdiv double 1.000000e+00, %fadd46
-  store double %fdiv, ptr %D, align 8
-  %sinPhi47 = load double, ptr %sinPhi, align 8
-  %h48 = load double, ptr %h, align 8
-  %fmul49 = fmul double %sinPhi47, %h48
-  %cosA50 = load double, ptr %cosA, align 8
-  %fmul51 = fmul double %fmul49, %cosA50
-  %sinTheta52 = load double, ptr %sinTheta, align 8
-  %sinA53 = load double, ptr %sinA, align 8
-  %fmul54 = fmul double %sinTheta52, %sinA53
-  %fsub = fsub double %fmul51, %fmul54
-  store double %fsub, ptr %t, align 8
-  %Width55 = load i32, ptr %Width, align 4
-  %sext56 = sext i32 %Width55 to i64
-  %sdiv = sdiv i64 %sext56, 2
-  %sitofp = sitofp i64 %sdiv to double
-  %D57 = load double, ptr %D, align 8
-  %fmul58 = fmul double 3.000000e+01, %D57
-  %cosPhi59 = load double, ptr %cosPhi, align 8
-  %h60 = load double, ptr %h, align 8
-  %fmul61 = fmul double %cosPhi59, %h60
-  %cosB62 = load double, ptr %cosB, align 8
-  %fmul63 = fmul double %fmul61, %cosB62
-  %t64 = load double, ptr %t, align 8
-  %sinB65 = load double, ptr %sinB, align 8
-  %fmul66 = fmul double %t64, %sinB65
-  %fsub67 = fsub double %fmul63, %fmul66
-  %fmul68 = fmul double %fmul58, %fsub67
-  %fadd69 = fadd double %sitofp, %fmul68
-  %fptosi = fptosi double %fadd69 to i32
-  store i32 %fptosi, ptr %x, align 4
-  %Height70 = load i32, ptr %Height, align 4
-  %sext71 = sext i32 %Height70 to i64
-  %sdiv72 = sdiv i64 %sext71, 2
-  %sitofp73 = sitofp i64 %sdiv72 to double
-  %D74 = load double, ptr %D, align 8
-  %fmul75 = fmul double 1.500000e+01, %D74
-  %cosPhi76 = load double, ptr %cosPhi, align 8
-  %h77 = load double, ptr %h, align 8
-  %fmul78 = fmul double %cosPhi76, %h77
-  %sinB79 = load double, ptr %sinB, align 8
-  %fmul80 = fmul double %fmul78, %sinB79
-  %t81 = load double, ptr %t, align 8
-  %cosB82 = load double, ptr %cosB, align 8
-  %fmul83 = fmul double %t81, %cosB82
-  %fadd84 = fadd double %fmul80, %fmul83
-  %fmul85 = fmul double %fmul75, %fadd84
-  %fadd86 = fadd double %sitofp73, %fmul85
-  %fptosi87 = fptosi double %fadd86 to i32
-  store i32 %fptosi87, ptr %y, align 4
-  %x88 = load i32, ptr %x, align 4
-  %Width89 = load i32, ptr %Width, align 4
-  %y90 = load i32, ptr %y, align 4
-  %mul91 = mul i32 %Width89, %y90
-  %add = add i32 %x88, %mul91
-  store i32 %add, ptr %o, align 4
-  %sinTheta92 = load double, ptr %sinTheta, align 8
-  %sinA93 = load double, ptr %sinA, align 8
-  %fmul94 = fmul double %sinTheta92, %sinA93
-  %sinPhi95 = load double, ptr %sinPhi, align 8
-  %cosTheta96 = load double, ptr %cosTheta, align 8
-  %fmul97 = fmul double %sinPhi95, %cosTheta96
-  %cosA98 = load double, ptr %cosA, align 8
-  %fmul99 = fmul double %fmul97, %cosA98
-  %fsub100 = fsub double %fmul94, %fmul99
-  %cosB101 = load double, ptr %cosB, align 8
-  %fmul102 = fmul double %fsub100, %cosB101
-  %sinPhi103 = load double, ptr %sinPhi, align 8
-  %cosTheta104 = load double, ptr %cosTheta, align 8
-  %fmul105 = fmul double %sinPhi103, %cosTheta104
-  %sinA106 = load double, ptr %sinA, align 8
-  %fmul107 = fmul double %fmul105, %sinA106
-  %fsub108 = fsub double %fmul102, %fmul107
-  %sinTheta109 = load double, ptr %sinTheta, align 8
-  %cosA110 = load double, ptr %cosA, align 8
-  %fmul111 = fmul double %sinTheta109, %cosA110
-  %fsub112 = fsub double %fsub108, %fmul111
-  %cosPhi113 = load double, ptr %cosPhi, align 8
-  %cosTheta114 = load double, ptr %cosTheta, align 8
-  %fmul115 = fmul double %cosPhi113, %cosTheta114
-  %sinB116 = load double, ptr %sinB, align 8
-  %fmul117 = fmul double %fmul115, %sinB116
-  %fsub118 = fsub double %fsub112, %fmul117
-  %fmul119 = fmul double 8.000000e+00, %fsub118
-  %fptosi120 = fptosi double %fmul119 to i32
-  store i32 %fptosi120, ptr %N, align 4
-  %N121 = load i32, ptr %N, align 4
-  %sitofp122 = sitofp i32 %N121 to double
-  %call123 = call double @AstraCLib_Clamp(double %sitofp122, double 0.000000e+00, double 1.100000e+01)
-  %fptosi124 = fptosi double %call123 to i32
-  store i32 %fptosi124, ptr %N, align 4
-  %y125 = load i32, ptr %y, align 4
-  %sext126 = sext i32 %y125 to i64
-  %icmp = icmp sge i64 %sext126, 0
-  %y127 = load i32, ptr %y, align 4
-  %Height128 = load i32, ptr %Height, align 4
-  %icmp129 = icmp slt i32 %y127, %Height128
-  %and = and i1 %icmp, %icmp129
-  %x130 = load i32, ptr %x, align 4
-  %sext131 = sext i32 %x130 to i64
-  %icmp132 = icmp sge i64 %sext131, 0
-  %and133 = and i1 %and, %icmp132
-  %x134 = load i32, ptr %x, align 4
-  %Width135 = load i32, ptr %Width, align 4
-  %icmp136 = icmp slt i32 %x134, %Width135
-  %and137 = and i1 %and133, %icmp136
-  br i1 %and137, label %IfThen, label %IfEnd
-
-ForIncrement29:                                   ; preds = %IfEnd
-  %load = load double, ptr %phi, align 8
-  %fadd160 = fadd double %load, 2.000000e-02
-  store double %fadd160, ptr %phi, align 8
-  br label %ForCondition27
-
-ForEnd30:                                         ; preds = %ForCondition27
-  br label %ForIncrement
-
-IfThen:                                           ; preds = %ForBody28
-  %D140 = load double, ptr %D, align 8
-  %o141 = load i32, ptr %o, align 4
-  %element.address = getelementptr double, ptr %runtime.array, i32 %o141
+IfThen:                                           ; preds = %ForBody48
+  %29 = extractelement <2 x i16> %26, i64 0
+  %mul127 = mul nuw nsw i16 %29, 80
+  %30 = extractelement <2 x i16> %26, i64 1
+  %add = add nuw nsw i16 %mul127, %30
+  %31 = zext nneg i16 %add to i64
+  %element.address = getelementptr double, ptr %runtime.array261, i64 %31
   %element.value = load double, ptr %element.address, align 8
-  %fcmp142 = fcmp ogt double %D140, %element.value
-  br i1 %fcmp142, label %IfThen138, label %IfEnd139
+  %fcmp182 = fcmp olt double %element.value, %fpext87
+  br i1 %fcmp182, label %IfThen177, label %IfEnd
 
-IfEnd:                                            ; preds = %IfEnd139, %ForBody28
-  br label %ForIncrement29
-
-IfThen138:                                        ; preds = %IfThen
-  %o143 = load i32, ptr %o, align 4
-  %element.address144 = getelementptr double, ptr %runtime.array, i32 %o143
-  %D145 = load double, ptr %D, align 8
-  store double %D145, ptr %element.address144, align 8
-  %N148 = load i32, ptr %N, align 4
-  %sext149 = sext i32 %N148 to i64
-  %icmp150 = icmp sgt i64 %sext149, 0
-  br i1 %icmp150, label %IfThen146, label %IfElse
-
-IfEnd139:                                         ; preds = %IfEnd147, %IfThen
+IfEnd.sink.split:                                 ; preds = %IfThen177, %IfThen187
+  %element.value196.sink = phi i8 [ %element.value196, %IfThen187 ], [ 46, %IfThen177 ]
+  store i8 %element.value196.sink, ptr %element.address198, align 1
   br label %IfEnd
 
-IfThen146:                                        ; preds = %IfThen138
-  %o151 = load i32, ptr %o, align 4
-  %element.address152 = getelementptr i8, ptr %runtime.array6, i32 %o151
-  %N153 = load i32, ptr %N, align 4
-  %element.address154 = getelementptr [12 x i8], ptr %shades, i32 0, i32 %N153
-  %element.value155 = load i8, ptr %element.address154, align 1
-  store i8 %element.value155, ptr %element.address152, align 1
-  br label %IfEnd147
+IfEnd:                                            ; preds = %IfEnd.sink.split, %IfThen, %ForBody48
+  %fadd201 = fadd float %phi.0263, 0x3F947AE140000000
+  %fpext52 = fpext float %fadd201 to double
+  %fcmp53 = fcmp olt double %fpext52, 6.280000e+00
+  br i1 %fcmp53, label %ForBody48, label %ForEnd50
 
-IfEnd147:                                         ; preds = %IfElse, %IfThen146
-  br label %IfEnd139
+IfThen177:                                        ; preds = %IfThen
+  store double %fpext87, ptr %element.address, align 8
+  %icmp191.not = icmp eq i8 %fptoui161, 0
+  %element.address198 = getelementptr i8, ptr %runtime.array9262, i64 %31
+  br i1 %icmp191.not, label %IfEnd.sink.split, label %IfThen187
 
-IfElse:                                           ; preds = %IfThen138
-  %o156 = load i32, ptr %o, align 4
-  %element.address157 = getelementptr i8, ptr %runtime.array6, i32 %o156
-  %element.address158 = getelementptr [12 x i8], ptr %shades, i32 0, i64 0
-  %element.value159 = load i8, ptr %element.address158, align 1
-  store i8 %element.value159, ptr %element.address157, align 1
-  br label %IfEnd147
+IfThen187:                                        ; preds = %IfThen177
+  %32 = sext i8 %fptoui161 to i64
+  %element.address195 = getelementptr [12 x i8], ptr %shades, i64 0, i64 %32
+  %element.value196 = load i8, ptr %element.address195, align 1
+  br label %IfEnd.sink.split
 
-ForCondition163:                                  ; preds = %ForIncrement165, %ForEnd
-  %i167 = load i32, ptr %i, align 4
-  %Width168 = load i32, ptr %Width, align 4
-  %Height169 = load i32, ptr %Height, align 4
-  %mul170 = mul i32 %Width168, %Height169
-  %icmp171 = icmp slt i32 %i167, %mul170
-  br i1 %icmp171, label %ForBody164, label %ForEnd166
+ForBody205:                                       ; preds = %ForEnd, %IfEnd219
+  %indvars.iv = phi i64 [ 0, %ForEnd ], [ %indvars.iv.next, %IfEnd219 ]
+  %element.address216 = getelementptr i8, ptr %runtime.array9262, i64 %indvars.iv
+  %element.value217 = load i8, ptr %element.address216, align 1
+  call void @AstraCLib_PrintChar(i8 %element.value217)
+  %33 = trunc nuw nsw i64 %indvars.iv to i16
+  %urem = urem i16 %33, 80
+  %icmp228 = icmp eq i16 %urem, 79
+  br i1 %icmp228, label %IfThen218, label %IfEnd219
 
-ForBody164:                                       ; preds = %ForCondition163
-  %i172 = load i32, ptr %i, align 4
-  %element.address173 = getelementptr i8, ptr %runtime.array6, i32 %i172
-  %element.value174 = load i8, ptr %element.address173, align 1
-  call void @AstraCLib_PrintChar(i8 %element.value174)
-  %i177 = load i32, ptr %i, align 4
-  %Width178 = load i32, ptr %Width, align 4
-  %srem = srem i32 %i177, %Width178
-  %sext179 = sext i32 %srem to i64
-  %Width180 = load i32, ptr %Width, align 4
-  %sext181 = sext i32 %Width180 to i64
-  %sub = sub i64 %sext181, 1
-  %icmp182 = icmp eq i64 %sext179, %sub
-  br i1 %icmp182, label %IfThen175, label %IfEnd176
-
-ForIncrement165:                                  ; preds = %IfEnd176
-  %load183 = load i32, ptr %i, align 4
-  %inc = add i32 %load183, 1
-  store i32 %inc, ptr %i, align 4
-  br label %ForCondition163
-
-ForEnd166:                                        ; preds = %ForCondition163
-  %load184 = load double, ptr %A, align 8
-  %fadd185 = fadd double %load184, 4.000000e-02
-  store double %fadd185, ptr %A, align 8
-  %load186 = load double, ptr %B, align 8
-  %fadd187 = fadd double %load186, 2.000000e-02
-  store double %fadd187, ptr %B, align 8
+ForEnd207:                                        ; preds = %IfEnd219
+  %34 = fadd <2 x float> %2, <float 0x3F947AE140000000, float 0x3FA47AE140000000>
   br label %WhileCondition
 
-IfThen175:                                        ; preds = %ForBody164
+IfThen218:                                        ; preds = %ForBody205
   call void @AstraCLib_PrintChar(i8 10)
-  br label %IfEnd176
+  br label %IfEnd219
 
-IfEnd176:                                         ; preds = %IfThen175, %ForBody164
-  br label %ForIncrement165
+IfEnd219:                                         ; preds = %IfThen218, %ForBody205
+  %indvars.iv.next = add nuw nsw i64 %indvars.iv, 1
+  %exitcond.not = icmp eq i64 %indvars.iv.next, 1760
+  br i1 %exitcond.not, label %ForEnd207, label %ForBody205
 }
+
+attributes #0 = { noreturn }

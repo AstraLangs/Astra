@@ -67,6 +67,45 @@ public class TypeSystem(CompilerOptions options)
         };
     }
     
+    public static PrimitiveTypeKind GetTypeByWidth(int width, PrimitiveTypeKind type)
+    {
+        PrimitiveTypeKind result;
+        
+        if (width == 1)
+            result = PrimitiveTypeKind.Boolean;
+
+        if (IsSignedIntegerType(type))
+            result = width switch
+            {
+                8 => PrimitiveTypeKind.Int8,
+                16 => PrimitiveTypeKind.Int16,
+                32 => PrimitiveTypeKind.Int32,
+                64 => PrimitiveTypeKind.Int64,
+                128 => PrimitiveTypeKind.Int128,
+            };
+        
+        if (IsUnsignedIntegerType(type))
+            result = width switch
+            {
+                8 => PrimitiveTypeKind.UInt8,
+                16 => PrimitiveTypeKind.UInt16,
+                32 => PrimitiveTypeKind.UInt32,
+                64 => PrimitiveTypeKind.UInt64,
+                128 => PrimitiveTypeKind.UInt128,
+            };
+
+        if (IsFloatingType(type))
+            result = width switch
+            {
+                16 => PrimitiveTypeKind.Float16,
+                32 => PrimitiveTypeKind.Float32,
+                64 => PrimitiveTypeKind.Float64,
+                128 => PrimitiveTypeKind.Float128,
+            };
+        
+        throw new InvalidDataException("Invalid primitive type passed into TypeSystem.GetTypeByWidth()");
+    }
+    
     public static string GetTypeName(TypeBase type)
     {
         switch (type)
@@ -305,30 +344,52 @@ public class TypeSystem(CompilerOptions options)
         return PromoteIntegerKinds(leftKind, rightKind);
     }
     
-    public PrimitiveTypeKind PromoteIntegerKinds(PrimitiveTypeKind left, PrimitiveTypeKind right) => GetPlatformSpecificWidth(left) >= GetPlatformSpecificWidth(right) ? left : right;
+    public PrimitiveTypeKind PromoteIntegerKinds(PrimitiveTypeKind left, PrimitiveTypeKind right)
+    {
+        if (left == right)
+            return left;
 
+        bool leftSigned = IsSignedIntegerType(left);
+        bool rightSigned = IsSignedIntegerType(right);
+
+        int leftWidth = GetPlatformSpecificWidth(left);
+        int rightWidth = GetPlatformSpecificWidth(right);
+
+        if (leftSigned == rightSigned)
+            return leftWidth >= rightWidth ? left : right;
+
+        PrimitiveTypeKind signedType = leftSigned ? left : right;
+        PrimitiveTypeKind unsignedType = leftSigned ? right : left;
+
+        int signedWidth = leftSigned ? leftWidth : rightWidth;
+        int unsignedWidth = leftSigned ? rightWidth : leftWidth;
+
+        if (signedWidth > unsignedWidth)
+            return signedType;
+
+        return GetTypeByWidth(unsignedWidth, PrimitiveTypeKind.Int);
+    }
     public PrimitiveTypeKind PromoteFloatingKinds(PrimitiveTypeKind left, PrimitiveTypeKind right) => GetPlatformSpecificWidth(left) >= GetPlatformSpecificWidth(right) ? left : right;
 
     public PrimitiveTypeKind PromoteMixedKinds(PrimitiveTypeKind left, PrimitiveTypeKind right)
     {
         PrimitiveTypeKind integer = IsFloatingType(left) ? right : left;
         PrimitiveTypeKind floating = IsFloatingType(left) ? left : right;
-            
-        int intBits = GetPlatformSpecificWidth(integer);
+
+        int integerBits = GetPlatformSpecificWidth(integer);
 
         if (IsSignedIntegerType(integer))
-            intBits--;
+            integerBits--;
         
-        if (intBits <= GetPlatformSpecificWidth(floating))
+        if (integerBits <= GetWidth(floating))
             return floating;
-        
-        if (floating == PrimitiveTypeKind.Float16)
-            return PrimitiveTypeKind.Float32;
-        
-        if (floating == PrimitiveTypeKind.Float32)
-            return PrimitiveTypeKind.Float64;
-        
-        return floating;
+
+        return floating switch
+        {
+            PrimitiveTypeKind.Float16 => PrimitiveTypeKind.Float32,
+            PrimitiveTypeKind.Float32 => PrimitiveTypeKind.Float64,
+            _ => throw new InvalidOperationException($"Cannot safely promote '{integer}' and '{floating}'.")
+        };
     }
     
     #endregion
