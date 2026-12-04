@@ -1,0 +1,31 @@
+int32 first = 5;
+int32 second = 10;
+
+fn main(int64 args) : int64
+{
+    //str string1 = $"{first} + {second} = {first + second}";
+    str string2 = "Hello World!";
+
+    test(string2);
+    test("Hello World!");
+    testint(5);
+
+    return 0;
+}
+
+fn castTest() : void
+{
+    int8 num1 = 5;
+    float32 num2 = (float32)num1;
+}
+
+fn arrayTest() : void
+{
+    int32 n = 5;
+    int32[n] RTEmptyArr = [];
+
+    RTEmptyArr[1] = 100;
+}
+
+extern fn test(str text) : void;
+extern fn testint(int32 num): void;
