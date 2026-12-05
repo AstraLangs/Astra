@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using Astra.Objects.Enums;
+using Astra.Objects.Interfaces;
 using Astra.Objects.Parser;
 using Astra.Objects.Semantic;
 using LLVMSharp.Interop;
@@ -38,21 +39,32 @@ public class LLVMBackend() : IBackend
             EmitKind.Exe
         ]
     };
-
-    public BackendResult Compile(BackendContext context)
+    
+    public LLVMBackend(BackendContext context) : this()
     {
-        using LLVMContextRef llvmContext = LLVMContextRef.Create();
-        
-        LLVMInitializer initializer = new(context);
-        initializer.Init(out LLVMTargetMachineRef targetMachine);
-        
-        List<LLVMModuleContext> modules = [];
-        foreach (ModuleNode moduleNode in context.SemanticResult.Program.Modules)
-        {
-            ModuleSymbol moduleSymbol = context.SemanticResult.Symbols.GetModule(moduleNode.Name);
-            LLVMModuleRef module = llvmContext.CreateModuleWithName(moduleNode.Name);
+        _context = context;
+        _llvmContext = LLVMContextRef.Create();
+        _initializer = new(_context);
 
-            initializer.InitModule(module);
+        _initializer.Init(out LLVMTargetMachineRef targetMachine);
+        _targetMachine = targetMachine;
+    }
+    
+    private BackendContext _context;
+    private LLVMContextRef _llvmContext;
+    private LLVMInitializer _initializer;
+    private LLVMTargetMachineRef _targetMachine;
+
+    private List<LLVMModuleContext> modules = [];
+
+    public int Compile()
+    {
+        foreach (ModuleNode moduleNode in _context.SemanticResult.Program.Modules)
+        {
+            ModuleSymbol moduleSymbol = _context.SemanticResult.Symbols.GetModule(moduleNode.Name);
+            LLVMModuleRef module = _llvmContext.CreateModuleWithName(moduleNode.Name);
+
+            _initializer.InitModule(module);
 
             modules.Add(new LLVMModuleContext(
                 moduleNode,
@@ -61,13 +73,66 @@ public class LLVMBackend() : IBackend
             ));
         }
         
-        LLVMCodeGenerator codeGenerator = new(llvmContext, context);
+        LLVMCodeGenerator codeGenerator = new(_llvmContext, _context);
         codeGenerator.Generate(modules);
 
         int exitCode = 0;
+        foreach (LLVMModuleContext moduleContext in modules)
+        {
+            unsafe
+            {
+                sbyte* moduleErrorSbyte = null;
+
+                int result = LLVMSharp.Interop.LLVM.VerifyModule(moduleContext.Module, LLVMVerifierFailureAction.LLVMReturnStatusAction, &moduleErrorSbyte);
+                exitCode = result;
+
+                if (result != 0)
+                {
+                    string moduleError = moduleErrorSbyte != null ? Marshal.PtrToStringUTF8((IntPtr)moduleErrorSbyte) ?? "Unknown error" : "Unknown LLVM error";
+
+                    if (moduleErrorSbyte != null)
+                        LLVMNative.DisposeMessage((IntPtr)moduleErrorSbyte);
+
+                    _context.ConsoleLogger.Report(DiagnosticSeverity.Error, $"LLVM validation failed:\n{moduleError}");
+                }
+            }
+        }
         
+        return exitCode;
+    }
+
+    public int Optimize()
+    {
+        int exitCode = 0;
+        foreach (LLVMModuleContext moduleContext in modules)
+        { 
+            unsafe
+            {
+                LLVMPassBuilderOptionsRef options = LLVMSharp.Interop.LLVM.CreatePassBuilderOptions();
+                IntPtr pipelinePtr = Marshal.StringToHGlobalAnsi($"default<{_context.CompilerOptions.Optimization}>");
+
+                try
+                {
+                    LLVMErrorRef error = LLVMSharp.Interop.LLVM.RunPasses(moduleContext.Module, (sbyte*)pipelinePtr, _targetMachine, options);
+                    exitCode = error.Handle.ToInt32();
+                }
+                finally
+                {
+                    Marshal.FreeHGlobal(pipelinePtr); 
+                    LLVMSharp.Interop.LLVM.DisposePassBuilderOptions(options);
+                }
+            }
+        }
+        
+        return exitCode;
+    }
+
+    public BackendResult Emit()
+    {
+        int exitCode = 0;
+
         List<BackendOutput> outputs = [];
-        switch (context.CompilerOptions.Emit)
+        switch (_context.CompilerOptions.Emit)
         {
             case EmitKind.IR:
                 foreach (LLVMModuleContext moduleContext in modules)
@@ -86,7 +151,7 @@ public class LLVMBackend() : IBackend
             case EmitKind.Assembly:
                 foreach (LLVMModuleContext moduleContext in modules)
                 {
-                    int failed = LLVMNative.TargetMachineEmitToMemoryBuffer(targetMachine, moduleContext.Module, LLVMCodeGenFileType.LLVMAssemblyFile, out IntPtr errorMessage, out LLVMMemoryBufferRef buffer);
+                    int failed = LLVMNative.TargetMachineEmitToMemoryBuffer(_targetMachine, moduleContext.Module, LLVMCodeGenFileType.LLVMAssemblyFile, out IntPtr errorMessage, out LLVMMemoryBufferRef buffer);
                     exitCode = failed;
                     
                     if (failed != 0)
@@ -96,7 +161,7 @@ public class LLVMBackend() : IBackend
                         if (errorMessage != IntPtr.Zero)
                             LLVMNative.DisposeMessage(errorMessage);
 
-                        context.ConsoleLogger.Report(DiagnosticSeverity.Error, $"Assembly emission failed:\n{errorMessage}");
+                        _context.ConsoleLogger.Report(DiagnosticSeverity.Error, $"Assembly emission failed:\n{errorMessage}");
                     }
                     
                     byte[] asm = LLVMNative.GetBufferBytes(buffer);                    
@@ -109,38 +174,7 @@ public class LLVMBackend() : IBackend
             case EmitKind.Exe:
                 foreach (LLVMModuleContext moduleContext in modules)
                 {
-                    unsafe
-                    {
-                        sbyte* moduleErrorSbyte = null;
-
-                        int result = LLVMSharp.Interop.LLVM.VerifyModule(moduleContext.Module, LLVMVerifierFailureAction.LLVMReturnStatusAction, &moduleErrorSbyte);
-                        exitCode = result;
-
-                        if (result != 0)
-                        {
-                            string moduleError = moduleErrorSbyte != null ? Marshal.PtrToStringUTF8((IntPtr)moduleErrorSbyte) ?? "Unknown error" : "Unknown LLVM error";
-
-                            if (moduleErrorSbyte != null)
-                                LLVMNative.DisposeMessage((IntPtr)moduleErrorSbyte);
-
-                            context.ConsoleLogger.Report(DiagnosticSeverity.Error, $"LLVM validation failed:\n{moduleError}");
-                            continue;
-                        }
-                    }
-                    
-                    /*unsafe
-                    {
-                        LLVMPassBuilderOptionsRef options = LLVMSharp.Interop.LLVM.CreatePassBuilderOptions();
-                        
-                        LLVMErrorRef error = LLVMSharp.Interop.LLVM.RunPasses(
-                            moduleContext.Module,
-                            (sbyte*)Marshal.StringToHGlobalAnsi("default<O3>"),
-                            targetMachine,
-                            options
-                        );
-                    }*/
-
-                    int failed = LLVMNative.TargetMachineEmitToMemoryBuffer(targetMachine, moduleContext.Module, LLVMCodeGenFileType.LLVMObjectFile, out IntPtr errorMessage, out LLVMMemoryBufferRef buffer);
+                    int failed = LLVMNative.TargetMachineEmitToMemoryBuffer(_targetMachine, moduleContext.Module, LLVMCodeGenFileType.LLVMObjectFile, out IntPtr errorMessage, out LLVMMemoryBufferRef buffer);
                     exitCode = failed;
 
                     if (failed != 0)
@@ -150,7 +184,7 @@ public class LLVMBackend() : IBackend
                         if (errorMessage != IntPtr.Zero)
                             LLVMNative.DisposeMessage(errorMessage);
 
-                        context.ConsoleLogger.Report(DiagnosticSeverity.Error, $"Assembly emission failed:\n{error}");
+                        _context.ConsoleLogger.Report(DiagnosticSeverity.Error, $"Assembly emission failed:\n{error}");
                     }
                     
                     byte[] o = LLVMNative.GetBufferBytes(buffer);
@@ -158,7 +192,7 @@ public class LLVMBackend() : IBackend
                 }
                 break;
         }
-
+        
         return new BackendResult(outputs, exitCode);
     }
 }

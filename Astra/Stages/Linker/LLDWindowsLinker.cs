@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
+using Astra.Objects.Interfaces;
 
 namespace Astra.Objects.Linker.LLD;
 
@@ -57,15 +58,15 @@ public class LLDWindowsLinker : ILinker
         
         startInfo.ArgumentList.Add(@"D:\Projects\CLion\AstraCLib\cmake-build-release-visual-studio\AstraCLib.lib");
         
-        foreach (var args in startInfo.ArgumentList)
-            Console.WriteLine($"lld: {args}");
-        
         foreach (string objectFile in objectFiles)
             startInfo.ArgumentList.Add(objectFile);
 
         if (libraries != null)
             foreach (string library in libraries)
                 startInfo.ArgumentList.Add(library);
+        
+        foreach (var args in startInfo.ArgumentList)
+            Console.WriteLine($"lld: {args}");
         
         using Process process = new();
         process.StartInfo = startInfo;

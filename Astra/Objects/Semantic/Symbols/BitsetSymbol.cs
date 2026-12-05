@@ -1,4 +1,5 @@
 using Astra.Objects.Enums;
+using Astra.Objects.Interfaces;
 using Astra.Objects.Parser;
 
 namespace Astra.Objects.Semantic;

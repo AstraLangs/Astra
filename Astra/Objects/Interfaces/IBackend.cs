@@ -1,8 +1,11 @@
-namespace Astra.Objects.Backend;
+using Astra.Objects.Backend;
+using Astra.Objects.Backend.LLVM;
+
+namespace Astra.Objects.Interfaces;
 
 public interface IBackend
 {
-    BackendInfo Info { get; }
-
-    BackendResult Compile(BackendContext context);
+    int Compile();
+    int Optimize();
+    BackendResult Emit();
 }

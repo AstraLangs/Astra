@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Astra.Objects.Enums;
+using Astra.Objects.Interfaces;
 using Astra.Objects.Parser;
 using Astra.Objects.Parser.Expression;
 using Astra.Objects.Parser.Expression.InterpolatedString;

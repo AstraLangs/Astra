@@ -1,4 +1,4 @@
-namespace Astra.Objects.Assembler;
+namespace Astra.Objects.Interfaces;
 
 public interface IAssembler
 {

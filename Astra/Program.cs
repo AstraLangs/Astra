@@ -6,6 +6,7 @@ using Astra.Objects.Backend;
 using Astra.Objects.Backend.LLVM;
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
+using Astra.Objects.Interfaces;
 using Astra.Objects.Linker;
 using Astra.Objects.Linker.LLD;
 using Astra.Objects.Parser;
@@ -149,20 +150,40 @@ class Program
             CompilerOptions = options,
             ConsoleLogger = _logger
         };
-
-        IBackend backend;
+        
         if (options.BackendType == BackendType.LLVM)
-            backend = new LLVMBackend();
+            ExecuteBackend(new LLVMBackend(backendContext), sourceObjects, options);
         else
             throw new NotImplementedException();
+    }
 
+    private static async Task ExecuteBackend(IBackend backend, List<SourceObject> sourceObjects, CompilerOptions options)
+    {
         _logger.Debug("Starting AST lowering to IR");
         
-        BackendResult backendResult;
+        int codeGenExit;
         using (_logger.Measure("Backend"))
-            backendResult = backend.Compile(backendContext);
+            codeGenExit = backend.Compile();
         
-        _logger.Debug($"Backend ({options.BackendType.ToString()}) execution result code: {backendResult.ExitCode}");
+        _logger.Debug($"Backend ({options.BackendType.ToString()}) execution result code: {codeGenExit}");
+        
+        if (_logger.errorCount > 0)
+            return; 
+        
+        _logger.Debug("Starting Optimization passes");
+        
+        int optimizedCodeGenExit;
+        using (_logger.Measure("Optimization"))
+            optimizedCodeGenExit = backend.Optimize();
+        
+        _logger.Debug($"Optimization result code: {optimizedCodeGenExit}");
+        
+        if (_logger.errorCount > 0)
+            return; 
+        
+        BackendResult backendResult;
+        using (_logger.Measure("Emission"))
+            backendResult = backend.Emit();
         
         if (_logger.errorCount > 0)
             return; 

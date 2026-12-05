@@ -6,7 +6,7 @@
   "CompilerOptions": {
     "OutputFile": null,
     "OutputPath": null,
-    "Optimization": "O0",
+    "Optimization": "O3",
     "Target": {
       "OS": "Windows",
       "Arch": "x86_64",
