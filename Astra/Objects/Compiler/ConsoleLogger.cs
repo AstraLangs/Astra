@@ -1,10 +1,8 @@
 using System.Diagnostics;
-using Astra.Objects;
-using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
 
-namespace Astra;
+namespace Astra.Objects.Compiler;
 
 public class ConsoleLogger (bool verbose)
 {

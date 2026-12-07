@@ -1,3 +1,4 @@
+using Astra.Objects.Compiler;
 using Astra.Objects.Parser;
 using Astra.Objects.Parser.Statement.Declaration;
 

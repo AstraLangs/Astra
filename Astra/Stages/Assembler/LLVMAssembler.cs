@@ -1,6 +1,6 @@
 using Astra.Objects.Interfaces;
 
-namespace Astra.Objects.Assembler;
+namespace Astra.Stages.Assembler;
 
 public class LLVMAssembler : IAssembler
 {

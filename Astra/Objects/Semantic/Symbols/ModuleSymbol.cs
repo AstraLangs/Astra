@@ -1,8 +1,7 @@
 using Astra.Objects.Enums;
 using Astra.Objects.Interfaces;
-using Astra.Objects.Parser;
 
-namespace Astra.Objects.Semantic;
+namespace Astra.Objects.Semantic.Symbols;
 
 public class ModuleSymbol(string name, Scope scope) : SymbolBase(name, SymbolKind.Module), IScopedSymbol
 {

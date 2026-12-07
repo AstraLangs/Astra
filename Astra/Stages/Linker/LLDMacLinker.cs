@@ -1,4 +1,4 @@
-namespace Astra.Objects.Linker.LLD;
+namespace Astra.Stages.Linker;
 
 public class LLDMacLinker
 {

@@ -1,14 +1,16 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using Astra.Objects.Backend;
+using Astra.Objects.Backend.LLVM;
 using Astra.Objects.Enums;
 using Astra.Objects.Interfaces;
 using Astra.Objects.Parser;
-using Astra.Objects.Semantic;
+using Astra.Objects.Semantic.Symbols;
 using LLVMSharp.Interop;
 using Architecture = Astra.Objects.Enums.Architecture;
 using OperatingSystem = Astra.Objects.Enums.OperatingSystem;
 
-namespace Astra.Objects.Backend.LLVM;
+namespace Astra.Stages.Backend.LLVM;
 
 public class LLVMBackend() : IBackend
 {

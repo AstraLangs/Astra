@@ -1,6 +1,6 @@
 using Astra.Objects.Enums;
 
-namespace Astra.Objects.Semantic;
+namespace Astra.Objects.Semantic.Symbols;
 
 public class ImportSymbol(string name, ModuleSymbol module) : SymbolBase(name, SymbolKind.Import)
 {

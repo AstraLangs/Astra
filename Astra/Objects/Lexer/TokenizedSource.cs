@@ -1,6 +1,6 @@
 using Astra.Objects.Compiler;
 
-namespace Astra.Objects;
+namespace Astra.Objects.Lexer;
 
 public class TokenizedSource(SourceObject sourceObject, List<Token> tokens, HashSet<string> knownTypes)
 {

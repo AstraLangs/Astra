@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using Astra.Objects.Enums;
 using Astra.Objects.Backend;
+using Astra.Objects.Lexer;
 using Astra.Objects.Parser;
 using Astra.Objects.Semantic;
 using Newtonsoft.Json;

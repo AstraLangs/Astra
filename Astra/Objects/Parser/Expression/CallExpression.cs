@@ -1,4 +1,5 @@
 using Astra.Objects.Semantic;
+using Astra.Objects.Semantic.Symbols;
 using Newtonsoft.Json;
 
 namespace Astra.Objects.Parser.Expression;

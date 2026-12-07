@@ -1,7 +1,6 @@
 using Astra.Objects.Enums;
-using Astra.Objects.Parser;
 
-namespace Astra.Objects.Semantic;
+namespace Astra.Objects.Semantic.Symbols;
 
 public class TypeParameterSymbol(string name) : SymbolBase(name, SymbolKind.TypeParameter)
 {

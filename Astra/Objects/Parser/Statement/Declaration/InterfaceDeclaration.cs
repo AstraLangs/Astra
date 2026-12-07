@@ -1,3 +1,4 @@
+using Astra.Objects.Enums;
 using Astra.Objects.TypeSystem;
 
 namespace Astra.Objects.Parser.Statement.Declaration;

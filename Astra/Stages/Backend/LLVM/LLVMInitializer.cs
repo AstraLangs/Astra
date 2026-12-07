@@ -1,7 +1,8 @@
+using Astra.Objects.Backend;
 using Astra.Objects.Enums;
 using LLVMSharp.Interop;
 
-namespace Astra.Objects.Backend.LLVM;
+namespace Astra.Stages.Backend.LLVM;
 
 public class LLVMInitializer(BackendContext context)
 {

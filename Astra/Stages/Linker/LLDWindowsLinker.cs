@@ -4,7 +4,7 @@ using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Interfaces;
 
-namespace Astra.Objects.Linker.LLD;
+namespace Astra.Stages.Linker;
 
 public class LLDWindowsLinker : ILinker
 {
@@ -56,7 +56,7 @@ public class LLDWindowsLinker : ILinker
         startInfo.ArgumentList.Add("oldnames.lib");
         startInfo.ArgumentList.Add("kernel32.lib");
         
-        startInfo.ArgumentList.Add(@"D:\Projects\CLion\AstraCLib\cmake-build-release-visual-studio\AstraCLib.lib");
+        startInfo.ArgumentList.Add("AstraCLib.lib");
         
         foreach (string objectFile in objectFiles)
             startInfo.ArgumentList.Add(objectFile);

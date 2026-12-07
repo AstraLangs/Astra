@@ -7,12 +7,14 @@ using Astra.Objects.Backend.LLVM;
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Interfaces;
+using Astra.Objects.Lexer;
 using Astra.Objects.Linker;
-using Astra.Objects.Linker.LLD;
 using Astra.Objects.Parser;
 using Astra.Objects.Semantic;
 using Astra.Objects.TypeSystem;
 using Astra.Stages;
+using Astra.Stages.Backend.LLVM;
+using Astra.Stages.Linker;
 
 namespace Astra;
 

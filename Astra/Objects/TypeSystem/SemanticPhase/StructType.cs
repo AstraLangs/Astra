@@ -1,5 +1,6 @@
 using Newtonsoft.Json;
 using Astra.Objects.Semantic;
+using Astra.Objects.Semantic.Symbols;
 
 namespace Astra.Objects.TypeSystem.SemanticPhase;
 

@@ -1,4 +1,4 @@
-namespace Astra.Objects;
+namespace Astra.Objects.Enums;
 
 public enum ModifierKind : byte
 {

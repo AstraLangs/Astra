@@ -1,5 +1,6 @@
 using Astra.Objects;
 using Astra.Objects.Enums;
+using Astra.Objects.Lexer;
 
 namespace Astra.Stages;
 

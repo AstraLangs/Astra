@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using LLVMSharp.Interop;
 
+namespace Astra.Stages.Backend.LLVM;
+
 internal static class LLVMNative
 {
     private const string Library = "libLLVM";

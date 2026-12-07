@@ -12,6 +12,7 @@ using Astra.Objects.Parser.Statement;
 using Astra.Objects.Parser.Statement.ControlFlow;
 using Astra.Objects.Parser.Statement.Declaration;
 using Astra.Objects.Semantic;
+using Astra.Objects.Semantic.Symbols;
 using Astra.Objects.TypeSystem;
 using Astra.Objects.TypeSystem.SemanticPhase;
 using BinaryExpression = Astra.Objects.Parser.Expression.BinaryExpression;

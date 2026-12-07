@@ -3,6 +3,7 @@ using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser.Expression;
 using Astra.Objects.Semantic;
+using Astra.Objects.Semantic.Symbols;
 using Astra.Objects.TypeSystem.SemanticPhase;
 using Microsoft.VisualBasic.CompilerServices;
 

@@ -1,4 +1,6 @@
+using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
+using Astra.Objects.Semantic.Symbols;
 using Astra.Objects.TypeSystem;
 using Newtonsoft.Json;
 
