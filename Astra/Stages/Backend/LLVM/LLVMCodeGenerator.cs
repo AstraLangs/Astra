@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq.Expressions;
 using System.Numerics;
 using System.Runtime.InteropServices;
@@ -1138,7 +1139,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
             LiteralKind.Integer => TypeSystem.TypeSystem.IsFloatingType(targetType)
                 ? LLVMValueRef.CreateConstReal(type, Convert.ToDouble(literal.Value))
                 : LLVMValueRef.CreateConstInt(type, unchecked((ulong)Convert.ToInt64(literal.Value)), true),
-            LiteralKind.Float => LLVMValueRef.CreateConstReal(type, Convert.ToDouble(literal.Value)),
+            LiteralKind.Float => LLVMValueRef.CreateConstReal(type, Convert.ToDouble(literal.Value, CultureInfo.InvariantCulture)),
             LiteralKind.Boolean => LLVMValueRef.CreateConstInt(_context.Int1Type, Convert.ToBoolean(literal.Value) ? 1UL : 0UL, false),
             LiteralKind.Character => LLVMValueRef.CreateConstInt(_context.Int8Type, Convert.ToChar(literal.Value), false),
             LiteralKind.String => _builder.BuildGlobalStringPtr(Convert.ToString(literal.Value) ?? string.Empty, "StringLiteral"),
