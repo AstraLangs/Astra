@@ -20,7 +20,8 @@ namespace Astra;
 
 class Program
 {
-    private static readonly Version Version = new("0.1.0");
+    private static readonly string Version = AstraVersion.Version;
+    private static readonly string Channel = AstraVersion.Channel;
 
     private static ConsoleLogger _logger = null!;
     
@@ -30,10 +31,14 @@ class Program
     {
         try
         {
-            ParseArgs(args, out List<SourceObject> sourceObjects, out CompilerOptions options);
+            _logger = new ConsoleLogger();
+
+            ParseArgs(args, out List<SourceObject> sourceObjects, out CompilerOptions options, out bool continueCompilation);
+
+            if (!continueCompilation)
+                return;
             
-            _logger = new ConsoleLogger(options.Verbose);
-            _logger.Debug($"Astra Compiler v{Version}");
+            _logger.Debug($"Astra Compiler v{Version} ({Channel})");
             _logger.Debug($"Host: {RuntimeInformation.OSDescription} {RuntimeInformation.OSArchitecture}");
             _logger.Debug($"Target: {options.Target.ToLLVMTriple()}");
             _logger.Debug($"Backend: {options.BackendType}");
@@ -41,14 +46,17 @@ class Program
             _logger.Debug($"Optimization Level: {options.Optimization}");
             _logger.Debug($"Emit Kind: {options.Emit}");
             _logger.Debug($"Working Directory: {Path.GetDirectoryName(args[0])}");
-            
+
             ResolveKnownImports();
             await RunCompiler(sourceObjects, options);
         }
         catch (Exception ex)
         {
-            await Console.Error.WriteLineAsync($"ERROR: {ex.Message}");
-            Environment.Exit(1);
+            _logger.Report(DiagnosticSeverity.Error, ex.Message);
+        }
+        finally
+        {
+            _logger.PrintDiagnostics();
         }
     }
     
@@ -100,7 +108,6 @@ class Program
             _logger.Info($"Done in {timer.ElapsedMilliseconds}ms");
             
             _logger.PrintTimings();
-            _logger.PrintDiagnostics();
         }
     }
 
@@ -305,12 +312,62 @@ class Program
             Emit(ast, options, currentFile);
     }
     
-    private static void ParseArgs(string[] args, out List<SourceObject> sourceObjects, out CompilerOptions options)
+    private static void ParseArgs(string[] args, out List<SourceObject> sourceObjects, out CompilerOptions options, out bool continueCompilation)
     {
-        options = new CompilerOptions();
         sourceObjects = [];
+        options = new CompilerOptions();
+        continueCompilation = true;
+
+        switch (args[0])
+        {
+            case "build":
+                break;
+            case "update":
+                _ = UpdateCompiler();
+                continueCompilation = false;
+                break;
+            case "verify":
+                _ = UpdateCompiler(true);
+                continueCompilation = false;
+                break;
+            case "help": 
+                PrintHelp();
+                continueCompilation = false;
+                break;
+            case "version": 
+                PrintVersion(); 
+                continueCompilation = false;
+                break;
+        }
         
-        for (int i = 1; i < args.Length; i++)
+        if (!continueCompilation)
+            return;
+        
+        string file = args[1];
+        switch (file.Split('.')[1])
+        {
+            case "a":
+                sourceObjects.Add(new SourceObject(file, SourceLanguage.A));
+                break;
+            case "as":
+                sourceObjects.Add(new SourceObject(file, SourceLanguage.ASharp));
+                break;
+            case "aproj":
+                sourceObjects.AddRange(ParseAProj(file, out CompilerOptions compilerOptions));
+                options = compilerOptions;
+                break;
+            case "asm":
+            case "s":
+            case "S":
+                sourceObjects.Add(new SourceObject(file, SourceLanguage.Asm));
+                break;
+            case "o":
+            case "obj":
+                sourceObjects.Add(new SourceObject(file, SourceLanguage.Object));
+                break;
+        }
+        
+        for (int i = 2; i < args.Length; i++)
         {
             string arg = args[i];
 
@@ -343,50 +400,58 @@ class Program
                 case "--verbose": 
                     options.Verbose = true; 
                     break;
-                case "-h":
-                case "--help": 
-                    PrintHelp(); 
-                    Environment.Exit(0); 
-                    break;
-                case "-v":
-                case "--version": 
-                    PrintVersion(); 
-                    Environment.Exit(0); 
-                    break;
                 default:
                     if (arg.StartsWith('-')) throw new ArgumentException($"Unknown argument '{arg}'.");
                     break;
             }
         }
         
-        string file = args[0];
-        switch (file.Split('.')[1])
-        {
-            case "a":
-                sourceObjects.Add(new SourceObject(file, SourceLanguage.A));
-                break;
-            case "as":
-                sourceObjects.Add(new SourceObject(file, SourceLanguage.ASharp));
-                break;
-            case "aproj":
-                sourceObjects.AddRange(ParseAProj(file, out CompilerOptions compilerOptions));
-                options = compilerOptions;
-                break;
-            case "asm":
-            case "s":
-            case "S":
-                sourceObjects.Add(new SourceObject(file, SourceLanguage.Asm));
-                break;
-            case "o":
-            case "obj":
-                sourceObjects.Add(new SourceObject(file, SourceLanguage.Object));
-                break;
-        }
-        
+        _logger.SetVerbose(options.Verbose);
         options.OutputPath ??= Path.Combine(Path.GetDirectoryName(file) + Path.DirectorySeparatorChar, "out");
     }
 
     #region Helpers
+
+    private static async Task UpdateCompiler(bool verify = false)
+    {
+        ProcessStartInfo startInfo = new()
+        {
+            FileName = Path.Combine(Environment.CurrentDirectory, "updA"),
+            WorkingDirectory = Environment.CurrentDirectory,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        if (verify)
+            startInfo.ArgumentList.Add("update");
+        else
+            startInfo.ArgumentList.Add("verify");
+
+        startInfo.ArgumentList.Add($"-version {Version}");
+        startInfo.ArgumentList.Add($"-channel {Channel}");
+        
+        using Process process = new();
+        process.StartInfo = startInfo;
+
+        process.Start();
+
+        Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
+        Task<string> errorTask = process.StandardError.ReadToEndAsync();
+
+        await process.WaitForExitAsync();
+
+        string output = await outputTask;
+        string error = await errorTask;
+        
+        if (process.ExitCode != 0)
+            Console.Error.WriteLine(error);
+        
+        if (!string.IsNullOrWhiteSpace(output))
+            _logger.Info(output);
+
+        if (!string.IsNullOrWhiteSpace(error))
+            _logger.Report(DiagnosticSeverity.Error, error);
+    }
     
     private static void Emit(object output, CompilerOptions options, string fileName, EmitKind overrideEmit = EmitKind.None) => Emit(output, options, fileName, out _, overrideEmit);
     
