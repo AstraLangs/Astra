@@ -35,9 +35,10 @@ public class ConsoleLogger ()
     private void Write(string msg)
     {
         string file = CurrentFile.Value ?? "Compiler";
-        
-        lock (_lock) 
-            Console.WriteLine($"{file}: {msg}");
+
+        lock (_lock)
+            foreach (string line in msg.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+                Console.WriteLine($"{file}: {line}");
     }
 
     public void Report(DiagnosticSeverity severity, string msg, SourceSpan? span = null)

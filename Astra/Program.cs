@@ -32,9 +32,20 @@ class Program
         try
         {
             _logger = new ConsoleLogger();
+            
+            switch (args[0])
+            {
+                case "update":
+                    await UpdateCompiler();
+                    return;
+
+                case "verify":
+                    await UpdateCompiler(true);
+                    return;
+            }
 
             ParseArgs(args, out List<SourceObject> sourceObjects, out CompilerOptions options, out bool continueCompilation);
-
+                
             if (!continueCompilation)
                 return;
             
@@ -161,7 +172,7 @@ class Program
         };
         
         if (options.BackendType == BackendType.LLVM)
-            ExecuteBackend(new LLVMBackend(backendContext), sourceObjects, options);
+            await ExecuteBackend(new LLVMBackend(backendContext), sourceObjects, options);
         else
             throw new NotImplementedException();
     }
@@ -322,14 +333,6 @@ class Program
         {
             case "build":
                 break;
-            case "update":
-                _ = UpdateCompiler();
-                continueCompilation = false;
-                break;
-            case "verify":
-                _ = UpdateCompiler(true);
-                continueCompilation = false;
-                break;
             case "help": 
                 PrintHelp();
                 continueCompilation = false;
@@ -407,6 +410,7 @@ class Program
         }
         
         _logger.SetVerbose(options.Verbose);
+        options.OutputFile ??= Path.GetFileName(file);
         options.OutputPath ??= Path.Combine(Path.GetDirectoryName(file) + Path.DirectorySeparatorChar, "out");
     }
 
@@ -414,45 +418,45 @@ class Program
 
     private static async Task UpdateCompiler(bool verify = false)
     {
-        ProcessStartInfo startInfo = new()
+        try
         {
-            FileName = Path.Combine(Environment.CurrentDirectory, "updA"),
-            WorkingDirectory = Environment.CurrentDirectory,
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
-        };
-        if (verify)
-            startInfo.ArgumentList.Add("update");
-        else
-            startInfo.ArgumentList.Add("verify");
+            ProcessStartInfo startInfo = new()
+            {
+                FileName = Path.Combine(Environment.CurrentDirectory, "updA.exe"),
+                WorkingDirectory = Environment.CurrentDirectory,
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
 
-        startInfo.ArgumentList.Add($"-version {Version}");
-        startInfo.ArgumentList.Add($"-channel {Channel}");
-        
-        using Process process = new();
-        process.StartInfo = startInfo;
+            startInfo.ArgumentList.Add(verify ? "verify" : "update");
+            startInfo.ArgumentList.Add("-version");
+            startInfo.ArgumentList.Add(Version);
+            startInfo.ArgumentList.Add("-channel");
+            startInfo.ArgumentList.Add(Channel);
 
-        process.Start();
+            using Process process = Process.Start(startInfo)!;
 
-        Task<string> outputTask = process.StandardOutput.ReadToEndAsync();
-        Task<string> errorTask = process.StandardError.ReadToEndAsync();
+            Task<string> stdout = process.StandardOutput.ReadToEndAsync();
+            Task<string> stderr = process.StandardError.ReadToEndAsync();
 
-        await process.WaitForExitAsync();
+            await process.WaitForExitAsync();
 
-        string output = await outputTask;
-        string error = await errorTask;
-        
-        if (process.ExitCode != 0)
-            Console.Error.WriteLine(error);
-        
-        if (!string.IsNullOrWhiteSpace(output))
-            _logger.Info(output);
+            string output = await stdout;
+            string error = await stderr;
 
-        if (!string.IsNullOrWhiteSpace(error))
-            _logger.Report(DiagnosticSeverity.Error, error);
+            if (!string.IsNullOrWhiteSpace(output))
+                _logger.Info(output);
+
+            if (!string.IsNullOrWhiteSpace(error))
+                _logger.Report(DiagnosticSeverity.Error, error);
+        }
+        catch (Exception e)
+        {
+            _logger.Report(DiagnosticSeverity.Error, e.Message);
+        }
     }
-    
+
     private static void Emit(object output, CompilerOptions options, string fileName, EmitKind overrideEmit = EmitKind.None) => Emit(output, options, fileName, out _, overrideEmit);
     
     private static void Emit(object output, CompilerOptions options, string fileName, out string path, EmitKind overrideEmit)
@@ -492,8 +496,7 @@ class Program
     private static string RequireValue(string[] args, ref int index, string option)
     {
         if (++index >= args.Length)
-            throw new ArgumentException(
-                $"Missing value for '{option}'.");
+            throw new ArgumentException($"Missing value for '{option}'.");
 
         return args[index];
     }

@@ -41,6 +41,9 @@ public class LLDWindowsLinker : ILinker
         
         string path = Path.Combine(_compilerOptions.OutputPath, _compilerOptions.OutputFile + ".exe");
 
+        if (_compilerOptions.Verbose)
+            startInfo.ArgumentList.Add("/verbose");
+        
         startInfo.ArgumentList.Add($"/machine:{GetLLDMachine()}");
         startInfo.ArgumentList.Add($"/subsystem:{_compilerOptions.Target.WindowsSubsystem}");
         startInfo.ArgumentList.Add($"/out:{path}");
@@ -65,14 +68,7 @@ public class LLDWindowsLinker : ILinker
             foreach (string library in libraries)
                 startInfo.ArgumentList.Add(library);
         
-        foreach (var args in startInfo.ArgumentList)
-            Console.WriteLine($"lld: {args}");
-        
-        using Process process = new();
-        process.StartInfo = startInfo;
-
-        if (!process.Start())
-            _logger.Report(DiagnosticSeverity.Error,"Failed to start LLD.");
+        using Process process = Process.Start(startInfo)!;
         
         Task<string> stdout = process.StandardOutput.ReadToEndAsync();
         Task<string> stderr = process.StandardError.ReadToEndAsync();
@@ -86,8 +82,12 @@ public class LLDWindowsLinker : ILinker
             _logger.Info(output);
 
         if (!string.IsNullOrWhiteSpace(error))
-            _logger.Report(DiagnosticSeverity.Error, error);
-
+        {
+            if (process.ExitCode == 0)
+                _logger.Info(error);
+            else
+                _logger.Report(DiagnosticSeverity.Error, error);
+        }
         _logger.Debug($"LLD exit code: {process.ExitCode}");
         return process.ExitCode == 0;
     }
