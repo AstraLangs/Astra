@@ -69,8 +69,8 @@ public class Target
         {
             Architecture.i386 => "i686",
             Architecture.x86_64 => "x86_64",
-            Architecture.Arm32 => "arm32",
-            Architecture.Arm64 => "arm64",
+            Architecture.Arm32 => "aarch32",
+            Architecture.Arm64 => "aarch64",
             _ => throw new InvalidOperationException()
         };
 

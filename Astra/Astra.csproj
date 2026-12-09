@@ -12,7 +12,7 @@
         <PublishTrimmed>false</PublishTrimmed>
         
         <VersionPrefix>0.1.0</VersionPrefix>
-        <VersionSuffix>beta</VersionSuffix>
+        <VersionSuffix>beta1</VersionSuffix>
         <Channel>pre-release</Channel>
         <AssemblyVersion>$(VersionPrefix)</AssemblyVersion>
         <FileVersion>$(VersionPrefix)</FileVersion>

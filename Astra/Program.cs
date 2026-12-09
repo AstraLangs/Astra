@@ -36,11 +36,10 @@ class Program
             switch (args[0])
             {
                 case "update":
-                    await UpdateCompiler();
+                    await UpdateCompiler(args);
                     return;
-
                 case "verify":
-                    await UpdateCompiler(true);
+                    await UpdateCompiler(args, true);
                     return;
             }
 
@@ -333,11 +332,13 @@ class Program
         {
             case "build":
                 break;
-            case "help": 
+            case "-h":
+            case "--help": 
                 PrintHelp();
                 continueCompilation = false;
                 break;
-            case "version": 
+            case "-V":
+            case "--version": 
                 PrintVersion(); 
                 continueCompilation = false;
                 break;
@@ -376,8 +377,10 @@ class Program
 
             switch (arg)
             {
-                case "-out": 
-                    options.OutputFile = RequireValue(args, ref i, "-out"); 
+                case "-o":
+                case "-out":
+                case "--output": 
+                    options.OutputFile = RequireValue(args, ref i, arg); 
                     break;
                 case "-O0": 
                     options.Optimization = OptimizationLevel.O0; 
@@ -397,9 +400,11 @@ class Program
                 case "--emit": 
                     options.Emit = ParseEmit(RequireValue(args, ref i, "--emit")); 
                     break;
+                case "-g":
                 case "--debug": 
                     options.Debug = true; 
                     break;
+                case "-v":
                 case "--verbose": 
                     options.Verbose = true; 
                     break;
@@ -416,13 +421,13 @@ class Program
 
     #region Helpers
 
-    private static async Task UpdateCompiler(bool verify = false)
+    private static async Task UpdateCompiler(string[] args, bool verify = false)
     {
         try
         {
             ProcessStartInfo startInfo = new()
             {
-                FileName = Path.Combine(Environment.CurrentDirectory, "updA.exe"),
+                FileName = Path.Combine(Environment.CurrentDirectory, "updA"),
                 WorkingDirectory = Environment.CurrentDirectory,
                 UseShellExecute = false,
                 RedirectStandardOutput = true,
@@ -430,10 +435,26 @@ class Program
             };
 
             startInfo.ArgumentList.Add(verify ? "verify" : "update");
-            startInfo.ArgumentList.Add("-version");
+            startInfo.ArgumentList.Add("--currentVersion");
             startInfo.ArgumentList.Add(Version);
-            startInfo.ArgumentList.Add("-channel");
+            startInfo.ArgumentList.Add("--channel");
             startInfo.ArgumentList.Add(Channel);
+            startInfo.ArgumentList.Add("--platform");
+            startInfo.ArgumentList.Add(Platform.Current);
+            
+            for (int i = 1; i < args.Length; i++)
+            {
+                switch (args[i])
+                {
+                    case "--force":
+                        startInfo.ArgumentList.Add("--force");
+                        break;
+                    case "--version":
+                        startInfo.ArgumentList.Add("--forcedVersion");
+                        startInfo.ArgumentList.Add(args[++i]);
+                        break;
+                }
+            }
 
             using Process process = Process.Start(startInfo)!;
 
