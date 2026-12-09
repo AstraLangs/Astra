@@ -1,0 +1,13 @@
+# Build
+bin/
+obj/
+
+# JetBrains
+.idea/
+.git/
+*.DotSettings.user
+
+# Visual Studio
+.vs/
+*.user
+*.suo
