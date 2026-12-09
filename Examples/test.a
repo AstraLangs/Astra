@@ -1,3 +1,0 @@
-string y = "hello \"world\""; //this is a comment
-int x += 1000f;
-char ch = '\n';

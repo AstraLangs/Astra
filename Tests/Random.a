@@ -1,8 +1,0 @@
-module Random;
-
-bitset Settings
-{
-    lowPower,
-    Wifi,
-    Bluetooth
-}
