@@ -119,7 +119,7 @@ public class IO(CompilerOptions options, string fileName, ConsoleLogger logger)
                 outputText = WriteProgramNode(validatedAst);
                 break;
             case EmitKind.IR:
-                extension = ".ir";
+                extension = ".ll";
                 if (output is not BackendOutput ir)
                     throw new InvalidDataException();
                 outputText = Encoding.UTF8.GetString(ir.Output);

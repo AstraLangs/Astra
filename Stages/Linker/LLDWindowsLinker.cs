@@ -38,8 +38,12 @@ public class LLDWindowsLinker : ILinker
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
+
+        string fileName = _compilerOptions.OutputFile;
+        if (Path.HasExtension(fileName))
+            fileName = Path.GetFileNameWithoutExtension(fileName);
         
-        string path = Path.Combine(_compilerOptions.OutputPath, _compilerOptions.OutputFile + ".exe");
+        string path = Path.Combine(_compilerOptions.OutputPath, fileName + ".exe");
 
         if (_compilerOptions.Verbose)
             startInfo.ArgumentList.Add("/verbose");

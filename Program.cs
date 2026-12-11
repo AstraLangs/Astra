@@ -439,8 +439,6 @@ class Program
             startInfo.ArgumentList.Add(Version);
             startInfo.ArgumentList.Add("--channel");
             startInfo.ArgumentList.Add(Channel);
-            startInfo.ArgumentList.Add("--platform");
-            startInfo.ArgumentList.Add(Platform.Current);
             
             for (int i = 1; i < args.Length; i++)
             {
@@ -524,7 +522,7 @@ class Program
     
     private static EmitKind ParseEmit(string value)
     {
-        return value switch
+        return value.ToLower() switch
         {
             "tokens" => EmitKind.Tokens,
             "ast" => EmitKind.AST,
