@@ -430,11 +430,14 @@ class Program
                 FileName = Path.Combine(Environment.CurrentDirectory, "updA"),
                 WorkingDirectory = Environment.CurrentDirectory,
                 UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
+                CreateNoWindow = true
             };
 
             startInfo.ArgumentList.Add(verify ? "verify" : "update");
+            startInfo.ArgumentList.Add("--ppid");
+            startInfo.ArgumentList.Add(Process.GetCurrentProcess().Id.ToString());
+            startInfo.ArgumentList.Add("--repo");
+            startInfo.ArgumentList.Add("AstraLangs/Astra");
             startInfo.ArgumentList.Add("--currentVersion");
             startInfo.ArgumentList.Add(Version);
             startInfo.ArgumentList.Add("--channel");
@@ -456,19 +459,7 @@ class Program
 
             using Process process = Process.Start(startInfo)!;
 
-            Task<string> stdout = process.StandardOutput.ReadToEndAsync();
-            Task<string> stderr = process.StandardError.ReadToEndAsync();
-
-            await process.WaitForExitAsync();
-
-            string output = await stdout;
-            string error = await stderr;
-
-            if (!string.IsNullOrWhiteSpace(output))
-                _logger.Info(output);
-
-            if (!string.IsNullOrWhiteSpace(error))
-                _logger.Report(DiagnosticSeverity.Error, error);
+            Environment.Exit(0);
         }
         catch (Exception e)
         {
