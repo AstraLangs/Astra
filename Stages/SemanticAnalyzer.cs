@@ -161,16 +161,16 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         
         parentScope.Declare(enumSymbol);
         
-        CollectEnumMembers(enumDecl.Members);
+        CollectEnumMembers(enumDecl.Members, enumSymbol);
         
         ExitScope();
     }
 
-    private void CollectEnumMembers(List<EnumMember> enumMembers)
+    private void CollectEnumMembers(List<EnumMember> enumMembers, EnumSymbol enumSymbol)
     {
         foreach (EnumMember member in enumMembers)
         {
-            EnumMemberSymbol enumMember = new(member.Name, member.Value, member.Span);
+            EnumMemberSymbol enumMember = new(member.Name, member.Value, enumSymbol, member.Span);
             
             _currentScope.Declare(enumMember);
         }
@@ -189,9 +189,9 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         ExitScope();
     }
 
-    private void CollectBitsetMembers(List<BitsetMember> enumMembers)
+    private void CollectBitsetMembers(List<BitsetMember> bitsetMembers)
     {
-        foreach (BitsetMember member in enumMembers)
+        foreach (BitsetMember member in bitsetMembers)
         {
             BitsetMemberSymbol bitsetMember = new(member.Name, member.Value, member.Span);
             
@@ -1216,7 +1216,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         {
             FieldSymbol field => field.Type,
             BitsetMemberSymbol => new PrimitiveType(PrimitiveTypeKind.Boolean),
-            EnumMemberSymbol enumMember => _typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Int)),
+            EnumMemberSymbol enumMember => new EnumType(enumMember.EnumSymbol),            
             VariableSymbol variable => variable.Type,
             FunctionSymbol function => function.ReturnType,
             EntitySymbol entity => new EntityType(entity),

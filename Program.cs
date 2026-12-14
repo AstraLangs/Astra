@@ -28,6 +28,9 @@ internal static class Program
         {
             _logger = new ConsoleLogger();
             
+            if (args.Length == 0)
+                throw new ArgumentException("Missing arguments, use \"astra help\" to get usage information.");
+            
             switch (args[0])
             {
                 case "update":
@@ -342,6 +345,9 @@ internal static class Program
         if (!continueCompilation)
             return;
         
+        if (args.Length == 1)
+            throw new ArgumentException("Missing file argument, cannot continue compilation without source files.");
+        
         string file = args[1];
         switch (file.Split('.')[1])
         {
@@ -518,8 +524,7 @@ internal static class Program
             "obj" => EmitKind.Object,
             "exe" => EmitKind.Exe,
 
-            _ => throw new ArgumentException(
-                $"Unknown emit type '{value}'.")
+            _ => throw new ArgumentException($"Unknown emit type '{value}'.")
         };
     }
 
