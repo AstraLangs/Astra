@@ -483,11 +483,11 @@ internal static class Program
         foreach (string source in project.Sources)
         {
             string path = Path.Combine(Path.GetDirectoryName(arg), source);
-            SourceLanguage lang = Path.GetExtension(source) switch
+            SourceLanguage lang = Path.GetExtension(source).ToLower() switch
             {
                 ".a" => SourceLanguage.A,
                 ".as" => SourceLanguage.ASharp,
-                ".asm" or ".s" or ".S" => SourceLanguage.Asm,
+                ".asm" or ".s" => SourceLanguage.Asm,
                 ".o"  or ".obj" => SourceLanguage.Object,
                 _ => throw new ArgumentException($"unsupported file type in project: {Path.GetExtension(source)}")
             };
