@@ -1,24 +1,19 @@
 ﻿using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.InteropServices;
-using Astra.Objects;
 using Astra.Objects.Backend;
-using Astra.Objects.Backend.LLVM;
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Interfaces;
 using Astra.Objects.Lexer;
-using Astra.Objects.Linker;
 using Astra.Objects.Parser;
 using Astra.Objects.Semantic;
-using Astra.Objects.TypeSystem;
 using Astra.Stages;
 using Astra.Stages.Backend.LLVM;
 using Astra.Stages.Linker;
 
 namespace Astra;
 
-class Program
+internal static class Program
 {
     private static readonly string Version = AstraVersion.Version;
     private static readonly string Channel = AstraVersion.Channel;
@@ -36,10 +31,10 @@ class Program
             switch (args[0])
             {
                 case "update":
-                    await UpdateCompiler(args);
+                    UpdateCompiler(args);
                     return;
                 case "verify":
-                    await UpdateCompiler(args, true);
+                    UpdateCompiler(args, true);
                     return;
             }
 
@@ -77,7 +72,7 @@ class Program
 
         try
         {
-            List<Task<TokenizedSource>> TokenizeTasks = sourceObjects.Where(o => o.Language != SourceLanguage.Asm && o.Language != SourceLanguage.Object).Select(sourceObject =>
+            List<Task<TokenizedSource>> tokenizeTasks = sourceObjects.Where(o => o.Language != SourceLanguage.Asm && o.Language != SourceLanguage.Object).Select(sourceObject =>
                 Task.Run(() =>
                 {
                     List<Token> tokens = TokenizeSource(sourceObject, options, out HashSet<string> knownTypes);
@@ -85,7 +80,7 @@ class Program
                     return new TokenizedSource(sourceObject, tokens, knownTypes);
                 })).ToList();
             
-            TokenizedSource[] tokenizeResult = await Task.WhenAll(TokenizeTasks);
+            TokenizedSource[] tokenizeResult = await Task.WhenAll(tokenizeTasks);
 
            if (_logger.errorCount > 0 || options.Emit == EmitKind.Tokens)
                return; 
@@ -95,7 +90,7 @@ class Program
             foreach (TokenizedSource tokenizedSource in tokenizeResult)
                 knownTypes.UnionWith(tokenizedSource.KnownTypes);
             
-            List<Task<List<AstNode>>> ParseTasks = tokenizeResult.Select(source =>
+            List<Task<List<AstNode>>> parseTasks = tokenizeResult.Select(source =>
                 Task.Run(() =>
                 {
                     ParseSources(source, knownTypes, options, out List<AstNode> ast);
@@ -103,7 +98,7 @@ class Program
                     return ast;
                 })).ToList();
             
-            List<List<AstNode>> parseResult = (await Task.WhenAll(ParseTasks)).ToList();
+            List<List<AstNode>> parseResult = (await Task.WhenAll(parseTasks)).ToList();
             
             if (_logger.errorCount > 0 || options.Emit == EmitKind.AST)
                 return; 
@@ -421,7 +416,7 @@ class Program
 
     #region Helpers
 
-    private static async Task UpdateCompiler(string[] args, bool verify = false)
+    private static void UpdateCompiler(string[] args, bool verify = false)
     {
         try
         {
@@ -435,7 +430,7 @@ class Program
 
             startInfo.ArgumentList.Add(verify ? "verify" : "update");
             startInfo.ArgumentList.Add("--ppid");
-            startInfo.ArgumentList.Add(Process.GetCurrentProcess().Id.ToString());
+            startInfo.ArgumentList.Add(Environment.ProcessId.ToString());
             startInfo.ArgumentList.Add("--repo");
             startInfo.ArgumentList.Add("AstraLangs/Astra");
             startInfo.ArgumentList.Add("--currentVersion");
