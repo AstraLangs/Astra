@@ -263,22 +263,29 @@ public class TypeSystem(CompilerOptions options)
     
     public static bool IsStringType(TypeBase type) => IsStringType(GetPrimitiveKind(type));
     public static bool IsStringType(PrimitiveTypeKind kind) => kind == PrimitiveTypeKind.String;
-
-    public static bool IsBitsetType(TypeBase typeBase, out BitsetType bitsetType) => (bitsetType = typeBase as BitsetType) is not null;
-    
-    public static bool IsEntityType(TypeBase typeBase, out EntityType entityType) => (entityType = typeBase as EntityType) is not null;
-    
-    public static bool IsEnumType(TypeBase typeBase, out EnumType enumType) => (enumType = typeBase as EnumType) is not null;
-    
-    public static bool IsInterfaceType(TypeBase typeBase, out InterfaceType interfaceType) => (interfaceType = typeBase as InterfaceType) is not null;
-
-    public static bool IsStructType(TypeBase typeBase, out StructType structType) => (structType = typeBase as StructType) is not null;
-    
-    public static bool IsArrayType(TypeBase typeBase) => typeBase is ArrayType;
-    
-    public static bool IsPointerType(TypeBase typeBase) => typeBase is PointerType;
     
     public static bool IsVoidType(TypeBase type) => IsPrimitiveKind(type, out PrimitiveTypeKind primitiveType) && primitiveType == PrimitiveTypeKind.Void;
+
+    public static bool IsBitsetType(TypeBase typeBase, out BitsetType bitsetType) => (bitsetType = typeBase as BitsetType) is not null;
+    public static bool IsBitsetType(TypeBase typeBase) => typeBase is BitsetType;
+
+    public static bool IsEntityType(TypeBase typeBase, out EntityType entityType) => (entityType = typeBase as EntityType) is not null;
+    public static bool IsEntityType(TypeBase typeBase) => typeBase is EntityType;
+    
+    public static bool IsEnumType(TypeBase typeBase, out EnumType enumType) => (enumType = typeBase as EnumType) is not null;
+    public static bool IsEnumType(TypeBase typeBase) => typeBase is EnumType;
+
+    public static bool IsInterfaceType(TypeBase typeBase, out InterfaceType interfaceType) => (interfaceType = typeBase as InterfaceType) is not null;
+    public static bool IsInterfaceType(TypeBase typeBase) => typeBase is InterfaceType;
+
+    public static bool IsStructType(TypeBase typeBase, out StructType structType) => (structType = typeBase as StructType) is not null;
+    public static bool IsStructType(TypeBase typeBase) =>  typeBase is StructType;
+
+    public static bool IsArrayType(TypeBase typeBase, out ArrayType arrayType) => (arrayType = typeBase as ArrayType) is not null;
+    public static bool IsArrayType(TypeBase typeBase) => typeBase is ArrayType;
+    
+    public static bool IsPointerType(TypeBase typeBase, out PointerType arrayType) => (arrayType = typeBase as PointerType) is not null;
+    public static bool IsPointerType(TypeBase typeBase) => typeBase is PointerType;
     
     public static bool IsBitwiseCompatible(TypeBase targetType, TypeBase valueType)
     {
@@ -412,6 +419,9 @@ public class TypeSystem(CompilerOptions options)
             return true;
         
         if (IsPointerType(expectedType) && IsArrayType(actualType))
+            return true;
+        
+        if (IsPointerType(expectedType) && IsIntegerType(actualType))
             return true;
             
         if (expectedType is PrimitiveType expectedPrimitive && actualType is PrimitiveType actualPrimitive &&

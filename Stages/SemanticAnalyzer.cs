@@ -1163,6 +1163,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         {
             LiteralKind.Integer => _typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Int)),
             LiteralKind.Float => _typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Float)),
+            LiteralKind.Hexadecimal => _typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.UInt)),
             LiteralKind.String => new PrimitiveType(PrimitiveTypeKind.String),
             LiteralKind.Character => new PrimitiveType(PrimitiveTypeKind.Character),
             LiteralKind.Boolean => new PrimitiveType(PrimitiveTypeKind.Boolean),

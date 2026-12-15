@@ -86,25 +86,44 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
     {
         int startColumn = _currentColumn;
         int startIndex = _currentIndex;
-        bool hasDot = false;
         
-        while (_currentIndex < input.Length)
+        if (Peek() == '0' && Peek(1) is 'x' or 'X')
         {
-            char ch = Peek();
-            
-            if (IsLetter(Peek()))
-                ThrowError(startColumn, "Invalid character after number");
-            
-            if (!IsDigit(ch) && ch != '.')
-                break;
-            
-            if (ch == '.')
-            {
-                if (hasDot) ThrowError(startColumn, $"Cannot have more than one dot");
-                hasDot = true;
-            }
-
             Advance();
+            Advance();
+
+            int digitStart = _currentIndex;
+
+            while (_currentIndex < input.Length && IsHexDigit(Peek()))
+                Advance();
+
+            if (_currentIndex == digitStart)
+                ThrowError(startColumn, "Hexadecimal number requires at least one digit");
+
+            if (IsLetter(Peek()) || IsDigit(Peek()))
+                ThrowError(startColumn, "Invalid character after hexadecimal number");
+        }
+        else
+        {
+            bool hasDot = false;
+            while (_currentIndex < input.Length)
+            {
+                char ch = Peek();
+            
+                if (IsLetter(ch))
+                    ThrowError(startColumn, "Invalid character after number");
+            
+                if (!IsDigit(ch) && ch != '.')
+                    break;
+            
+                if (ch == '.')
+                {
+                    if (hasDot) ThrowError(startColumn, $"Cannot have more than one dot");
+                    hasDot = true;
+                }
+
+                Advance();
+            }
         }
         
         string buffer = input[startIndex.._currentIndex];
@@ -272,6 +291,8 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
     #region Helpers
 
     private bool IsDigit(char ch) => (uint)(ch - '0') <= 9;
+
+    private bool IsHexDigit(char ch) => IsDigit(ch) || ch is >= 'a' and <= 'f' or >= 'A' and <= 'F';
     
     private bool IsLetter(char ch) => (uint)((ch | 32) - 'a') <= 25;
     

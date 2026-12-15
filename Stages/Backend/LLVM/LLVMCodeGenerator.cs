@@ -362,8 +362,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
 
             LLVMValueRef storage = _builder.BuildAlloca(parameterType, parameterSymbol.Name);
             
-            bool isVolatile = parameterSymbol.Modifiers.Contains(ModifierKind.Volatile);
-            BuildStore(parameter, storage, isVolatile);
+            BuildStore(parameter, storage, IsVolatileSymbol(parameterSymbol));
 
             _variables.Add(parameterSymbol, storage);
         }
@@ -428,8 +427,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
             {
                 LLVMValueRef value = GenerateExpression(variableDecl.Expression, variableDecl.Type);
                 
-                bool isVolatile = variableSymbol.Modifiers.Contains(ModifierKind.Volatile);
-                BuildStore(value, storage, isVolatile);
+                BuildStore(value, storage, IsVolatileSymbol(variableSymbol));
             }
         }
 
@@ -683,8 +681,8 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
 
         if (symbol is VariableSymbol { Type: ArrayType arrayType } && arrayType.ArraySize is not LiteralExpression)
             return storage;
-
-        return _builder.BuildLoad2(GetLLVMType(identifierExpression.ResolvedType), storage, identifierExpression.Name);
+        
+        return BuildLoad(GetLLVMType(identifierExpression.ResolvedType), storage, IsVolatileSymbol(symbol), identifierExpression.Name);
     }
 
     private LLVMValueRef GenerateMemberExpression(MemberExpression memberExpression)
@@ -705,8 +703,8 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
             default:
             {
                 LLVMValueRef address = GenerateAddress(memberExpression);
-
-                return _builder.BuildLoad2(GetLLVMType(memberExpression.ResolvedType), address, memberExpression.Member);
+                
+                return BuildLoad(GetLLVMType(memberExpression.ResolvedType), address, IsVolatileSymbol(symbol), memberExpression.Member);
             }
         }
     }
@@ -865,7 +863,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
             case UnaryOperator.AddressOf:
                 return GenerateAddress(expression.Operand);
             case UnaryOperator.Dereference:
-                return _builder.BuildLoad2(GetLLVMType(((PointerType)GetExpressionType(expression.Operand)).BaseType), GenerateExpression(expression.Operand), "deref");
+                return BuildLoad(GetLLVMType(((PointerType)GetExpressionType(expression.Operand)).BaseType), GenerateExpression(expression.Operand), IsVolatile(expression.Operand), "deref");
             default:
                 throw new NotSupportedException($"Unsupported unary operator: {expression.Operator}");
         }
@@ -877,14 +875,15 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
         TypeBase operandType = GetExpressionType(operand);
         
         bool isFloat = TypeSystem.IsFloatingType(operandType);
+        bool isVolatile = IsVolatile(operand);
 
-        LLVMValueRef value = _builder.BuildLoad2(GetLLVMType(operandType), address, "load");
+        LLVMValueRef value = BuildLoad(GetLLVMType(operandType), address, isVolatile);
 
         LLVMValueRef one = isFloat ? LLVMValueRef.CreateConstReal(GetLLVMType(operandType), 1.0) : LLVMValueRef.CreateConstInt(GetLLVMType(operandType), 1);
 
         LLVMValueRef result = isFloat ? _builder.BuildFAdd(value, one, "inc") : _builder.BuildAdd(value, one, "inc");
 
-        BuildStore(result, address, IsVolatile(operand));
+        BuildStore(result, address, isVolatile);
         return result;
     }
     
@@ -894,14 +893,15 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
         TypeBase operandType = GetExpressionType(operand);
         
         bool isFloat = TypeSystem.IsFloatingType(operandType);
+        bool isVolatile = IsVolatile(operand);
 
-        LLVMValueRef value = _builder.BuildLoad2(GetLLVMType(operandType), address, "load");
+        LLVMValueRef value = BuildLoad(GetLLVMType(operandType), address, isVolatile);
 
         LLVMValueRef one = isFloat ? LLVMValueRef.CreateConstReal(GetLLVMType(operandType), 1.0) : LLVMValueRef.CreateConstInt(GetLLVMType(operandType), 1);
 
         LLVMValueRef result = isFloat ? _builder.BuildFSub(value, one, "inc") : _builder.BuildSub(value, one, "inc");
 
-        BuildStore(result, address, IsVolatile(operand));
+        BuildStore(result, address, isVolatile);
         return result;
     }
 
@@ -949,13 +949,13 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
             return newLeftValue;
         }
 
-        LLVMValueRef left = _builder.BuildLoad2(GetLLVMType(targetType), address, "load");
+        LLVMValueRef left = BuildLoad(GetLLVMType(targetType), address, IsVolatile(expression.Object));
 
         LLVMValueRef result = GenerateCompoundOperation(expression.Operator, left, right, targetType);
 
         result = ConvertValue(result, GetExpressionType(expression.Object), targetType);
-
-        _builder.BuildStore(result, address);
+        
+        BuildStore(result, address, IsVolatile(expression.Object));
 
         return result;
     }
@@ -968,11 +968,13 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
         if (!_bitsetMemberIndices.TryGetValue(member, out uint index))
             throw new InvalidOperationException($"Bitset member '{member.Name}' has no generated index.");
 
+        bool isVolatile = IsVolatile(assignment.Object);
+
         LLVMValueRef parentAddress = GenerateAddress(memberExpression.Object);
 
         LLVMTypeRef storageType = GetLLVMType(memberExpression.ObjectType);
 
-        LLVMValueRef current = _builder.BuildLoad2(storageType, parentAddress, "bitset.current");
+        LLVMValueRef current = BuildLoad(storageType, parentAddress, isVolatile, "bitset.current");
 
         LLVMValueRef value = GenerateExpression(assignment.Value, memberExpression.ResolvedType);
 
@@ -990,7 +992,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
 
         LLVMValueRef updated = _builder.BuildOr(cleared, shiftedValue, "bitset.updated");
 
-        _builder.BuildStore(updated, parentAddress);
+        BuildStore(updated, parentAddress, isVolatile);
 
         return value;
     }
@@ -1040,7 +1042,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
     {
         LLVMValueRef elementAddress = GenerateIndexAddress(indexExpression);
 
-        return _builder.BuildLoad2(GetLLVMType(indexExpression.ResolvedType), elementAddress, "element.value");
+        return BuildLoad(GetLLVMType(indexExpression.ResolvedType), elementAddress, IsVolatile(indexExpression.Object), "element.value");
     }
     
     private LLVMValueRef GenerateInterpolatedStringExpression(InterpolatedStringExpression interpolatedStringExpression)
@@ -1262,6 +1264,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
             {
                 LiteralKind.Integer => GetLLVMPrimitiveType((PrimitiveType)typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Int))),
                 LiteralKind.Float => GetLLVMPrimitiveType((PrimitiveType)typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.Float))),
+                LiteralKind.Hexadecimal => GetLLVMPrimitiveType((PrimitiveType)typeSystem.ResolveSizedType(new PrimitiveType(PrimitiveTypeKind.UInt))),
                 LiteralKind.Boolean => GetLLVMPrimitiveType(new PrimitiveType(PrimitiveTypeKind.Boolean)),
                 LiteralKind.Character => GetLLVMPrimitiveType(new PrimitiveType(PrimitiveTypeKind.Character)),
                 LiteralKind.String => GetLLVMPrimitiveType(new PrimitiveType(PrimitiveTypeKind.String)),
@@ -1279,12 +1282,26 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
             };
         }
         
+        if (targetType is PointerType && literal.Kind is LiteralKind.Integer or LiteralKind.Hexadecimal)
+        {
+            ulong address = literal.Kind switch
+            {
+                LiteralKind.Integer => unchecked((ulong)Convert.ToInt64(literal.Value)),
+                LiteralKind.Hexadecimal => Convert.ToUInt64(literal.Value.ToString()[2..], 16),
+                _ => throw new InvalidOperationException()
+            };
+
+            LLVMTypeRef integerType = _context.Int64Type;
+            LLVMValueRef integerValue = LLVMValueRef.CreateConstInt(integerType, address);
+
+            return _builder.BuildIntToPtr(integerValue, GetLLVMType(targetType), "inttoptr");
+        }
+        
         return literal.Kind switch
         {
-            LiteralKind.Integer => TypeSystem.IsFloatingType(targetType)
-                ? LLVMValueRef.CreateConstReal(type, Convert.ToDouble(literal.Value))
-                : LLVMValueRef.CreateConstInt(type, unchecked((ulong)Convert.ToInt64(literal.Value)), true),
+            LiteralKind.Integer => LLVMValueRef.CreateConstInt(type, unchecked((ulong)Convert.ToInt64(literal.Value)), true),
             LiteralKind.Float => LLVMValueRef.CreateConstReal(type, Convert.ToDouble(literal.Value, CultureInfo.InvariantCulture)),
+            LiteralKind.Hexadecimal => LLVMValueRef.CreateConstInt(type, unchecked((ulong)Convert.ToUInt64(literal.Value.ToString()[2..], 16))),
             LiteralKind.Boolean => LLVMValueRef.CreateConstInt(_context.Int1Type, Convert.ToBoolean(literal.Value) ? 1UL : 0UL, false),
             LiteralKind.Character => LLVMValueRef.CreateConstInt(_context.Int8Type, Convert.ToChar(literal.Value), false),
             LiteralKind.String => _builder.BuildGlobalStringPtr(Convert.ToString(literal.Value) ?? string.Empty, "StringLiteral"),
@@ -1488,18 +1505,21 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
     
     private LLVMValueRef ConvertValue(LLVMValueRef value, TypeBase valueType, TypeBase targetType)
     {
+        if (value.TypeOf == GetLLVMType(targetType))
+            return value;
+        
         if (valueType.Equals(targetType))
             return value;
         
-        if (valueType is NullType && targetType is PointerType)
+        if (TypeSystem.IsVoidType(valueType) && TypeSystem.IsPointerType(targetType))
             return LLVMValueRef.CreateConstNull(GetLLVMType(targetType));
 
         LLVMTypeRef sourceLLVMType = GetLLVMType(valueType);
         LLVMTypeRef targetLLVMType = GetLLVMType(targetType);
 
-        if (valueType is PrimitiveType source && targetType is PrimitiveType target)
+        if (TypeSystem.IsPrimitiveKind(valueType, out PrimitiveTypeKind valueKind) && TypeSystem.IsPrimitiveKind(targetType, out PrimitiveTypeKind targetKind))
         {
-            if (source.TypeKind == target.TypeKind)
+            if (valueKind == targetKind)
                 return value;
             
             bool sourceFloat = TypeSystem.IsFloatingType(valueType);
@@ -1529,7 +1549,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
                 return TypeSystem.IsSignedIntegerType(targetType) ? _builder.BuildFPToSI(value, targetLLVMType, "fptosi") : _builder.BuildFPToUI(value, targetLLVMType, "fptoui");
         }
         
-        if (valueType is ArrayType sourceArray && targetType is PointerType targetPointer)
+        if (TypeSystem.IsArrayType(valueType, out ArrayType sourceArray) && TypeSystem.IsPointerType(targetType, out PointerType targetPointer))
         {
             TypeBase elementType = sourceArray.BaseType;
 
@@ -1539,16 +1559,19 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
             return value;
         }
         
-        if (valueType is PointerType && targetType is PointerType)
+        if (TypeSystem.IsPointerType(valueType) && TypeSystem.IsPointerType(targetType))
             return value;
         
-        if (TypeSystem.IsStringType(valueType) && targetType is PointerType targetPointer1 && TypeSystem.IsCharacterType(targetPointer1.BaseType))
+        if (TypeSystem.IsIntegerType(valueType) && TypeSystem.IsPointerType(targetType))
+            return _builder.BuildIntToPtr(value, targetLLVMType, "inttoptr");
+        
+        if (TypeSystem.IsStringType(valueType) && TypeSystem.IsPointerType(targetType, out PointerType targetPointer1) && TypeSystem.IsCharacterType(targetPointer1.BaseType))
             return value;
         
-        if (valueType is PointerType sourcePointer && TypeSystem.IsCharacterType(sourcePointer.BaseType) && TypeSystem.IsStringType(targetType))
+        if (TypeSystem.IsPointerType(valueType, out PointerType sourcePointer) && TypeSystem.IsCharacterType(sourcePointer.BaseType) && TypeSystem.IsStringType(targetType))
             return value;
         
-        if (targetType is BitsetType && valueType is PrimitiveType)
+        if (TypeSystem.IsIntegerType(valueType) && TypeSystem.IsBitsetType(targetType))
             return value;
         
         if (TypeSystem.IsEnumType(targetType, out EnumType expectedEnum) && TypeSystem.IsEnumType(valueType, out EnumType actualEnum) && expectedEnum.Symbol == actualEnum.Symbol)
@@ -1602,6 +1625,11 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
             _ => null
         };
 
+        return IsVolatileSymbol(symbol);
+    }
+
+    private bool IsVolatileSymbol(SymbolBase symbol)
+    {
         return symbol switch
         {
             VariableSymbol variable => variable.Modifiers.Contains(ModifierKind.Volatile),

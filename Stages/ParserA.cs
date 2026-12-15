@@ -565,7 +565,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             while (!Matches(TokenType.Punctuation, ")"))
             { 
                 List<ModifierKind> modifs = ParseModifiers();
-                parameters.Add((VariableDeclaration)ParseVariableDeclaration(modifs, true));
+                parameters.Add((VariableDeclaration)ParseVariableDeclarationCore(modifs, true));
                 if (Matches(TokenType.Punctuation, ","))
                     Advance();
                 else
@@ -809,6 +809,8 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 
                 if (value.Contains('.'))
                     return new LiteralExpression(token.Value.ToString(), LiteralKind.Float, span);
+                if (value.Contains("0x"))
+                    return new LiteralExpression(token.Value.ToString(), LiteralKind.Hexadecimal, span);
                 return new LiteralExpression(token.Value.ToString(), LiteralKind.Integer, span);
             case TokenType.Char:
                 return new LiteralExpression(token.Value.ToString(), LiteralKind.Character, span);
