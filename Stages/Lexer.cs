@@ -387,6 +387,7 @@ public class Lexer(string input, ConsoleLogger logger, SourceLanguage sourceLang
         "internal",
         "extern",
         "export",
+        "volatile",
         "readonly",
         "const",
         "static",

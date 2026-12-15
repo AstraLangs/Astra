@@ -5,8 +5,9 @@ using Astra.Objects.TypeSystem;
 
 namespace Astra.Objects.Semantic.Symbols;
 
-public class ParameterSymbol(string name, TypeBase type, SourceSpan span, ExpressionBase expression = null) : SymbolBase(name, SymbolKind.Parameter, span)
+public class ParameterSymbol(string name, TypeBase type, List<ModifierKind> modifiers, SourceSpan span, ExpressionBase expression = null) : SymbolBase(name, SymbolKind.Parameter, span)
 {
     public TypeBase Type = type;
+    public List<ModifierKind> Modifiers = modifiers;
     public ExpressionBase Expression = expression;
 }

@@ -114,6 +114,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
                 "internal" => ModifierKind.Internal,
                 "extern" => ModifierKind.Extern,
                 "export" => ModifierKind.Export,
+                "volatile" => ModifierKind.Volatile,
                 "static" => ModifierKind.Static,
                 "const" => ModifierKind.Const,
                 "readonly" => ModifierKind.Readonly,
@@ -218,7 +219,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             types = ParseGenericTypes();
         genericParameters.Push(TypeParametersToHashSet(types));
         
-        List<Parameter> parameters = ParseParameters();
+        List<VariableDeclaration> parameters = ParseParameters();
 
         List<TypeBase> inherits = [];
         if (Matches(TokenType.Punctuation, ":"))
@@ -303,7 +304,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
             types = ParseGenericTypes();
         genericParameters.Push(TypeParametersToHashSet(types));
         
-        List<Parameter> parameters = ParseParameters();
+        List<VariableDeclaration> parameters = ParseParameters();
         
         Expect(TokenType.Punctuation, ":");
         TypeBase? returnType = ParseType(Advance());
@@ -555,15 +556,16 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         return new ExpressionStatement(expression, span);
     }
     
-    private List<Parameter> ParseParameters()
+    private List<VariableDeclaration> ParseParameters()
     {
-        List<Parameter> parameters = [];
+        List<VariableDeclaration> parameters = [];
         if (Matches(TokenType.Punctuation, "("))
         {
             Advance();
             while (!Matches(TokenType.Punctuation, ")"))
             { 
-                parameters.Add(ParseParameter());
+                List<ModifierKind> modifs = ParseModifiers();
+                parameters.Add((VariableDeclaration)ParseVariableDeclaration(modifs, true));
                 if (Matches(TokenType.Punctuation, ","))
                     Advance();
                 else
@@ -573,24 +575,6 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
         }
         
         return parameters;
-    }
-
-    private Parameter ParseParameter()
-    {
-        Token first = Current;
-        TypeBase? type = ParseType(Advance());
-        
-        string name = Expect(TokenType.Identifier).Value.ToString();
-        
-        ExpressionBase expression = null;
-        if (Matches(TokenType.Operator, "="))
-        {
-            Advance();
-            expression = ParseExpression();
-        }
-        
-        SourceSpan span = new(first.Line, first.Column, Previous.Line, Previous.Column, logger.CurrentFile.Value);        
-        return new Parameter(type, name, span,  expression);
     }
 
     private List<TypeParameterType> ParseGenericTypes()

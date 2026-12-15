@@ -7,6 +7,7 @@ public enum ModifierKind : byte
     Internal,
     Extern,
     Export,
+    Volatile,
     Static,
     Const,
     Readonly,

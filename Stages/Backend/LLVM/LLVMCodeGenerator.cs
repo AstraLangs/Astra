@@ -337,8 +337,9 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
             LLVMTypeRef parameterType = GetLLVMType(parameterSymbol.Type);
 
             LLVMValueRef storage = _builder.BuildAlloca(parameterType, parameterSymbol.Name);
-
-            _builder.BuildStore(parameter, storage);
+            
+            bool isVolatile = parameterSymbol.Modifiers.Contains(ModifierKind.Volatile);
+            BuildStore(parameter, storage, isVolatile);
 
             _variables.Add(parameterSymbol, storage);
         }
@@ -411,7 +412,9 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
             if (variableDecl.Expression != null)
             {
                 LLVMValueRef value = GenerateExpression(variableDecl.Expression, variableDecl.Type);
-                _builder.BuildStore(value, storage);
+                
+                bool isVolatile = variableSymbol.Modifiers.Contains(ModifierKind.Volatile);
+                BuildStore(value, storage, isVolatile);
             }
         }
 
@@ -781,7 +784,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
 
         LLVMValueRef result = isFloat ? _builder.BuildFAdd(value, one, "inc") : _builder.BuildAdd(value, one, "inc");
 
-        _builder.BuildStore(result, address);
+        BuildStore(result, address, IsVolatile(operand));
         return result;
     }
     
@@ -798,7 +801,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
 
         LLVMValueRef result = isFloat ? _builder.BuildFSub(value, one, "inc") : _builder.BuildSub(value, one, "inc");
 
-        _builder.BuildStore(result, address);
+        BuildStore(result, address, IsVolatile(operand));
         return result;
     }
 
@@ -813,7 +816,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
         if (expression.Operator == AssignmentOperator.Assign)
         {
             right = ConvertValue(right, GetExpressionType(expression.Value), targetType);
-            _builder.BuildStore(right, address);
+            BuildStore(right, address, IsVolatile(expression.Object));
             return right;
         }
 
@@ -827,16 +830,18 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
 
             LLVMTypeRef leftLLVMType = GetLLVMType(leftType);
             LLVMTypeRef rightLLVMType = GetLLVMType(rightType);
+            
+            bool isVolatileLeft = IsVolatile(expression.Object);
+            bool isVolatileRight = IsVolatile(expression.Value);
 
-            LLVMValueRef leftValue = _builder.BuildLoad2(leftLLVMType, leftAddress, "swap.left");
-            LLVMValueRef rightValue = _builder.BuildLoad2(rightLLVMType, rightAddress, "swap.right");
+            LLVMValueRef leftValue = BuildLoad(leftLLVMType, leftAddress, isVolatileLeft, "swap.left");
+            LLVMValueRef rightValue = BuildLoad(rightLLVMType, rightAddress, isVolatileRight, "swap.right");
 
             LLVMValueRef newLeftValue = ConvertValue(rightValue, rightType, leftType);
-
             LLVMValueRef newRightValue = ConvertValue(leftValue, leftType, rightType);
 
-            _builder.BuildStore(newLeftValue, leftAddress);
-            _builder.BuildStore(newRightValue, rightAddress);
+            BuildStore(newLeftValue, leftAddress, isVolatileLeft);
+            BuildStore(newRightValue, rightAddress, isVolatileRight);
 
             return newLeftValue;
         }
@@ -1073,7 +1078,7 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
 
             LLVMValueRef value = GenerateExpression(arrayLiteral.Elements[(int)i], arrayType.BaseType);
 
-            _builder.BuildStore(value, address);
+            BuildStore(value, address, false);
         }
 
         return arrayPointer;
@@ -1303,6 +1308,26 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
     
     #region Helpers
     
+    private unsafe LLVMValueRef BuildLoad(LLVMTypeRef type, LLVMValueRef pointer, bool isVolatile, string name = "load")
+    {
+        LLVMValueRef instruction = _builder.BuildLoad2(type, pointer, name);
+
+        if (isVolatile)
+            LLVMSharp.Interop.LLVM.SetVolatile(instruction, 1);
+
+        return instruction;
+    }
+    
+    private unsafe LLVMValueRef BuildStore(LLVMValueRef value, LLVMValueRef pointer, bool isVolatile)
+    {
+        LLVMValueRef instruction = _builder.BuildStore(value, pointer);
+
+        if (isVolatile)
+            LLVMSharp.Interop.LLVM.SetVolatile(instruction, 1);
+
+        return instruction;
+    }
+    
     private unsafe LLVMValueRef CreateEntryAlloca(LLVMTypeRef type, string name)
     {
         LLVMBasicBlockRef entryBlock = LLVMSharp.Interop.LLVM.GetEntryBasicBlock(_currentFunction.Item2);
@@ -1418,6 +1443,24 @@ public sealed class LLVMCodeGenerator(LLVMContextRef _context, BackendContext _b
         T? symbol = group.Symbols.OfType<T>().FirstOrDefault();
         
         return symbol;
+    }
+
+    private bool IsVolatile(ExpressionBase expression)
+    {
+        var symbol = expression switch
+        {
+            IdentifierExpression identifier => identifier.ResolvedSymbol.Symbols.First(),
+            MemberExpression member => member.ResolvedSymbol.Symbols.First(),
+            _ => null
+        };
+
+        return symbol switch
+        {
+            VariableSymbol variable => variable.Modifiers.Contains(ModifierKind.Volatile),
+            FieldSymbol field => field.Modifiers.Contains(ModifierKind.Volatile),
+            ParameterSymbol parameter => parameter.Modifiers.Contains(ModifierKind.Volatile),
+            _ => false
+        };
     }
     
     private ulong GetConstantArraySize(ExpressionBase expression)

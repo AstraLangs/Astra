@@ -1,8 +1,3 @@
-using System.Collections.Frozen;
-using System.Data;
-using System.Linq.Expressions;
-using System.Reflection.Metadata;
-using Astra.Objects;
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Parser;
@@ -218,13 +213,13 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         ExitScope();
     }
 
-    private List<ParameterSymbol> CollectParameters(List<Parameter> parameters)
+    private List<ParameterSymbol> CollectParameters(List<VariableDeclaration> parameters)
     {
         List<ParameterSymbol> parameterSymbols = [];
 
-        foreach (Parameter parameter in parameters)
+        foreach (VariableDeclaration parameter in parameters)
         {
-            ParameterSymbol parameterSymbol = new(parameter.Identifier, parameter.Type, parameter.Span, parameter.Expression);
+            ParameterSymbol parameterSymbol = new(parameter.Name, parameter.Type, parameter.Modifiers, parameter.Span, parameter.Expression);
             
             parameterSymbols.Add(parameterSymbol);
             _currentScope.Declare(parameterSymbol);
@@ -439,11 +434,11 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         entityDecl.Inherits = inheritance;
     }
 
-    private void ResolveParameters(List<Parameter> parameters)
+    private void ResolveParameters(List<VariableDeclaration> parameters)
     {
-        foreach (Parameter parameter in parameters)
+        foreach (VariableDeclaration parameter in parameters)
         {
-            ParameterSymbol symbol = GetSymbol<ParameterSymbol>(parameter.Identifier);
+            ParameterSymbol symbol = GetSymbol<ParameterSymbol>(parameter.Name);
 
             parameter.Type = ResolveType(parameter.Type);
             symbol.Type = parameter.Type;
@@ -1094,9 +1089,9 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         symbol.Interfaces.AddRange(interfaces);
     }
 
-    private void AnalyzeParameters(List<Parameter> parameters)
+    private void AnalyzeParameters(List<VariableDeclaration> parameters)
     {
-        foreach (Parameter parameter in parameters)
+        foreach (VariableDeclaration parameter in parameters)
         {
             if (parameter.Expression == null)
                 continue;
@@ -1105,7 +1100,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
             TypeBase actualType = AnalyzeExpression(parameter.Expression, parameter.Type);
             
             if (!TypeSystem.AreTypesCompatible(expectedType, actualType))
-                logger.Report(DiagnosticSeverity.Error, $"Cannot assign '{TypeSystem.GetTypeName(actualType)}' to parameter '{parameter.Identifier}' of type '{TypeSystem.GetTypeName(expectedType)}'.", parameter.Span);
+                logger.Report(DiagnosticSeverity.Error, $"Cannot assign '{TypeSystem.GetTypeName(actualType)}' to parameter '{parameter.Name}' of type '{TypeSystem.GetTypeName(expectedType)}'.", parameter.Span);
         }
     }
 
@@ -1122,7 +1117,7 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                 TypeBase actualType = AnalyzeExpression(variableDecl.Expression, variableDecl.Type);
             
                 if (!TypeSystem.AreTypesCompatible(expectedType, actualType))
-                    logger.Report(DiagnosticSeverity.Error, $"Cannot assign '{TypeSystem.GetTypeName(actualType)}' to parameter '{variableDecl.Name}' of type '{TypeSystem.GetTypeName(expectedType)}'.", variableDecl.Span);
+                    logger.Report(DiagnosticSeverity.Error, $"Cannot assign '{TypeSystem.GetTypeName(actualType)}' to field '{variableDecl.Name}' of type '{TypeSystem.GetTypeName(expectedType)}'.", variableDecl.Span);
             }
             else if (field is not FunctionDeclaration || !isInterface)
                 logger.Report(DiagnosticSeverity.Error, $"Struct cannot contain a '{field.GetType().Name}'", field.Span);
@@ -1702,6 +1697,10 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
                         or SymbolKind.Struct
                         or SymbolKind.Interface
                         or SymbolKind.Function,
+                ModifierKind.Volatile
+                    => symbolKind is SymbolKind.Variable
+                        or SymbolKind.Field
+                        or SymbolKind.Parameter,
                 _ => false
             };
             
@@ -1845,9 +1844,11 @@ public class SemanticAnalyzer(ProgramNode mergedAst, ConsoleLogger logger, Compi
         
         (ModifierKind.Export, ModifierKind.Private),
         (ModifierKind.Export, ModifierKind.Internal),
+        (ModifierKind.Export, ModifierKind.Extern),
 
         (ModifierKind.Static, ModifierKind.Extern),
         (ModifierKind.Generic, ModifierKind.Extern),
+        (ModifierKind.Generic, ModifierKind.Volatile),
         (ModifierKind.Const, ModifierKind.Readonly),
     ];
 
