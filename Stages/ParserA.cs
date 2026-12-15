@@ -1067,7 +1067,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
 
     private bool IsRightAssociative(Token token) => token.Value is "=" or "+=" or "-=" or "*=" or "/=" or "**";
     
-    private bool IsAssignmentOperator(Token token) => token.Value is "=" or "+=" or "-=" or "*=" or "/=" or "><";
+    private bool IsAssignmentOperator(Token token) => token.Value is "=" or "+=" or "-=" or "*=" or "/=" or "><" or "&=" or "|=" or "^=" or "<<=" or ">>=";
     
     private bool IsComparisonOperator(Token token) => token.Value is "==" or "!=" or "<" or ">" or "<=" or ">=";
 
@@ -1106,7 +1106,7 @@ public class ParserA(List<Token> tokens, HashSet<string> knownTypes, ConsoleLogg
     {
         return token.Value switch
         {
-            "=" or "+=" or "-=" or "*=" or "/=" or "%=" or "><" => 10,
+            "=" or "+=" or "-=" or "*=" or "/=" or "><" or "&=" or "|=" or "^=" or "<<=" or ">>=" => 10,
             "||" => 20,
             "&&" => 30,
             "|" => 40,

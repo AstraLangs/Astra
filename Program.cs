@@ -1,24 +1,19 @@
 ﻿using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.InteropServices;
-using Astra.Objects;
 using Astra.Objects.Backend;
-using Astra.Objects.Backend.LLVM;
 using Astra.Objects.Compiler;
 using Astra.Objects.Enums;
 using Astra.Objects.Interfaces;
 using Astra.Objects.Lexer;
-using Astra.Objects.Linker;
 using Astra.Objects.Parser;
 using Astra.Objects.Semantic;
-using Astra.Objects.TypeSystem;
 using Astra.Stages;
 using Astra.Stages.Backend.LLVM;
 using Astra.Stages.Linker;
 
 namespace Astra;
 
-class Program
+internal static class Program
 {
     private static readonly string Version = AstraVersion.Version;
     private static readonly string Channel = AstraVersion.Channel;
@@ -33,13 +28,16 @@ class Program
         {
             _logger = new ConsoleLogger();
             
+            if (args.Length == 0)
+                throw new ArgumentException("Missing arguments, use \"astra help\" to get usage information.");
+            
             switch (args[0])
             {
                 case "update":
-                    await UpdateCompiler(args);
+                    UpdateCompiler(args);
                     return;
                 case "verify":
-                    await UpdateCompiler(args, true);
+                    UpdateCompiler(args, true);
                     return;
             }
 
@@ -77,7 +75,7 @@ class Program
 
         try
         {
-            List<Task<TokenizedSource>> TokenizeTasks = sourceObjects.Where(o => o.Language != SourceLanguage.Asm && o.Language != SourceLanguage.Object).Select(sourceObject =>
+            List<Task<TokenizedSource>> tokenizeTasks = sourceObjects.Where(o => o.Language != SourceLanguage.Asm && o.Language != SourceLanguage.Object).Select(sourceObject =>
                 Task.Run(() =>
                 {
                     List<Token> tokens = TokenizeSource(sourceObject, options, out HashSet<string> knownTypes);
@@ -85,7 +83,7 @@ class Program
                     return new TokenizedSource(sourceObject, tokens, knownTypes);
                 })).ToList();
             
-            TokenizedSource[] tokenizeResult = await Task.WhenAll(TokenizeTasks);
+            TokenizedSource[] tokenizeResult = await Task.WhenAll(tokenizeTasks);
 
            if (_logger.errorCount > 0 || options.Emit == EmitKind.Tokens)
                return; 
@@ -95,7 +93,7 @@ class Program
             foreach (TokenizedSource tokenizedSource in tokenizeResult)
                 knownTypes.UnionWith(tokenizedSource.KnownTypes);
             
-            List<Task<List<AstNode>>> ParseTasks = tokenizeResult.Select(source =>
+            List<Task<List<AstNode>>> parseTasks = tokenizeResult.Select(source =>
                 Task.Run(() =>
                 {
                     ParseSources(source, knownTypes, options, out List<AstNode> ast);
@@ -103,7 +101,7 @@ class Program
                     return ast;
                 })).ToList();
             
-            List<List<AstNode>> parseResult = (await Task.WhenAll(ParseTasks)).ToList();
+            List<List<AstNode>> parseResult = (await Task.WhenAll(parseTasks)).ToList();
             
             if (_logger.errorCount > 0 || options.Emit == EmitKind.AST)
                 return; 
@@ -347,6 +345,9 @@ class Program
         if (!continueCompilation)
             return;
         
+        if (args.Length == 1)
+            throw new ArgumentException("Missing file argument, cannot continue compilation without source files.");
+        
         string file = args[1];
         switch (file.Split('.')[1])
         {
@@ -421,7 +422,7 @@ class Program
 
     #region Helpers
 
-    private static async Task UpdateCompiler(string[] args, bool verify = false)
+    private static void UpdateCompiler(string[] args, bool verify = false)
     {
         try
         {
@@ -430,11 +431,14 @@ class Program
                 FileName = Path.Combine(Environment.CurrentDirectory, "updA"),
                 WorkingDirectory = Environment.CurrentDirectory,
                 UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
+                CreateNoWindow = true
             };
 
             startInfo.ArgumentList.Add(verify ? "verify" : "update");
+            startInfo.ArgumentList.Add("--ppid");
+            startInfo.ArgumentList.Add(Environment.ProcessId.ToString());
+            startInfo.ArgumentList.Add("--repo");
+            startInfo.ArgumentList.Add("AstraLangs/Astra");
             startInfo.ArgumentList.Add("--currentVersion");
             startInfo.ArgumentList.Add(Version);
             startInfo.ArgumentList.Add("--channel");
@@ -456,19 +460,7 @@ class Program
 
             using Process process = Process.Start(startInfo)!;
 
-            Task<string> stdout = process.StandardOutput.ReadToEndAsync();
-            Task<string> stderr = process.StandardError.ReadToEndAsync();
-
-            await process.WaitForExitAsync();
-
-            string output = await stdout;
-            string error = await stderr;
-
-            if (!string.IsNullOrWhiteSpace(output))
-                _logger.Info(output);
-
-            if (!string.IsNullOrWhiteSpace(error))
-                _logger.Report(DiagnosticSeverity.Error, error);
+            Environment.Exit(0);
         }
         catch (Exception e)
         {
@@ -497,11 +489,11 @@ class Program
         foreach (string source in project.Sources)
         {
             string path = Path.Combine(Path.GetDirectoryName(arg), source);
-            SourceLanguage lang = Path.GetExtension(source) switch
+            SourceLanguage lang = Path.GetExtension(source).ToLower() switch
             {
                 ".a" => SourceLanguage.A,
                 ".as" => SourceLanguage.ASharp,
-                ".asm" or ".s" or ".S" => SourceLanguage.Asm,
+                ".asm" or ".s" => SourceLanguage.Asm,
                 ".o"  or ".obj" => SourceLanguage.Object,
                 _ => throw new ArgumentException($"unsupported file type in project: {Path.GetExtension(source)}")
             };
@@ -532,8 +524,7 @@ class Program
             "obj" => EmitKind.Object,
             "exe" => EmitKind.Exe,
 
-            _ => throw new ArgumentException(
-                $"Unknown emit type '{value}'.")
+            _ => throw new ArgumentException($"Unknown emit type '{value}'.")
         };
     }
 

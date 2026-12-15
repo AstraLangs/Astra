@@ -282,11 +282,11 @@ public class TypeSystem(CompilerOptions options)
     
     public static bool IsBitwiseCompatible(TypeBase targetType, TypeBase valueType)
     {
-        if (TypeSystem.IsIntegerType(targetType) && TypeSystem.IsIntegerType(valueType))
+        if (IsIntegerType(targetType) && IsIntegerType(valueType))
             return true;
 
         if (targetType is BitsetType targetBitset && valueType is BitsetType valueBitset)
-            return TypeSystem.AreTypesCompatible(targetBitset, valueBitset);
+            return AreTypesCompatible(targetBitset, valueBitset);
 
         return false;
     }
@@ -316,6 +316,12 @@ public class TypeSystem(CompilerOptions options)
         if (leftType is EnumType leftEnum && rightType is EnumType rightEnum)
             if (leftEnum.Symbol == rightEnum.Symbol)
                 return leftType;
+        
+        if (leftType is EnumType && IsIntegerType(rightType))
+            return rightType;
+
+        if (rightType is EnumType && IsIntegerType(leftType))
+            return leftType;
 
         if (leftType is BitsetType leftBitset && rightType is BitsetType rightBitset)
             if (leftBitset.Symbol == rightBitset.Symbol)
@@ -429,6 +435,15 @@ public class TypeSystem(CompilerOptions options)
 
         if (IsBitsetType(actualType, out BitsetType actualBitset) && IsBitsetType(expectedType, out BitsetType expectedBitset))
             return actualBitset.Symbol == expectedBitset.Symbol;
+        
+        if (IsBitsetType(expectedType, out _) && IsIntegerType(actualType))
+            return true;
+        
+        if (IsEnumType(expectedType, out _) && IsIntegerType(actualType))
+            return true;
+        
+        if (IsEnumType(expectedType, out EnumType expectedEnum) && IsEnumType(actualType, out EnumType actualEnum) && expectedEnum.Symbol == actualEnum.Symbol)
+            return true;
             
         if (IsStructType(actualType, out StructType actualStruct) && IsStructType(expectedType, out StructType expectedStruct))
             return actualStruct.Symbol == expectedStruct.Symbol;
@@ -436,7 +451,7 @@ public class TypeSystem(CompilerOptions options)
         if (IsStringType(expectedType) && (actualType is PointerType actualPointer1 && IsCharacterType(actualPointer1.BaseType)))
             return true;
 
-        if ((expectedType is PointerType expectedPointer2 && IsCharacterType(expectedPointer2.BaseType)) && IsStringType(actualType))
+        if (expectedType is PointerType expectedPointer2 && IsCharacterType(expectedPointer2.BaseType) && IsStringType(actualType))
             return true;
         
         if (expectedType == actualType)
